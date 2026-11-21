@@ -28,6 +28,7 @@ import com.example.sitani.data.PenjualanViewModel
 import com.example.sitani.data.KepentinganUmumViewModel
 import com.example.sitani.data.PerawatanViewModel
 import com.example.sitani.data.PupukMasukViewModel
+import com.example.sitani.data.PupukTerpakaiViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -48,8 +49,14 @@ val navItems = listOf(
 
 // Rute yang tetap menampilkan tabnya sebagai tab terpilih
 val tabRoutes = mapOf(
-    "menu" to setOf("menu", "kepentingan", "kepentingan/form", "kepentingan/form/{id}"),
-    "pupuk" to setOf("pupuk", "pupuk/masuk/form", "pupuk/masuk/form/{id}")
+    "menu" to setOf("menu", "kepentingan", "kepentingan/form", "kepentingan/form/{id}", "menu/export", "menu/sinkronisasi"),
+    "pupuk" to setOf(
+        "pupuk",
+        "pupuk/masuk/form",
+        "pupuk/masuk/form/{id}",
+        "pupuk/terpakai/form",
+        "pupuk/terpakai/form/{id}"
+    )
 )
 
 @Composable
@@ -113,14 +120,20 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                             )
                         }
                         "menu" -> MenuScreen(
-                            onNavigateToKepentinganUmum = { navController.navigate("kepentingan") }
+                            onNavigateToKepentinganUmum = { navController.navigate("kepentingan") },
+                            onNavigateToExport = { navController.navigate("menu/export") },
+                            onNavigateToSyncSettings = { navController.navigate("menu/sinkronisasi") }
                         )
                         "pupuk" -> {
                             val pupukMasukViewModel: PupukMasukViewModel = viewModel()
+                            val pupukTerpakaiViewModel: PupukTerpakaiViewModel = viewModel()
                             PupukScreen(
                                 viewModel = pupukMasukViewModel,
+                                viewModelTerpakai = pupukTerpakaiViewModel,
                                 onNavigateToAdd = { navController.navigate("pupuk/masuk/form") },
-                                onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/form/$id") }
+                                onNavigateToAddTerpakai = { navController.navigate("pupuk/terpakai/form") },
+                                onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/form/$id") },
+                                onNavigateToEditTerpakai = { id -> navController.navigate("pupuk/terpakai/form/$id") }
                             )
                         }
                         else -> PlaceholderScreen(item.label)
@@ -170,6 +183,20 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                 PupukMasukFormScreen(itemId = id, viewModel = pupukMasukViewModel, onBack = { navController.popBackStack() })
             }
 
+            composable("pupuk/terpakai/form") {
+                val pupukTerpakaiViewModel: PupukTerpakaiViewModel = viewModel()
+                PupukTerpakaiFormScreen(itemId = null, viewModel = pupukTerpakaiViewModel, onBack = { navController.popBackStack() })
+            }
+
+            composable(
+                route = "pupuk/terpakai/form/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id")
+                val pupukTerpakaiViewModel: PupukTerpakaiViewModel = viewModel()
+                PupukTerpakaiFormScreen(itemId = id, viewModel = pupukTerpakaiViewModel, onBack = { navController.popBackStack() })
+            }
+
             composable("kepentingan") {
                 val kepentinganViewModel: KepentinganUmumViewModel = viewModel()
                 KepentinganUmumScreen(
@@ -191,6 +218,14 @@ fun MainScreen(onLogout: () -> Unit = {}) {
                 val id = backStackEntry.arguments?.getString("id")
                 val kepentinganViewModel: KepentinganUmumViewModel = viewModel()
                 KepentinganUmumFormScreen(itemId = id, viewModel = kepentinganViewModel, onBack = { navController.popBackStack() })
+            }
+
+            composable("menu/export") {
+                ExportScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable("menu/sinkronisasi") {
+                SyncSettingsScreen(onBack = { navController.popBackStack() })
             }
         }
     }

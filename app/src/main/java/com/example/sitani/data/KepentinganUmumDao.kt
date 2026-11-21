@@ -30,4 +30,10 @@ interface KepentinganUmumDao {
 
     @Query("UPDATE kepentingan_umum SET deletedAt = :deletedAt, updatedAt = :updatedAt, isSynced = 0 WHERE id = :id")
     suspend fun softDelete(id: String, deletedAt: Long, updatedAt: Long)
+
+    @Query("SELECT * FROM kepentingan_umum WHERE deletedAt IS NULL ORDER BY tanggal ASC")
+    suspend fun getAllForExport(): List<KepentinganUmumEntity>
+
+    @Query("SELECT * FROM kepentingan_umum WHERE deletedAt IS NULL AND tanggal BETWEEN :startDate AND :endDate ORDER BY tanggal ASC")
+    suspend fun getByDateRange(startDate: String, endDate: String): List<KepentinganUmumEntity>
 }

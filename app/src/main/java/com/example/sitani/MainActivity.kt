@@ -9,9 +9,14 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.sitani.data.SyncScheduler
 import com.example.sitani.ui.theme.SiTaniTheme
+import io.github.jan.supabase.auth.status.SessionStatus
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -19,8 +24,16 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             SiTaniTheme {
+                val authRepository = AuthRepository()
+                val sessionStatus by authRepository.sessionStatus.collectAsState()
+
+                LaunchedEffect(sessionStatus) {
+                    if (sessionStatus is SessionStatus.Authenticated) {
+                        SyncScheduler.schedule(applicationContext)
+                    }
+                }
+
                 AppRoot()
-//                MainScreen()
             }
         }
     }

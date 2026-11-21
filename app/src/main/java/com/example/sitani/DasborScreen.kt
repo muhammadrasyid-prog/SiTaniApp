@@ -34,10 +34,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sitani.data.SyncSettings
 import com.example.sitani.data.SyncViewModel
 import com.example.sitani.ui.components.StatusChip
+import java.text.SimpleDateFormat
+import java.util.*
 
 @Composable
 fun DasborScreen(
@@ -45,9 +49,15 @@ fun DasborScreen(
     onLogout: () -> Unit = {},
     syncViewModel: SyncViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val syncSettings = remember { SyncSettings(context) }
     val unsyncedCount by syncViewModel.unsyncedCount.collectAsState()
     val isSyncing by syncViewModel.isSyncing.collectAsState()
     val syncMessage by syncViewModel.syncMessage.collectAsState()
+    
+    val lastSyncTime = syncSettings.lastSyncTime
+    val lastSyncResult = syncSettings.lastSyncResult
+    val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale("id", "ID")) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         SitaniTopBar(onLogout = onLogout)
@@ -106,12 +116,27 @@ fun DasborScreen(
                                 fontSize = 12.sp,
                                 color = if (unsyncedCount > 0) WarningStrong else TextSecondary
                             )
+                            if (lastSyncTime > 0) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = "Terakhir sinkron: ${dateFormat.format(Date(lastSyncTime))}",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                                if (lastSyncResult.isNotBlank()) {
+                                    Text(
+                                        text = lastSyncResult,
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
                             syncMessage?.let { msg ->
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = msg,
                                     fontSize = 11.sp,
-                                    color = if (msg.contains("berhasil")) BrandPrimary else DangerStrong
+                                    color = if (msg.contains("berhasil") || msg.contains("Sukses")) BrandPrimary else DangerStrong
                                 )
                             }
                         }

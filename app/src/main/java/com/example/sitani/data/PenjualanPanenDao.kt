@@ -30,4 +30,10 @@ interface PenjualanPanenDao {
 
     @Query("UPDATE penjualan_panen SET deletedAt = :deletedAt, updatedAt = :updatedAt, isSynced = 0 WHERE id = :id")
     suspend fun softDelete(id: String, deletedAt: Long, updatedAt: Long)
+
+    @Query("SELECT * FROM penjualan_panen WHERE deletedAt IS NULL ORDER BY tanggalJual ASC")
+    suspend fun getAllForExport(): List<PenjualanPanenEntity>
+
+    @Query("SELECT * FROM penjualan_panen WHERE deletedAt IS NULL AND tanggalJual BETWEEN :startDate AND :endDate ORDER BY tanggalJual ASC")
+    suspend fun getByDateRange(startDate: String, endDate: String): List<PenjualanPanenEntity>
 }

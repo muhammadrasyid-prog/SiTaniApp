@@ -11,6 +11,8 @@ class PupukTerpakaiRepository(private val dao: PupukTerpakaiDao) {
 
     val allPupukTerpakai: Flow<List<PupukTerpakaiEntity>> = dao.getAllActive()
 
+    val stokPupuk: Flow<List<StokPupuk>> = dao.getStokPupuk()
+
     suspend fun save(
         id: String?,
         tanggalPakai: String,

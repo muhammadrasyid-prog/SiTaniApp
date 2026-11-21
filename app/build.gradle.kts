@@ -64,4 +64,5 @@ dependencies {
     implementation("io.github.jan-tennert.supabase:postgrest-kt")
     ksp(libs.androidx.room.compiler)
     implementation("io.github.jan-tennert.supabase:storage-kt")
+    implementation(libs.androidx.work.runtime.ktx)
 }

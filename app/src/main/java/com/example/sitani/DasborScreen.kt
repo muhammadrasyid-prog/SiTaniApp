@@ -9,9 +9,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,25 +34,45 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.sitani.data.DasborViewModel
+import com.example.sitani.data.SyncSettings
 import com.example.sitani.data.SyncViewModel
 import com.example.sitani.ui.components.StatusChip
+import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.*
 
 @Composable
 fun DasborScreen(
     onNavigate: (String) -> Unit = {},
     onLogout: () -> Unit = {},
-    syncViewModel: SyncViewModel = viewModel()
+    syncViewModel: SyncViewModel = viewModel(),
+    dasborViewModel: DasborViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val syncSettings = remember { SyncSettings(context) }
     val unsyncedCount by syncViewModel.unsyncedCount.collectAsState()
     val isSyncing by syncViewModel.isSyncing.collectAsState()
     val syncMessage by syncViewModel.syncMessage.collectAsState()
+    
+    val lastSyncTime = syncSettings.lastSyncTime
+    val lastSyncResult = syncSettings.lastSyncResult
+    val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale("id", "ID")) }
+
+    val isYearly by dasborViewModel.isYearly.collectAsState()
+    val periodLabel by dasborViewModel.periodLabel.collectAsState()
+    val periodStats by dasborViewModel.periodStats.collectAsState()
+    val stokPupuk by dasborViewModel.stokPupuk.collectAsState()
+    val recentTransactions by dasborViewModel.recentTransactions.collectAsState()
+
+    val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
     Column(modifier = Modifier.fillMaxSize()) {
         SitaniTopBar(onLogout = onLogout)
@@ -66,18 +91,51 @@ fun DasborScreen(
             }
 
             item {
+                Card(
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = { dasborViewModel.adjustPeriod(false) }) {
+                                Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Sebelumnya")
+                            }
+                            Text(periodLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            IconButton(onClick = { dasborViewModel.adjustPeriod(true) }) {
+                                Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Berikutnya")
+                            }
+                        }
+                        Row {
+                            TextButton(onClick = { dasborViewModel.setPeriodType(false) }) {
+                                Text("Bulan", color = if (!isYearly) BrandPrimary else TextSecondary, fontWeight = if (!isYearly) FontWeight.Bold else FontWeight.Normal)
+                            }
+                            TextButton(onClick = { dasborViewModel.setPeriodType(true) }) {
+                                Text("Tahun", color = if (isYearly) BrandPrimary else TextSecondary, fontWeight = if (isYearly) FontWeight.Bold else FontWeight.Normal)
+                            }
+                        }
+                    }
+                }
+            }
+
+            item {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatCard(
                         "Total Pemasukan",
-                        "Rp 57.160.000",
-                        "dari penjualan panen",
+                        "Rp ${formatter.format(periodStats.totalPemasukan)}",
+                        periodLabel,
                         BrandPrimary,
                         Modifier.weight(1f)
                     )
                     StatCard(
                         "Total Pengeluaran",
-                        "Rp 21.400.000",
-                        "perawatan + umum",
+                        "Rp ${formatter.format(periodStats.totalPengeluaran)}",
+                        periodLabel,
                         WarningStrong,
                         Modifier.weight(1f)
                     )
@@ -85,12 +143,29 @@ fun DasborScreen(
             }
             item {
                 AppCard {
-                    Text("Saldo Bersih", fontSize = 12.sp, color = TextSecondary)
-                    Text("Rp 35.760.000", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column {
+                            Text("Saldo Bersih", fontSize = 12.sp, color = TextSecondary)
+                            Text(
+                                "Rp ${formatter.format(periodStats.saldo)}",
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = if (periodStats.saldo >= 0) BrandPrimary else DangerStrong
+                            )
+                        }
+                        if (periodStats.saldo >= 0) {
+                            StatusChip("Surplus", SuccessBg, BrandStrong)
+                        } else {
+                            StatusChip("Defisit", DangerBg, DangerStrong)
+                        }
+                    }
                 }
             }
 
-            // Kartu Sinkronisasi
             item {
                 AppCard {
                     Row(
@@ -106,12 +181,27 @@ fun DasborScreen(
                                 fontSize = 12.sp,
                                 color = if (unsyncedCount > 0) WarningStrong else TextSecondary
                             )
+                            if (lastSyncTime > 0) {
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = "Terakhir sinkron: ${dateFormat.format(Date(lastSyncTime))}",
+                                    fontSize = 11.sp,
+                                    color = TextSecondary
+                                )
+                                if (lastSyncResult.isNotBlank()) {
+                                    Text(
+                                        text = lastSyncResult,
+                                        fontSize = 11.sp,
+                                        color = TextSecondary
+                                    )
+                                }
+                            }
                             syncMessage?.let { msg ->
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     text = msg,
                                     fontSize = 11.sp,
-                                    color = if (msg.contains("berhasil")) BrandPrimary else DangerStrong
+                                    color = if (msg.contains("berhasil") || msg.contains("Sukses")) BrandPrimary else DangerStrong
                                 )
                             }
                         }
@@ -155,44 +245,76 @@ fun DasborScreen(
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         ShortcutCard("Pupuk Masuk", { onNavigate("pupuk") }, Modifier.weight(1f))
                         ShortcutCard("Pupuk Terpakai", { onNavigate("pupuk") }, Modifier.weight(1f))
-                        ShortcutCard("Export Data", { onNavigate("menu") }, Modifier.weight(1f))
+                        ShortcutCard("Export Data", { onNavigate("menu/export") }, Modifier.weight(1f))
                     }
                 }
             }
 
             item {
                 AppCard {
-                    Text("Stok Pupuk · jumlah tersedia", fontWeight = FontWeight.SemiBold)
-                    StockRow("Urea", "2.400 kg", TextSecondary)
-                    StockRow("NPK Phonska", "1.800 kg", TextSecondary)
-                    StockRow("SP-36", "950 kg", TextSecondary)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text("Stok Pupuk", fontWeight = FontWeight.SemiBold)
+                        TextButton(onClick = { onNavigate("pupuk") }) {
+                            Text("Lihat semua", fontSize = 12.sp, color = BrandPrimary)
+                        }
+                    }
+                    if (stokPupuk.isEmpty()) {
+                        Text("Belum ada data pupuk", fontSize = 13.sp, color = TextSecondary)
+                    } else {
+                        stokPupuk.forEach { item ->
+                            StockRow(
+                                item.namaPupuk,
+                                "${formatter.format(item.stok)} ${item.satuan}",
+                                if (item.stok <= 0) WarningStrong else TextSecondary
+                            )
+                        }
+                    }
                 }
             }
 
             item {
                 AppCard {
                     Text("Transaksi Terbaru", fontWeight = FontWeight.SemiBold)
-                    RecentRow(
-                        "Penjualan · Padi",
-                        "05 Jan 2026",
-                        "+ Rp 12.500.000",
-                        BrandPrimary,
-                        true
-                    )
-                    RecentRow(
-                        "Perawatan · Honor pengurus",
-                        "08 Jan 2026",
-                        "- Rp 1.500.000",
-                        WarningStrong,
-                        true
-                    )
-                    RecentRow(
-                        "Kepentingan umum · Perbaikan jalan",
-                        "10 Jan 2026",
-                        "- Rp 3.000.000",
-                        WarningStrong,
-                        false
-                    )
+                    if (recentTransactions.isEmpty()) {
+                        Text("Belum ada transaksi", fontSize = 13.sp, color = TextSecondary)
+                    }
+                }
+            }
+
+            items(recentTransactions) { trx ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onNavigate(trx.rute) },
+                    shape = RoundedCornerShape(12.dp),
+                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("${trx.modul} · ${trx.judul}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                            Text(trx.tanggal, fontSize = 11.sp, color = TextSecondary)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                "${if (trx.isPemasukan) "+" else "-"} Rp ${formatter.format(trx.jumlah)}",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 13.sp,
+                                color = if (trx.isPemasukan) BrandPrimary else WarningStrong
+                            )
+                            if (trx.isSynced) StatusChip("Tersinkron", SuccessBg, BrandStrong)
+                            else StatusChip("Belum sinkron", WarningBg, WarningText)
+                        }
+                    }
                 }
             }
         }
@@ -224,25 +346,6 @@ fun ShortcutCard(label: String, onClick: () -> Unit, modifier: Modifier = Modifi
 }
 
 @Composable
-fun RecentRow(title: String, date: String, amount: String, amountColor: Color, synced: Boolean) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-            Text(date, fontSize = 11.sp, color = TextSecondary)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(amount, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = amountColor)
-            if (synced) StatusChip("Tersinkron", SuccessBg, BrandStrong)
-            else StatusChip("Belum sinkron", WarningBg, WarningText)
-        }
-    }
-}
-
-@Composable
 fun AppCard(content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -257,33 +360,30 @@ fun AppCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun StatCard(
-    label: String,
-    value: String,
-    note: String,
-    noteColor: Color,
-    modifier: Modifier = Modifier
-) {
+fun StatCard(title: String, value: String, subtitle: String, valueColor: Color, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier,
         shape = RoundedCornerShape(12.dp),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(label, fontSize = 11.sp, color = TextSecondary)
-            Text(value, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text(note, fontSize = 10.sp, color = noteColor)
+            Text(title, fontSize = 12.sp, color = TextSecondary)
+            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = valueColor)
+            Text(subtitle, fontSize = 11.sp, color = TextSecondary)
         }
     }
 }
 
 @Composable
-fun StockRow(name: String, amount: String, amountColor: Color) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(name, fontSize = 13.sp, color = TextBody)
-        Text(amount, fontSize = 13.sp, color = amountColor)
+fun StockRow(name: String, quantity: String, quantityColor: Color) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Text(name, fontSize = 13.sp)
+        Text(quantity, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = quantityColor)
     }
 }

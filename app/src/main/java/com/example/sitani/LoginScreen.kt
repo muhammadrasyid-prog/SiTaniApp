@@ -2,13 +2,16 @@ package com.example.sitani
 
 import android.util.Log
 import android.util.Patterns
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -30,7 +33,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -57,31 +64,20 @@ fun LoginScreen(repo: AuthRepository) {
     var generalError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
-    Column(modifier = Modifier.fillMaxSize().background(BrandDark)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(0.35f)
-                .statusBarsPadding()
-                .padding(24.dp),
-            verticalArrangement = Arrangement.Bottom
-        ) {
-            Text("SITANI", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Sistem Informasi Pertanian", color = BrandLight, fontSize = 12.sp)
-            Spacer(Modifier.height(12.dp))
-            Text(
-                "Kelola pertanian dengan data yang lebih terarah.",
-                color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold
-            )
-        }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding()
+            .verticalScroll(rememberScrollState())
+    ) {
+        LoginHero()
 
         Surface(
-            modifier = Modifier.fillMaxWidth().weight(0.65f),
-            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            modifier = Modifier.fillMaxWidth(),
             color = Color.White
         ) {
             Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                modifier = Modifier.padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text("Masuk ke SITANI", fontSize = 22.sp, fontWeight = FontWeight.Bold)
@@ -217,6 +213,48 @@ fun LoginScreen(repo: AuthRepository) {
                     Text(if (loading) "Memproses..." else "Masuk")
                 }
             }
+        }
+    }
+}
+
+// Ganti ke foto asli:
+// 1) Taruh login_hero.webp (atau login_hero.png) di app/src/main/res/drawable-nodpi/
+// 2) Hapus Box background gradient di bawah, lalu aktifkan baris ini:
+// Image(painter = painterResource(R.drawable.login_hero), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+@Composable
+fun LoginHero() {
+    val configuration = LocalConfiguration.current
+    val heroHeight = (configuration.screenHeightDp * 0.37f).coerceIn(220f, 380f).dp
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(heroHeight)
+            .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(BrandDark, BrandStrong, BrandPrimary)
+                    )
+                )
+        )
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .padding(24.dp),
+            verticalArrangement = Arrangement.Bottom
+        ) {
+            Text("SITANI", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            Text("Sistem Informasi Pertanian", color = BrandLight, fontSize = 12.sp)
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Kelola pertanian dengan data yang lebih terarah.",
+                color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold
+            )
         }
     }
 }

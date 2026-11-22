@@ -2,11 +2,11 @@ package com.example.sitani
 
 import android.util.Log
 import android.util.Patterns
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,7 +36,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -229,6 +231,7 @@ fun LoginScreen(
 fun LoginHero() {
     val configuration = LocalConfiguration.current
     val heroHeight = (configuration.screenHeightDp * 0.37f).coerceIn(220f, 380f).dp
+    val heroHeightPx = with(LocalDensity.current) { heroHeight.toPx() }
 
     Box(
         modifier = Modifier
@@ -236,12 +239,23 @@ fun LoginHero() {
             .height(heroHeight)
             .clip(RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp))
     ) {
+        Image(
+            painter = painterResource(R.drawable.login_hero),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        colors = listOf(BrandDark, BrandStrong, BrandPrimary)
+                        colors = listOf(
+                            Color.Transparent,
+                            Color(0xFF0F2E1C).copy(alpha = 0.85f)
+                        ),
+                        startY = heroHeightPx * 0.45f,
+                        endY = heroHeightPx
                     )
                 )
         )
@@ -249,15 +263,14 @@ fun LoginHero() {
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(24.dp),
+                .padding(20.dp),
             verticalArrangement = Arrangement.Bottom
         ) {
             Text("SITANI", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-            Text("Sistem Informasi Pertanian", color = BrandLight, fontSize = 12.sp)
-            Spacer(Modifier.height(12.dp))
             Text(
-                "Kelola pertanian dengan data yang lebih terarah.",
-                color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold
+                "Sistem Informasi Pertanian",
+                color = Color.White.copy(alpha = 0.9f),
+                fontSize = 13.sp
             )
         }
     }

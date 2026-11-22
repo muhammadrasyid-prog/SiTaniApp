@@ -116,7 +116,7 @@ fun SitaniTopBar(
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_eco),
+                            painter = painterResource(R.drawable.ic_sitani_leaf),
                             contentDescription = "Logo SITANI",
                             tint = Color.White,
                             modifier = Modifier.size(15.dp)

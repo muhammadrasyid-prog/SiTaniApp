@@ -29,6 +29,9 @@ import com.example.sitani.ui.components.DateField
 import com.example.sitani.ui.components.EmptyState
 import com.example.sitani.ui.components.FormField
 import com.example.sitani.ui.components.MoneyField
+import com.example.sitani.ui.components.PeriodFilter
+import com.example.sitani.ui.components.PeriodMode
+import com.example.sitani.ui.components.matchesPeriod
 import com.example.sitani.ui.components.PhotoPickerField
 import com.example.sitani.ui.components.RecordCard
 import com.example.sitani.ui.theme.*
@@ -75,48 +78,25 @@ fun KepentinganUmumScreen(
     val list by viewModel.allKepentingan.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
 
-    var isYearly by remember { mutableStateOf(false) }
+    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
     var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
-    val filteredList = remember(list, searchQuery, isYearly, selectedCalendar) {
-        val selYear = selectedCalendar.get(Calendar.YEAR)
-        val selMonth = selectedCalendar.get(Calendar.MONTH)
-
+    val filteredList = remember(list, searchQuery, periodMode, selectedCalendar) {
         list.filter { item ->
-            val parts = item.tanggal.split("-")
-            val matchesPeriod = if (parts.size >= 2) {
-                val itemYear = parts[0].toIntOrNull() ?: 0
-                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
-                if (isYearly) {
-                    itemYear == selYear
-                } else {
-                    itemYear == selYear && itemMonth == selMonth
-                }
-            } else true
+            val inPeriod = matchesPeriod(item.tanggal, periodMode, selectedCalendar)
 
             val matchesSearch = searchQuery.isBlank() ||
                     item.kategoriKegiatan.contains(searchQuery, ignoreCase = true) ||
                     (item.deskripsi?.contains(searchQuery, ignoreCase = true) == true)
 
-            matchesPeriod && matchesSearch
+            inPeriod && matchesSearch
         }
     }
 
     val totalJumlah = filteredList.sumOf { it.jumlah }
     val jumlahKegiatan = filteredList.size
-
-    val periodLabel = remember(isYearly, selectedCalendar) {
-        val y = selectedCalendar.get(Calendar.YEAR)
-        if (isYearly) {
-            "$y"
-        } else {
-            val months = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
-            val m = selectedCalendar.get(Calendar.MONTH)
-            "${months.getOrElse(m) { "" }} $y"
-        }
-    }
 
     Scaffold(
         topBar = { SitaniTopBar() },
@@ -142,44 +122,12 @@ fun KepentinganUmumScreen(
             }
 
             item {
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = {
-                                val cal = selectedCalendar.clone() as Calendar
-                                if (isYearly) cal.add(Calendar.YEAR, -1) else cal.add(Calendar.MONTH, -1)
-                                selectedCalendar = cal
-                            }) {
-                                Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Sebelumnya")
-                            }
-                            Text(periodLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            IconButton(onClick = {
-                                val cal = selectedCalendar.clone() as Calendar
-                                if (isYearly) cal.add(Calendar.YEAR, 1) else cal.add(Calendar.MONTH, 1)
-                                selectedCalendar = cal
-                            }) {
-                                Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Berikutnya")
-                            }
-                        }
-                        Row {
-                            TextButton(onClick = { isYearly = false }) {
-                                Text("Bulan", color = if (!isYearly) BrandPrimary else TextSecondary, fontWeight = if (!isYearly) FontWeight.Bold else FontWeight.Normal)
-                            }
-                            TextButton(onClick = { isYearly = true }) {
-                                Text("Tahun", color = if (isYearly) BrandPrimary else TextSecondary, fontWeight = if (isYearly) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        }
-                    }
-                }
+                PeriodFilter(
+                    mode = periodMode,
+                    selectedCalendar = selectedCalendar,
+                    onModeChange = { periodMode = it },
+                    onCalendarChange = { selectedCalendar = it }
+                )
             }
 
             item {

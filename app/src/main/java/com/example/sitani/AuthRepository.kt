@@ -16,7 +16,12 @@ object SupabaseProvider {
         supabaseUrl = "https://huvcxszfyzdpbjunixrz.supabase.co",
         supabaseKey = "sb_publishable_JerLlgBiRTF-UA1ojahMUg_T_QaFiXa"
     ) {
-        install(Auth)
+        install(Auth) {
+            alwaysAutoRefresh = true
+            autoLoadFromStorage = true
+            autoSaveToStorage = true
+            enableLifecycleCallbacks = true
+        }
         install(Postgrest)
         install(Storage)
         install(Functions)

@@ -244,7 +244,11 @@ fun KepentinganUmumFormScreen(
         )
     }
     DisposableEffect(topBarKey) {
-        onDispose { topBarController.clear(topBarKey) }
+        SessionGuard.formEntered()
+        onDispose {
+            topBarController.clear(topBarKey)
+            SessionGuard.formExited()
+        }
     }
 
     LaunchedEffect(existingItem) {

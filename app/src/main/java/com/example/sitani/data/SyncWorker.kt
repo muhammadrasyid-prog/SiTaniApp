@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.example.sitani.SessionGuard
 import com.example.sitani.SupabaseProvider
 import io.github.jan.supabase.auth.auth
 
@@ -37,7 +38,12 @@ class SyncWorker(
         }
 
         val syncRepository = SyncRepository(applicationContext)
-        val result = syncRepository.syncAll()
+        SessionGuard.syncStarted()
+        val result = try {
+            syncRepository.syncAll()
+        } finally {
+            SessionGuard.syncFinished()
+        }
 
         val resultText = when (result) {
             is SyncResult.Berhasil -> {

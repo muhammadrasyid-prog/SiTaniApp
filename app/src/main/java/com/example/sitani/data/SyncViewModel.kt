@@ -1,6 +1,7 @@
 package com.example.sitani.data
 
 import android.app.Application
+import com.example.sitani.SessionGuard
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
@@ -44,34 +45,38 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                 _isSyncing.value = true
                 _syncMessage.value = null
             }
+            SessionGuard.syncStarted()
 
-            val result = syncRepository.syncAll()
-            val msg = when (result) {
-                is SyncResult.Berhasil -> {
-                    val dasar = "Terkirim ${result.jumlahTerkirim}, diterima ${result.jumlahDiterima}, foto naik ${result.fotoNaik}, foto turun ${result.fotoTurun}"
-                    if (result.galatPerTabel.isEmpty()) {
-                        dasar
-                    } else {
-                        val galat = result.galatPerTabel.entries.joinToString("; ") { "${it.key}: ${it.value}" }
-                        "$dasar. Sebagian gagal ($galat)"
+            try {
+                val result = syncRepository.syncAll()
+                val msg = when (result) {
+                    is SyncResult.Berhasil -> {
+                        val dasar = "Terkirim ${result.jumlahTerkirim}, diterima ${result.jumlahDiterima}, foto naik ${result.fotoNaik}, foto turun ${result.fotoTurun}"
+                        if (result.galatPerTabel.isEmpty()) {
+                            dasar
+                        } else {
+                            val galat = result.galatPerTabel.entries.joinToString("; ") { "${it.key}: ${it.value}" }
+                            "$dasar. Sebagian gagal ($galat)"
+                        }
                     }
+                    is SyncResult.TidakAdaKoneksi -> if (isAutomatic) null else "Gagal: Tidak ada koneksi internet"
+                    is SyncResult.BelumLogin -> if (isAutomatic) null else "Gagal: Pengguna belum login"
+                    is SyncResult.Gagal -> if (isAutomatic) null else "Gagal: ${result.pesan}"
                 }
-                is SyncResult.TidakAdaKoneksi -> if (isAutomatic) null else "Gagal: Tidak ada koneksi internet"
-                is SyncResult.BelumLogin -> if (isAutomatic) null else "Gagal: Pengguna belum login"
-                is SyncResult.Gagal -> if (isAutomatic) null else "Gagal: ${result.pesan}"
-            }
 
-            syncSettings.lastSyncTime = System.currentTimeMillis()
-            if (msg != null) {
-                syncSettings.lastSyncResult = msg
-            }
+                syncSettings.lastSyncTime = System.currentTimeMillis()
+                if (msg != null) {
+                    syncSettings.lastSyncResult = msg
+                }
 
-            if (!isAutomatic || msg != null) {
-                _syncMessage.value = msg
-            }
-
-            if (!isAutomatic) {
-                _isSyncing.value = false
+                if (!isAutomatic || msg != null) {
+                    _syncMessage.value = msg
+                }
+            } finally {
+                SessionGuard.syncFinished()
+                if (!isAutomatic) {
+                    _isSyncing.value = false
+                }
             }
         }
     }

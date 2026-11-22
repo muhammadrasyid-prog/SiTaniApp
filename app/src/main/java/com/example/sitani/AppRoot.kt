@@ -25,6 +25,7 @@ import com.example.sitani.data.ProfileSessionManager
 import com.example.sitani.data.SyncRepository
 import com.example.sitani.data.SyncResult
 import com.example.sitani.ui.theme.DangerStrong
+import io.github.jan.supabase.auth.status.RefreshFailureCause
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -44,8 +45,34 @@ fun AppRoot() {
     var pendingLogout by remember { mutableStateOf(false) }
     var showLogoutConfirm by remember { mutableStateOf(false) }
     var logoutSyncing by remember { mutableStateOf(false) }
+    var pendingSessionSignOut by remember { mutableStateOf<SessionSignOutRequest?>(null) }
+    val sessionBusy by SessionGuard.busy.collectAsState()
+    val sessionEvent by SessionManager.events.collectAsState()
+
+    fun requestSessionSignOut(message: String, online: Boolean) {
+        loginMessage = message
+        pendingSessionSignOut = SessionSignOutRequest(message, online)
+    }
 
     Log.d("Auth", "status=$status everAuthenticated=$everAuthenticated profile=${profile?.id}")
+
+    LaunchedEffect(sessionEvent) {
+        val event = sessionEvent ?: return@LaunchedEffect
+        SessionManager.consumeEvent()
+        when (event) {
+            is SessionEvent.ProfileUpdated -> profileManager.setProfile(event.profile)
+            is SessionEvent.SignOutRequested -> requestSessionSignOut(event.request.message, event.request.online)
+        }
+    }
+
+    LaunchedEffect(pendingSessionSignOut, sessionBusy) {
+        val request = pendingSessionSignOut ?: return@LaunchedEffect
+        if (sessionBusy) return@LaunchedEffect
+        pendingSessionSignOut = null
+        if (!SessionManager.performSignOut(context, request.online)) {
+            pendingSessionSignOut = request
+        }
+    }
 
     LaunchedEffect(status) {
         when (val s = status) {
@@ -61,16 +88,14 @@ fun AppRoot() {
                     loginMessage = null
                     scope.launch {
                         when (val result = profileManager.refreshFromRemote(userId)) {
-                            is ProfileLoadResult.Inactive -> {
-                                profileReadyForUser = null
-                                loginMessage = "Akun Anda dinonaktifkan. Hubungi superadmin."
-                                repo.logout()
-                            }
-                            is ProfileLoadResult.NotFound -> {
-                                profileReadyForUser = null
-                                loginMessage = "Profil akun belum disiapkan. Hubungi superadmin."
-                                repo.logout()
-                            }
+                            is ProfileLoadResult.Inactive -> requestSessionSignOut(
+                                SessionMessages.INACTIVE,
+                                SessionManager.isOnline(context)
+                            )
+                            is ProfileLoadResult.NotFound -> requestSessionSignOut(
+                                "Profil akun belum disiapkan. Hubungi superadmin.",
+                                SessionManager.isOnline(context)
+                            )
                             else -> Unit
                         }
                     }
@@ -80,31 +105,37 @@ fun AppRoot() {
                             loginMessage = null
                             profileReadyForUser = userId
                         }
-                        is ProfileLoadResult.Inactive -> {
-                            profileReadyForUser = null
-                            loginMessage = "Akun Anda dinonaktifkan. Hubungi superadmin."
-                            repo.logout()
-                        }
-                        is ProfileLoadResult.NotFound -> {
-                            profileReadyForUser = null
-                            loginMessage = "Profil akun belum disiapkan. Hubungi superadmin."
-                            repo.logout()
-                        }
+                        is ProfileLoadResult.Inactive -> requestSessionSignOut(
+                            SessionMessages.INACTIVE,
+                            SessionManager.isOnline(context)
+                        )
+                        is ProfileLoadResult.NotFound -> requestSessionSignOut(
+                            "Profil akun belum disiapkan. Hubungi superadmin.",
+                            SessionManager.isOnline(context)
+                        )
                         is ProfileLoadResult.OfflineNoCache, is ProfileLoadResult.Error -> {
-                            profileReadyForUser = null
-                            loginMessage = "Profil akun belum disiapkan. Hubungi superadmin."
-                            repo.logout()
+                            profileReadyForUser = userId
                         }
                     }
                 }
             }
             is SessionStatus.NotAuthenticated -> {
-                everAuthenticated = false
-                profileReadyForUser = null
-                profileManager.clear()
+                if (SessionManager.intentionalSignOut.value || s.isSignOut && !everAuthenticated) {
+                    everAuthenticated = false
+                    profileReadyForUser = null
+                    profileManager.clear()
+                    SessionManager.clearIntentionalSignOut()
+                } else if (everAuthenticated) {
+                    requestSessionSignOut(SessionMessages.INVALID, SessionManager.isOnline(context))
+                }
             }
-            SessionStatus.Initializing,
-            is SessionStatus.RefreshFailure -> Unit
+            is SessionStatus.RefreshFailure -> {
+                val online = SessionManager.isOnline(context)
+                if (everAuthenticated && s.cause !is RefreshFailureCause.NetworkError) {
+                    requestSessionSignOut(SessionMessages.INVALID, online)
+                }
+            }
+            SessionStatus.Initializing -> Unit
         }
     }
 
@@ -112,6 +143,7 @@ fun AppRoot() {
         scope.launch {
             logoutSyncing = true
             try {
+                SessionManager.markIntentionalSignOut()
                 repo.logout()
             } finally {
                 logoutSyncing = false
@@ -132,7 +164,12 @@ fun AppRoot() {
             if (unsynced > 0) {
                 pendingLogout = true
                 logoutSyncing = true
-                val result = SyncRepository(context).syncAll()
+                SessionGuard.syncStarted()
+                val result = try {
+                    SyncRepository(context).syncAll()
+                } finally {
+                    SessionGuard.syncFinished()
+                }
                 logoutSyncing = false
                 val stillUnsynced = db.penjualanPanenDao().getUnsyncedCount().first() +
                     db.perawatanLahanDao().getUnsyncedCount().first() +
@@ -186,7 +223,7 @@ fun AppRoot() {
 
         is SessionStatus.Authenticated -> {
             val userId = s.session.user?.id
-            val ready = userId != null && profileReadyForUser == userId && profile != null
+            val ready = userId != null && profileReadyForUser == userId
             if (ready) {
                 MainScreen(
                     profile = profile,

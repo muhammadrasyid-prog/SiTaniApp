@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
         val splashScreen = installSplashScreen()
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        SessionManager.install(applicationContext)
 
         var appReady = false
         splashScreen.setKeepOnScreenCondition { !appReady }

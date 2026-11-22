@@ -31,6 +31,15 @@ interface PupukMasukDao {
     @Query("SELECT DISTINCT namaPupuk FROM pupuk_masuk WHERE deletedAt IS NULL AND namaPupuk != '' ORDER BY namaPupuk")
     fun getDistinctNamaPupuk(): Flow<List<String>>
 
+    @Query("SELECT DISTINCT satuan FROM pupuk_masuk WHERE deletedAt IS NULL AND satuan != '' AND TRIM(LOWER(namaPupuk)) = TRIM(LOWER(:namaPupuk)) ORDER BY satuan")
+    fun getDistinctSatuanUntukPupuk(namaPupuk: String): Flow<List<String>>
+
     @Query("UPDATE pupuk_masuk SET deletedAt = :deletedAt, updatedAt = :updatedAt, isSynced = 0 WHERE id = :id")
     suspend fun softDelete(id: String, deletedAt: Long, updatedAt: Long)
+
+    @Query("SELECT * FROM pupuk_masuk WHERE deletedAt IS NULL ORDER BY tanggal ASC")
+    suspend fun getAllForExport(): List<PupukMasukEntity>
+
+    @Query("SELECT * FROM pupuk_masuk WHERE deletedAt IS NULL AND tanggal BETWEEN :startDate AND :endDate ORDER BY tanggal ASC")
+    suspend fun getByDateRange(startDate: String, endDate: String): List<PupukMasukEntity>
 }

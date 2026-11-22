@@ -14,6 +14,9 @@ class PupukMasukRepository(private val dao: PupukMasukDao) {
 
     val distinctNamaPupuk: Flow<List<String>> = dao.getDistinctNamaPupuk()
 
+    fun distinctSatuanUntukPupuk(namaPupuk: String): Flow<List<String>> =
+        dao.getDistinctSatuanUntukPupuk(namaPupuk)
+
     suspend fun save(
         id: String?,
         tanggal: String,

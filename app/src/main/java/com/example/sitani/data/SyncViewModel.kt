@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 class SyncViewModel(application: Application) : AndroidViewModel(application) {
     private val db = AppDatabase.getDatabase(application)
     private val syncRepository = SyncRepository(application)
+    private val syncSettings = SyncSettings(application)
 
     val unsyncedCount: StateFlow<Int> = combine(
         db.penjualanPanenDao().getUnsyncedCount(),
@@ -58,6 +59,11 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                 is SyncResult.TidakAdaKoneksi -> if (isAutomatic) null else "Gagal: Tidak ada koneksi internet"
                 is SyncResult.BelumLogin -> if (isAutomatic) null else "Gagal: Pengguna belum login"
                 is SyncResult.Gagal -> if (isAutomatic) null else "Gagal: ${result.pesan}"
+            }
+
+            syncSettings.lastSyncTime = System.currentTimeMillis()
+            if (msg != null) {
+                syncSettings.lastSyncResult = msg
             }
 
             if (!isAutomatic || msg != null) {

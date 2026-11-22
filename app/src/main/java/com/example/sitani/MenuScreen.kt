@@ -18,7 +18,9 @@ import com.example.sitani.ui.components.RecordCard
 
 @Composable
 fun MenuScreen(
-    onNavigateToKepentinganUmum: () -> Unit = {}
+    onNavigateToKepentinganUmum: () -> Unit = {},
+    onNavigateToExport: () -> Unit = {},
+    onNavigateToSyncSettings: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -54,8 +56,7 @@ fun MenuScreen(
                     title = "Export Data",
                     subtitle = "Unduh rekap keuangan dan panen",
                     showSyncChip = false,
-                    showChevron = false,
-                    onClick = { comingSoon("Segera hadir") }
+                    onClick = onNavigateToExport
                 )
             }
 
@@ -64,8 +65,7 @@ fun MenuScreen(
                     title = "Sinkronisasi",
                     subtitle = "Kirim dan tarik data ke server",
                     showSyncChip = false,
-                    showChevron = false,
-                    onClick = { comingSoon("Segera hadir") }
+                    onClick = onNavigateToSyncSettings
                 )
             }
         }

@@ -1,5 +1,7 @@
 package com.example.sitani
 
+import android.util.Log
+import android.util.Patterns
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -35,8 +37,12 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sitani.ui.theme.*
+import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
+import io.ktor.client.network.sockets.SocketTimeoutException
 import kotlinx.coroutines.launch
+import java.io.IOException
+import java.net.UnknownHostException
 
 @Composable
 fun LoginScreen(repo: AuthRepository) {
@@ -44,7 +50,9 @@ fun LoginScreen(repo: AuthRepository) {
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
+    var generalError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
 
     Column(modifier = Modifier.fillMaxSize().background(BrandDark)) {
@@ -79,17 +87,31 @@ fun LoginScreen(repo: AuthRepository) {
 
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { email = it },
+                    onValueChange = { 
+                        email = it
+                        emailError = null
+                        generalError = null
+                    },
                     label = { Text("Email") },
                     singleLine = true,
+                    isError = emailError != null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth()
                 )
+                emailError?.let { 
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) 
+                }
+
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { password = it },
+                    onValueChange = { 
+                        password = it
+                        passwordError = null
+                        generalError = null
+                    },
                     label = { Text("Kata sandi") },
                     singleLine = true,
+                    isError = passwordError != null,
                     visualTransformation =
                         if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -100,25 +122,87 @@ fun LoginScreen(repo: AuthRepository) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
+                passwordError?.let { 
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) 
+                }
 
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) }
+                generalError?.let { 
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) 
+                }
 
                 Button(
                     onClick = {
+                        // Validasi klien
+                        emailError = null
+                        passwordError = null
+                        generalError = null
+                        
+                        val trimmedEmail = email.trim()
+                        var hasError = false
+                        
+                        if (trimmedEmail.isEmpty()) {
+                            emailError = "Email tidak boleh kosong."
+                            hasError = true
+                        } else if (!Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+                            emailError = "Format email tidak valid."
+                            hasError = true
+                        }
+                        
+                        if (password.isEmpty()) {
+                            passwordError = "Kata sandi tidak boleh kosong."
+                            hasError = true
+                        }
+                        
+                        if (hasError) return@Button
+                        
+                        // Proses login
                         scope.launch {
                             loading = true
-                            error = null
                             try {
-                                repo.login(email.trim(), password)
+                                repo.login(trimmedEmail, password)
                             } catch (e: RestException) {
-                                error = "Email atau kata sandi salah."
+                                Log.e("LoginScreen", "RestException: ${e.message}", e)
+                                val errorMsg = e.message?.lowercase() ?: ""
+                                generalError = when {
+                                    errorMsg.contains("invalid_credentials") || 
+                                    errorMsg.contains("invalid login credentials") ||
+                                    errorMsg.contains("invalid_grant") -> 
+                                        "Email atau kata sandi salah."
+                                    errorMsg.contains("email_not_confirmed") -> 
+                                        "Email belum dikonfirmasi."
+                                    errorMsg.contains("over_request_rate_limit") || 
+                                    errorMsg.contains("429") -> 
+                                        "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi."
+                                    else -> "Terjadi kesalahan. Coba lagi."
+                                }
+                            } catch (e: UnknownHostException) {
+                                Log.e("LoginScreen", "UnknownHostException: ${e.message}", e)
+                                generalError = "Tidak ada koneksi internet. Periksa jaringan Anda."
+                            } catch (e: SocketTimeoutException) {
+                                Log.e("LoginScreen", "SocketTimeoutException: ${e.message}", e)
+                                generalError = "Tidak ada koneksi internet. Periksa jaringan Anda."
+                            } catch (e: HttpRequestException) {
+                                Log.e("LoginScreen", "HttpRequestException: ${e.message}", e)
+                                val statusCode = e.message?.let { msg ->
+                                    Regex("\\d{3}").find(msg)?.value?.toIntOrNull()
+                                }
+                                generalError = when {
+                                    statusCode != null && statusCode >= 500 -> 
+                                        "Server sedang tidak dapat dihubungi. Coba lagi nanti."
+                                    else -> "Tidak ada koneksi internet. Periksa jaringan Anda."
+                                }
+                            } catch (e: IOException) {
+                                Log.e("LoginScreen", "IOException: ${e.message}", e)
+                                generalError = "Tidak ada koneksi internet. Periksa jaringan Anda."
                             } catch (e: Exception) {
-                                error = "Tidak bisa terhubung. Periksa koneksi internet."
+                                Log.e("LoginScreen", "Unknown exception: ${e.message}", e)
+                                generalError = "Terjadi kesalahan. Coba lagi."
+                            } finally {
+                                loading = false
                             }
-                            loading = false
                         }
                     },
-                    enabled = !loading && email.isNotBlank() && password.isNotBlank(),
+                    enabled = !loading,
                     colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.fillMaxWidth().height(48.dp)

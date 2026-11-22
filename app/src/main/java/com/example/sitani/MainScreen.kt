@@ -66,6 +66,7 @@ val tabRoutes = mapOf(
 
 @Composable
 fun MainScreen(
+    profile: com.example.sitani.data.Profile? = null,
     onLogout: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToUserManagement: () -> Unit = {}
@@ -79,6 +80,7 @@ fun MainScreen(
     }?.title ?: when (currentRoute) {
         "menu/export" -> "Export Data"
         "menu/sinkronisasi" -> "Pengaturan"
+        "menu/kelola-user" -> "Kelola User"
         else -> "SITANI"
     }
 
@@ -86,11 +88,14 @@ fun MainScreen(
         topBar = {
             SitaniTopBar(
                 title = topBarTitle,
+                profile = profile,
                 onLogout = onLogout,
                 onNavigateToSettings = {
                     navController.navigate("menu/sinkronisasi") { launchSingleTop = true }
                 },
-                onNavigateToUserManagement = onNavigateToUserManagement
+                onNavigateToUserManagement = {
+                    navController.navigate("menu/kelola-user") { launchSingleTop = true }
+                }
             )
         },
         bottomBar = {
@@ -253,6 +258,10 @@ fun MainScreen(
 
             composable("menu/sinkronisasi") {
                 SyncSettingsScreen(onBack = { navController.popBackStack() })
+            }
+
+            composable("menu/kelola-user") {
+                UserManagementPlaceholderScreen()
             }
         }
     }

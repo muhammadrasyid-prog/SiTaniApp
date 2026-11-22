@@ -2,7 +2,6 @@ package com.example.sitani
 
 import android.util.Log
 import android.util.Patterns
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +26,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,7 +36,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +53,11 @@ import java.io.IOException
 import java.net.UnknownHostException
 
 @Composable
-fun LoginScreen(repo: AuthRepository) {
+fun LoginScreen(
+    repo: AuthRepository,
+    message: String? = null,
+    onMessageConsumed: () -> Unit = {}
+) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
@@ -63,6 +66,13 @@ fun LoginScreen(repo: AuthRepository) {
     var passwordError by remember { mutableStateOf<String?>(null) }
     var generalError by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+
+    LaunchedEffect(message) {
+        if (message != null) {
+            generalError = message
+            onMessageConsumed()
+        }
+    }
 
     Column(
         modifier = Modifier
@@ -85,7 +95,7 @@ fun LoginScreen(repo: AuthRepository) {
 
                 OutlinedTextField(
                     value = email,
-                    onValueChange = { 
+                    onValueChange = {
                         email = it
                         emailError = null
                         generalError = null
@@ -96,13 +106,13 @@ fun LoginScreen(repo: AuthRepository) {
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     modifier = Modifier.fillMaxWidth()
                 )
-                emailError?.let { 
-                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) 
+                emailError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
 
                 OutlinedTextField(
                     value = password,
-                    onValueChange = { 
+                    onValueChange = {
                         password = it
                         passwordError = null
                         generalError = null
@@ -125,24 +135,23 @@ fun LoginScreen(repo: AuthRepository) {
                     },
                     modifier = Modifier.fillMaxWidth()
                 )
-                passwordError?.let { 
-                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) 
+                passwordError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp)
                 }
 
-                generalError?.let { 
-                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp) 
+                generalError?.let {
+                    Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
                 }
 
                 Button(
                     onClick = {
-                        // Validasi klien
                         emailError = null
                         passwordError = null
                         generalError = null
-                        
+
                         val trimmedEmail = email.trim()
                         var hasError = false
-                        
+
                         if (trimmedEmail.isEmpty()) {
                             emailError = "Email tidak boleh kosong."
                             hasError = true
@@ -150,15 +159,14 @@ fun LoginScreen(repo: AuthRepository) {
                             emailError = "Format email tidak valid."
                             hasError = true
                         }
-                        
+
                         if (password.isEmpty()) {
                             passwordError = "Kata sandi tidak boleh kosong."
                             hasError = true
                         }
-                        
+
                         if (hasError) return@Button
-                        
-                        // Proses login
+
                         scope.launch {
                             loading = true
                             try {
@@ -167,14 +175,14 @@ fun LoginScreen(repo: AuthRepository) {
                                 Log.e("LoginScreen", "RestException: ${e.message}", e)
                                 val errorMsg = e.message?.lowercase() ?: ""
                                 generalError = when {
-                                    errorMsg.contains("invalid_credentials") || 
-                                    errorMsg.contains("invalid login credentials") ||
-                                    errorMsg.contains("invalid_grant") -> 
+                                    errorMsg.contains("invalid_credentials") ||
+                                        errorMsg.contains("invalid login credentials") ||
+                                        errorMsg.contains("invalid_grant") ->
                                         "Email atau kata sandi salah."
-                                    errorMsg.contains("email_not_confirmed") -> 
+                                    errorMsg.contains("email_not_confirmed") ->
                                         "Email belum dikonfirmasi."
-                                    errorMsg.contains("over_request_rate_limit") || 
-                                    errorMsg.contains("429") -> 
+                                    errorMsg.contains("over_request_rate_limit") ||
+                                        errorMsg.contains("429") ->
                                         "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi."
                                     else -> "Terjadi kesalahan. Coba lagi."
                                 }
@@ -190,7 +198,7 @@ fun LoginScreen(repo: AuthRepository) {
                                     Regex("\\d{3}").find(msg)?.value?.toIntOrNull()
                                 }
                                 generalError = when {
-                                    statusCode != null && statusCode >= 500 -> 
+                                    statusCode != null && statusCode >= 500 ->
                                         "Server sedang tidak dapat dihubungi. Coba lagi nanti."
                                     else -> "Tidak ada koneksi internet. Periksa jaringan Anda."
                                 }
@@ -217,10 +225,6 @@ fun LoginScreen(repo: AuthRepository) {
     }
 }
 
-// Ganti ke foto asli:
-// 1) Taruh login_hero.webp (atau login_hero.png) di app/src/main/res/drawable-nodpi/
-// 2) Hapus Box background gradient di bawah, lalu aktifkan baris ini:
-// Image(painter = painterResource(R.drawable.login_hero), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
 @Composable
 fun LoginHero() {
     val configuration = LocalConfiguration.current

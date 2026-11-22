@@ -99,7 +99,6 @@ fun KepentinganUmumScreen(
     val jumlahKegiatan = filteredList.size
 
     Scaffold(
-        topBar = { SitaniTopBar() },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAdd,

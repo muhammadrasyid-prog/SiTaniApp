@@ -115,7 +115,6 @@ fun PenjualanScreen(
     val jumlahTransaksi = filteredList.size
 
     Scaffold(
-        topBar = { SitaniTopBar() },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAdd,

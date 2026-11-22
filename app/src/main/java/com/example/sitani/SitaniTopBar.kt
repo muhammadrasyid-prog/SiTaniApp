@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,8 +31,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sitani.ui.theme.*
 
+private const val isSuperadmin = false
+
 @Composable
-fun SitaniTopBar(onLogout: () -> Unit = {}) {
+fun SitaniTopBar(
+    title: String = "SITANI",
+    onLogout: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToUserManagement: () -> Unit = {}
+) {
     var menuOpen by remember { mutableStateOf(false) }
 
     Surface(color = BrandDark) {
@@ -41,7 +47,7 @@ fun SitaniTopBar(onLogout: () -> Unit = {}) {
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(44.dp)
+                .height(56.dp)
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
@@ -63,22 +69,34 @@ fun SitaniTopBar(onLogout: () -> Unit = {}) {
                         modifier = Modifier.size(15.dp)
                     )
                 }
-                Text("SITANI", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
 
             Box {
                 Box(
                     modifier = Modifier
-                        .size(26.dp)
+                        .size(36.dp)
                         .background(BrandPrimary, CircleShape)
                         .clickable { menuOpen = true },
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("UT", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text("UT", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                    DropdownMenuItem(text = { Text("Profil") }, onClick = { menuOpen = false })
-                    DropdownMenuItem(text = { Text("Keluar") }, onClick = { menuOpen = false; onLogout() })
+                    DropdownMenuItem(
+                        text = { Text("Pengaturan") },
+                        onClick = { menuOpen = false; onNavigateToSettings() }
+                    )
+                    if (isSuperadmin) {
+                        DropdownMenuItem(
+                            text = { Text("Kelola User") },
+                            onClick = { menuOpen = false; onNavigateToUserManagement() }
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text("Keluar") },
+                        onClick = { menuOpen = false; onLogout() }
+                    )
                 }
             }
         }

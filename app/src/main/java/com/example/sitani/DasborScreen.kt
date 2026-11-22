@@ -75,8 +75,6 @@ fun DasborScreen(
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
     Column(modifier = Modifier.fillMaxSize()) {
-        SitaniTopBar(onLogout = onLogout)
-
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(16.dp),

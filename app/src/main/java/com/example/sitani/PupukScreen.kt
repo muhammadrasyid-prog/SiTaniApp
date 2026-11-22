@@ -34,7 +34,6 @@ fun PupukScreen(
     var selectedTab by rememberSaveable { mutableStateOf(0) }
 
     Scaffold(
-        topBar = { SitaniTopBar() },
         floatingActionButton = {
             if (selectedTab == 0) {
                 FloatingActionButton(

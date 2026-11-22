@@ -28,9 +28,7 @@ fun MenuScreen(
         Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
     }
 
-    Scaffold(
-        topBar = { SitaniTopBar() }
-    ) { padding ->
+    Scaffold { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()

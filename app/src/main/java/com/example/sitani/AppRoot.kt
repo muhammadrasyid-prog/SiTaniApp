@@ -173,7 +173,8 @@ fun AppRoot() {
             if (everAuthenticated) {
                 MainScreen(
                     profile = profile,
-                    onLogout = { requestLogout() }
+                    onLogout = { requestLogout() },
+                    onProfileUpdated = { profileManager.setProfile(it) }
                 )
             } else {
                 Box(
@@ -189,7 +190,8 @@ fun AppRoot() {
             if (ready) {
                 MainScreen(
                     profile = profile,
-                    onLogout = { requestLogout() }
+                    onLogout = { requestLogout() },
+                    onProfileUpdated = { profileManager.setProfile(it) }
                 )
             } else {
                 Box(
@@ -203,7 +205,8 @@ fun AppRoot() {
             if (everAuthenticated) {
                 MainScreen(
                     profile = profile,
-                    onLogout = { requestLogout() }
+                    onLogout = { requestLogout() },
+                    onProfileUpdated = { profileManager.setProfile(it) }
                 )
             } else {
                 LoginScreen(repo, message = loginMessage, onMessageConsumed = { loginMessage = null })

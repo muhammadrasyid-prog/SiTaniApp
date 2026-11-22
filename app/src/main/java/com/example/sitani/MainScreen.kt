@@ -12,6 +12,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ val tabRoutes = mapOf(
 fun MainScreen(
     profile: com.example.sitani.data.Profile? = null,
     onLogout: () -> Unit = {},
+    onProfileUpdated: (com.example.sitani.data.Profile) -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToUserManagement: () -> Unit = {}
 ) {
@@ -81,6 +83,7 @@ fun MainScreen(
         "menu/export" -> "Export Data"
         "menu/sinkronisasi" -> "Pengaturan"
         "menu/kelola-user" -> "Kelola User"
+        "menu/profil" -> "Profil Saya"
         else -> "SITANI"
     }
 
@@ -90,6 +93,9 @@ fun MainScreen(
                 title = topBarTitle,
                 profile = profile,
                 onLogout = onLogout,
+                onNavigateToProfile = {
+                    navController.navigate("menu/profil") { launchSingleTop = true }
+                },
                 onNavigateToSettings = {
                     navController.navigate("menu/sinkronisasi") { launchSingleTop = true }
                 },
@@ -261,7 +267,22 @@ fun MainScreen(
             }
 
             composable("menu/kelola-user") {
-                UserManagementPlaceholderScreen()
+                if (profile?.isSuperadmin == true) {
+                    UserManagementScreen(
+                        profile = profile,
+                        onBack = { navController.popBackStack() }
+                    )
+                } else {
+                    LaunchedEffect(Unit) { navController.popBackStack() }
+                }
+            }
+
+            composable("menu/profil") {
+                ProfileScreen(
+                    profile = profile,
+                    onProfileUpdated = onProfileUpdated,
+                    onBack = { navController.popBackStack() }
+                )
             }
         }
     }

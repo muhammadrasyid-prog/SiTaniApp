@@ -39,6 +39,7 @@ fun SitaniTopBar(
     title: String = "SITANI",
     profile: Profile? = null,
     onLogout: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
     onNavigateToUserManagement: () -> Unit = {}
 ) {
@@ -108,6 +109,10 @@ fun SitaniTopBar(
                         )
                     }
                     HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text("Profil Saya") },
+                        onClick = { menuOpen = false; onNavigateToProfile() }
+                    )
                     DropdownMenuItem(
                         text = { Text("Pengaturan") },
                         onClick = { menuOpen = false; onNavigateToSettings() }

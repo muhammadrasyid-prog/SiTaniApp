@@ -12,14 +12,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -54,7 +51,6 @@ import com.example.sitani.data.Profile
 import com.example.sitani.data.ProfileCache
 import com.example.sitani.data.ProfileEntity
 import com.example.sitani.data.ProfileRepository
-import com.example.sitani.ui.theme.BrandDark
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.SuccessBg
 import com.example.sitani.ui.theme.SurfaceWhite
@@ -74,8 +70,7 @@ import java.util.Locale
 @Composable
 fun ProfileScreen(
     profile: Profile?,
-    onProfileUpdated: (Profile) -> Unit = {},
-    onBack: () -> Unit
+    onProfileUpdated: (Profile) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -134,25 +129,7 @@ fun ProfileScreen(
     }
     val dateFmt = remember { SimpleDateFormat("dd MMM yyyy", Locale.forLanguageTag("id-ID")) }
 
-    Scaffold(
-        topBar = {
-            Surface(color = BrandDark) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(56.dp)
-                        .padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = Color.White)
-                    }
-                    Text("Profil Saya", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
-            }
-        }
-    ) { padding ->
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

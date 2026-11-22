@@ -13,7 +13,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -293,6 +292,27 @@ fun PenjualanFormScreen(
 
     BackHandler { requestExit() }
 
+    val topBarController = LocalSitaniTopBarController.current
+    val topBarKey = if (itemId == null) "panen/form" else "panen/form/{id}"
+    LaunchedEffect(hasChanges, existingItem, topBarKey) {
+        topBarController.update(
+            SitaniTopBarConfig(
+                key = topBarKey,
+                onBack = requestExit,
+                actions = {
+                    if (existingItem != null) {
+                        TextButton(onClick = { showDeleteConfirm = true }) {
+                            Text("Hapus", color = DangerBg)
+                        }
+                    }
+                }
+            )
+        )
+    }
+    DisposableEffect(topBarKey) {
+        onDispose { topBarController.clear(topBarKey) }
+    }
+
     LaunchedEffect(existingItem) {
         if (existingItem != null) {
             val snapshot = PenjualanFormSnapshot(
@@ -336,33 +356,7 @@ fun PenjualanFormScreen(
         onDiscardDismiss = { showDiscardConfirm = false }
     )
 
-    Scaffold(
-        topBar = {
-            Surface(color = BrandDark) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .height(56.dp)
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        IconButton(onClick = requestExit) {
-                            Icon(Icons.Default.ArrowBack, contentDescription = "Kembali", tint = Color.White)
-                        }
-                        Text(if (itemId == null) "Tambah Penjualan Panen" else "Edit Penjualan Panen", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                    }
-                    if (existingItem != null) {
-                        TextButton(onClick = { showDeleteConfirm = true }) {
-                            Text("Hapus", color = DangerBg)
-                        }
-                    }
-                }
-            }
-        }
-    ) { padding ->
+    Scaffold { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()

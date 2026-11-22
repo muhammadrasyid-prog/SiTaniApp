@@ -12,8 +12,10 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -65,6 +67,17 @@ val tabRoutes = mapOf(
     )
 )
 
+private fun isFormRoute(route: String?, prefix: String): Boolean =
+    route == "$prefix/form" || route?.startsWith("$prefix/form/") == true
+
+private fun isChildRoute(route: String?): Boolean =
+    route in setOf("menu/export", "menu/sinkronisasi", "menu/kelola-user", "menu/profil") ||
+        isFormRoute(route, "panen") ||
+        isFormRoute(route, "lahan") ||
+        isFormRoute(route, "kepentingan") ||
+        isFormRoute(route, "pupuk/masuk") ||
+        isFormRoute(route, "pupuk/terpakai")
+
 @Composable
 fun MainScreen(
     profile: com.example.sitani.data.Profile? = null,
@@ -77,21 +90,42 @@ fun MainScreen(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
 
-    val topBarTitle = navItems.firstOrNull { item ->
-        currentRoute == item.route || currentRoute in tabRoutes[item.route].orEmpty()
-    }?.title ?: when (currentRoute) {
-        "menu/export" -> "Export Data"
-        "menu/sinkronisasi" -> "Pengaturan"
-        "menu/kelola-user" -> "Kelola User"
-        "menu/profil" -> "Profil Saya"
-        else -> "SITANI"
+    val topBarTitle = when {
+        currentRoute == "menu/export" -> "Export Data"
+        currentRoute == "menu/sinkronisasi" -> "Pengaturan"
+        currentRoute == "menu/kelola-user" -> "Kelola User"
+        currentRoute == "menu/profil" -> "Profil Saya"
+        isFormRoute(currentRoute, "panen") ->
+            if (currentRoute == "panen/form") "Tambah Penjualan Panen" else "Edit Penjualan Panen"
+        isFormRoute(currentRoute, "lahan") ->
+            if (currentRoute == "lahan/form") "Tambah Perawatan Lahan" else "Edit Perawatan Lahan"
+        isFormRoute(currentRoute, "kepentingan") ->
+            if (currentRoute == "kepentingan/form") "Tambah Kepentingan Umum" else "Edit Kepentingan Umum"
+        isFormRoute(currentRoute, "pupuk/masuk") ->
+            if (currentRoute == "pupuk/masuk/form") "Tambah Pupuk Masuk" else "Edit Pupuk Masuk"
+        isFormRoute(currentRoute, "pupuk/terpakai") ->
+            if (currentRoute == "pupuk/terpakai/form") "Tambah Pupuk Terpakai" else "Edit Pupuk Terpakai"
+        else -> navItems.firstOrNull { item ->
+            currentRoute == item.route || currentRoute in tabRoutes[item.route].orEmpty()
+        }?.title ?: "SITANI"
     }
 
+    val topBarController = remember { SitaniTopBarController() }
+    val topBarConfig = topBarController.config?.takeIf { it.key == currentRoute }
+    val onBack: (() -> Unit)? = if (isChildRoute(currentRoute)) {
+        topBarConfig?.onBack ?: { navController.popBackStack(); Unit }
+    } else {
+        null
+    }
+
+    CompositionLocalProvider(LocalSitaniTopBarController provides topBarController) {
     Scaffold(
         topBar = {
             SitaniTopBar(
                 title = topBarTitle,
                 profile = profile,
+                onBack = onBack,
+                actions = topBarConfig?.actions ?: {},
                 onLogout = onLogout,
                 onNavigateToProfile = {
                     navController.navigate("menu/profil") { launchSingleTop = true }
@@ -259,32 +293,26 @@ fun MainScreen(
             }
 
             composable("menu/export") {
-                ExportScreen(onBack = { navController.popBackStack() })
+                ExportScreen()
             }
 
             composable("menu/sinkronisasi") {
-                SyncSettingsScreen(onBack = { navController.popBackStack() })
+                SyncSettingsScreen()
             }
 
             composable("menu/kelola-user") {
                 if (profile?.isSuperadmin == true) {
-                    UserManagementScreen(
-                        profile = profile,
-                        onBack = { navController.popBackStack() }
-                    )
+                    UserManagementScreen(profile = profile)
                 } else {
                     LaunchedEffect(Unit) { navController.popBackStack() }
                 }
             }
 
             composable("menu/profil") {
-                ProfileScreen(
-                    profile = profile,
-                    onProfileUpdated = onProfileUpdated,
-                    onBack = { navController.popBackStack() }
-                )
+                ProfileScreen(profile = profile, onProfileUpdated = onProfileUpdated)
             }
         }
+    }
     }
 }
 

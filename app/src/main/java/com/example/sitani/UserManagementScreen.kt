@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -21,7 +20,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -67,7 +65,6 @@ import com.example.sitani.data.ManageUsersException
 import com.example.sitani.data.ManagedUser
 import com.example.sitani.data.Profile
 import com.example.sitani.data.UserManagementRepository
-import com.example.sitani.ui.theme.BrandDark
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.DangerBg
 import com.example.sitani.ui.theme.DangerStrong
@@ -83,10 +80,7 @@ import java.net.UnknownHostException
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UserManagementScreen(
-    profile: Profile?,
-    onBack: () -> Unit
-) {
+fun UserManagementScreen(profile: Profile?) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repo = remember { UserManagementRepository() }
@@ -131,19 +125,6 @@ fun UserManagementScreen(
     LaunchedEffect(Unit) { load() }
 
     Scaffold(
-        topBar = {
-            Surface(color = BrandDark) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Kembali", tint = Color.White)
-                    }
-                    Text("Kelola User", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-                }
-            }
-        },
         floatingActionButton = {
             if (error == null && !loading) {
                 FloatingActionButton(onClick = { showAdd = true }, containerColor = BrandPrimary, contentColor = Color.White) {

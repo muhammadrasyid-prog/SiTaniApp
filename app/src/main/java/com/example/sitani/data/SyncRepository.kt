@@ -116,6 +116,7 @@ class SyncRepository(private val context: Context) {
     private val kepentinganDao = AppDatabase.getDatabase(context).kepentinganUmumDao()
     private val pupukMasukDao = AppDatabase.getDatabase(context).pupukMasukDao()
     private val pupukTerpakaiDao = AppDatabase.getDatabase(context).pupukTerpakaiDao()
+    private val profileDao = AppDatabase.getDatabase(context).profileDao()
 
     private fun isNetworkAvailable(): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -148,7 +149,8 @@ class SyncRepository(private val context: Context) {
             "perawatan_lahan" to { syncPerawatanLahan(currentUser.id) },
             "kepentingan_umum" to { syncKepentinganUmum(currentUser.id) },
             "pupuk_masuk" to { syncPupukMasuk(currentUser.id) },
-            "pupuk_terpakai" to { syncPupukTerpakai(currentUser.id) }
+            "pupuk_terpakai" to { syncPupukTerpakai(currentUser.id) },
+            "profiles" to { syncProfiles() }
         )
 
         var totalTerkirim = 0
@@ -420,4 +422,15 @@ class SyncRepository(private val context: Context) {
                 .map { it.toRemoteRow(::parseTimestamp) }
         }
     )
+
+    private suspend fun syncProfiles(): TableSyncStats {
+        val stats = TableSyncStats()
+        val remoteList = SupabaseProvider.client.postgrest["profiles"]
+            .select()
+            .decodeList<ProfileRemoteDto>()
+        stats.diterima = remoteList.size
+        profileDao.upsertAll(remoteList.map { it.toEntity() })
+        Log.d("Sync", "profiles: diterima ${remoteList.size}, upsert Room ${remoteList.size}")
+        return stats
+    }
 }

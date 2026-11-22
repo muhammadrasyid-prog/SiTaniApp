@@ -90,6 +90,7 @@ fun PenjualanScreen(
     onNavigateToEdit: (String) -> Unit = {}
 ) {
     val list by viewModel.allPenjualan.collectAsState()
+    val creatorNames by viewModel.creatorNames.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
     
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
@@ -234,6 +235,7 @@ fun PenjualanScreen(
                                     Text("Pembeli: ${item.namaPembeli}", fontSize = 12.sp, color = TextSecondary)
                                 }
                             }
+                            com.example.sitani.ui.components.CreatorLabel(name = creatorNames[item.createdBy])
                         }
                     }
                 }

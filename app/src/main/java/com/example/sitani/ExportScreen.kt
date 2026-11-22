@@ -400,7 +400,8 @@ private fun formatDecimal(value: Double): String {
 }
 
 private suspend fun writeRekapKeuanganCSV(writer: java.io.BufferedWriter, db: AppDatabase, startDate: String?, endDate: String?) {
-    writer.write("Tanggal;Jenis;Kategori;Keterangan;Jumlah;Sumber;Ada foto bukti;Status sinkron\n")
+    writer.write("Tanggal;Jenis;Kategori;Keterangan;Jumlah;Sumber;Dicatat oleh;Ada foto bukti;Status sinkron\n")
+    val profiles = db.profileDao().getAllOnce().associateBy { it.id }
     
     val penjualan = if (startDate == null) {
         db.penjualanPanenDao().getAllForExport()
@@ -420,7 +421,7 @@ private suspend fun writeRekapKeuanganCSV(writer: java.io.BufferedWriter, db: Ap
         db.kepentinganUmumDao().getByDateRange(startDate, endDate!!)
     }
     
-    data class RekapRow(val tanggal: String, val jenis: String, val kategori: String, val keterangan: String, val jumlah: Long, val sumber: String, val hasFoto: Boolean, val isSynced: Boolean)
+    data class RekapRow(val tanggal: String, val jenis: String, val kategori: String, val keterangan: String, val jumlah: Long, val sumber: String, val createdBy: String, val hasFoto: Boolean, val isSynced: Boolean)
     
     val rows = mutableListOf<RekapRow>()
     
@@ -432,11 +433,12 @@ private suspend fun writeRekapKeuanganCSV(writer: java.io.BufferedWriter, db: Ap
             it.keterangan ?: "",
             it.totalHarga,
             "Penjualan Panen",
+            it.createdBy,
             it.buktiFotoUrl != null || it.buktiFotoLokal != null,
             it.isSynced
         ))
     }
-    
+
     perawatan.forEach {
         rows.add(RekapRow(
             it.tanggal,
@@ -445,11 +447,12 @@ private suspend fun writeRekapKeuanganCSV(writer: java.io.BufferedWriter, db: Ap
             it.deskripsi ?: "",
             it.biaya,
             "Perawatan Lahan",
+            it.createdBy,
             it.buktiFotoUrl != null || it.buktiFotoLokal != null,
             it.isSynced
         ))
     }
-    
+
     kepentingan.forEach {
         rows.add(RekapRow(
             it.tanggal,
@@ -458,92 +461,104 @@ private suspend fun writeRekapKeuanganCSV(writer: java.io.BufferedWriter, db: Ap
             it.deskripsi ?: "",
             it.jumlah,
             "Kepentingan Umum",
+            it.createdBy,
             it.buktiFotoUrl != null || it.buktiFotoLokal != null,
             it.isSynced
         ))
     }
     
     rows.sortedBy { it.tanggal }.forEach { row ->
-        writer.write("${row.tanggal};${csvEscape(row.jenis)};${csvEscape(row.kategori)};${csvEscape(row.keterangan)};${formatMoney(row.jumlah)};${csvEscape(row.sumber)};${if (row.hasFoto) "Ya" else "Tidak"};${if (row.isSynced) "Tersinkron" else "Belum sinkron"}\n")
+        val creator = profiles[row.createdBy]?.nama?.ifBlank { "-" } ?: "-"
+        writer.write("${row.tanggal};${csvEscape(row.jenis)};${csvEscape(row.kategori)};${csvEscape(row.keterangan)};${formatMoney(row.jumlah)};${csvEscape(row.sumber)};${csvEscape(creator)};${if (row.hasFoto) "Ya" else "Tidak"};${if (row.isSynced) "Tersinkron" else "Belum sinkron"}\n")
     }
-    
+
     val totalPemasukan = rows.filter { it.jenis == "Pemasukan" }.sumOf { it.jumlah }
     val totalPengeluaran = rows.filter { it.jenis == "Pengeluaran" }.sumOf { it.jumlah }
     val saldo = totalPemasukan - totalPengeluaran
-    
+
     writer.write("\n")
-    writer.write("Total Pemasukan;;;;;${formatMoney(totalPemasukan)};;\n")
-    writer.write("Total Pengeluaran;;;;;${formatMoney(totalPengeluaran)};;\n")
-    writer.write("Saldo;;;;;${formatMoney(saldo)};;\n")
+    writer.write("Total Pemasukan;;;;;;${formatMoney(totalPemasukan)};;\n")
+    writer.write("Total Pengeluaran;;;;;;${formatMoney(totalPengeluaran)};;\n")
+    writer.write("Saldo;;;;;;${formatMoney(saldo)};;\n")
 }
 
 private suspend fun writePenjualanCSV(writer: java.io.BufferedWriter, db: AppDatabase, startDate: String?, endDate: String?) {
-    writer.write("Tanggal Jual;Jenis Tanaman;Volume (kg);Harga per kg;Total Harga;Nama Pembeli;Keterangan;Ada foto bukti;Status sinkron\n")
-    
+    writer.write("Tanggal Jual;Jenis Tanaman;Volume (kg);Harga per kg;Total Harga;Nama Pembeli;Keterangan;Dicatat oleh;Ada foto bukti;Status sinkron\n")
+    val profiles = db.profileDao().getAllOnce().associateBy { it.id }
+
     val list = if (startDate == null) {
         db.penjualanPanenDao().getAllForExport()
     } else {
         db.penjualanPanenDao().getByDateRange(startDate, endDate!!)
     }
-    
+
     list.forEach { item ->
-        writer.write("${item.tanggalJual};${csvEscape(item.jenisTanaman)};${formatDecimal(item.volumeKg)};${formatMoney(item.hargaPerKg)};${formatMoney(item.totalHarga)};${csvEscape(item.namaPembeli)};${csvEscape(item.keterangan)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
+        val creator = profiles[item.createdBy]?.nama?.ifBlank { "-" } ?: "-"
+        writer.write("${item.tanggalJual};${csvEscape(item.jenisTanaman)};${formatDecimal(item.volumeKg)};${formatMoney(item.hargaPerKg)};${formatMoney(item.totalHarga)};${csvEscape(item.namaPembeli)};${csvEscape(item.keterangan)};${csvEscape(creator)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
     }
 }
 
 private suspend fun writePerawatanCSV(writer: java.io.BufferedWriter, db: AppDatabase, startDate: String?, endDate: String?) {
-    writer.write("Tanggal;Kategori Biaya;Deskripsi;Biaya;Ada foto bukti;Status sinkron\n")
-    
+    writer.write("Tanggal;Kategori Biaya;Deskripsi;Biaya;Dicatat oleh;Ada foto bukti;Status sinkron\n")
+    val profiles = db.profileDao().getAllOnce().associateBy { it.id }
+
     val list = if (startDate == null) {
         db.perawatanLahanDao().getAllForExport()
     } else {
         db.perawatanLahanDao().getByDateRange(startDate, endDate!!)
     }
-    
+
     list.forEach { item ->
-        writer.write("${item.tanggal};${csvEscape(item.kategoriBiaya)};${csvEscape(item.deskripsi)};${formatMoney(item.biaya)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
+        val creator = profiles[item.createdBy]?.nama?.ifBlank { "-" } ?: "-"
+        writer.write("${item.tanggal};${csvEscape(item.kategoriBiaya)};${csvEscape(item.deskripsi)};${formatMoney(item.biaya)};${csvEscape(creator)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
     }
 }
 
 private suspend fun writeKepentinganCSV(writer: java.io.BufferedWriter, db: AppDatabase, startDate: String?, endDate: String?) {
-    writer.write("Tanggal;Kategori Kegiatan;Deskripsi;Jumlah;Ada foto bukti;Status sinkron\n")
-    
+    writer.write("Tanggal;Kategori Kegiatan;Deskripsi;Jumlah;Dicatat oleh;Ada foto bukti;Status sinkron\n")
+    val profiles = db.profileDao().getAllOnce().associateBy { it.id }
+
     val list = if (startDate == null) {
         db.kepentinganUmumDao().getAllForExport()
     } else {
         db.kepentinganUmumDao().getByDateRange(startDate, endDate!!)
     }
-    
+
     list.forEach { item ->
-        writer.write("${item.tanggal};${csvEscape(item.kategoriKegiatan)};${csvEscape(item.deskripsi)};${formatMoney(item.jumlah)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
+        val creator = profiles[item.createdBy]?.nama?.ifBlank { "-" } ?: "-"
+        writer.write("${item.tanggal};${csvEscape(item.kategoriKegiatan)};${csvEscape(item.deskripsi)};${formatMoney(item.jumlah)};${csvEscape(creator)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
     }
 }
 
 private suspend fun writePupukMasukCSV(writer: java.io.BufferedWriter, db: AppDatabase, startDate: String?, endDate: String?) {
-    writer.write("Tanggal;Nama Pupuk;Kuantitas;Satuan;Harga Satuan;Total Harga;Supplier;Keterangan;Ada foto bukti;Status sinkron\n")
-    
+    writer.write("Tanggal;Nama Pupuk;Kuantitas;Satuan;Harga Satuan;Total Harga;Supplier;Keterangan;Dicatat oleh;Ada foto bukti;Status sinkron\n")
+    val profiles = db.profileDao().getAllOnce().associateBy { it.id }
+
     val list = if (startDate == null) {
         db.pupukMasukDao().getAllForExport()
     } else {
         db.pupukMasukDao().getByDateRange(startDate, endDate!!)
     }
-    
+
     list.forEach { item ->
-        writer.write("${item.tanggal};${csvEscape(item.namaPupuk)};${formatDecimal(item.kuantitas)};${csvEscape(item.satuan)};${if (item.hargaSatuan != null) formatMoney(item.hargaSatuan) else ""};${if (item.totalHarga != null) formatMoney(item.totalHarga) else ""};${csvEscape(item.supplier)};${csvEscape(item.keterangan)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
+        val creator = profiles[item.createdBy]?.nama?.ifBlank { "-" } ?: "-"
+        writer.write("${item.tanggal};${csvEscape(item.namaPupuk)};${formatDecimal(item.kuantitas)};${csvEscape(item.satuan)};${if (item.hargaSatuan != null) formatMoney(item.hargaSatuan) else ""};${if (item.totalHarga != null) formatMoney(item.totalHarga) else ""};${csvEscape(item.supplier)};${csvEscape(item.keterangan)};${csvEscape(creator)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
     }
 }
 
 private suspend fun writePupukTerpakaiCSV(writer: java.io.BufferedWriter, db: AppDatabase, startDate: String?, endDate: String?) {
-    writer.write("Tanggal Pakai;Nama Pupuk;Kuantitas;Satuan;Tujuan Pakai;Keterangan;Ada foto bukti;Status sinkron\n")
-    
+    writer.write("Tanggal Pakai;Nama Pupuk;Kuantitas;Satuan;Tujuan Pakai;Keterangan;Dicatat oleh;Ada foto bukti;Status sinkron\n")
+    val profiles = db.profileDao().getAllOnce().associateBy { it.id }
+
     val list = if (startDate == null) {
         db.pupukTerpakaiDao().getAllForExport()
     } else {
         db.pupukTerpakaiDao().getByDateRange(startDate, endDate!!)
     }
-    
+
     list.forEach { item ->
-        writer.write("${item.tanggalPakai};${csvEscape(item.namaPupuk)};${formatDecimal(item.kuantitas)};${csvEscape(item.satuan)};${csvEscape(item.tujuanPakai)};${csvEscape(item.keterangan)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
+        val creator = profiles[item.createdBy]?.nama?.ifBlank { "-" } ?: "-"
+        writer.write("${item.tanggalPakai};${csvEscape(item.namaPupuk)};${formatDecimal(item.kuantitas)};${csvEscape(item.satuan)};${csvEscape(item.tujuanPakai)};${csvEscape(item.keterangan)};${csvEscape(creator)};${if (item.buktiFotoUrl != null || item.buktiFotoLokal != null) "Ya" else "Tidak"};${if (item.isSynced) "Tersinkron" else "Belum sinkron"}\n")
     }
 }
 

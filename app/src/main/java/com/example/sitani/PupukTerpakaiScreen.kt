@@ -105,6 +105,7 @@ fun PupukTerpakaiScreen(
     onNavigateToEdit: (String) -> Unit = {}
 ) {
     val list by viewModel.allPupukTerpakai.collectAsState()
+    val creatorNames by viewModel.creatorNames.collectAsState()
     val stokList by viewModel.stokPupuk.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
 
@@ -184,6 +185,7 @@ fun PupukTerpakaiScreen(
                     amount = "${formatKuantitasTerpakai(item.kuantitas)} ${item.satuan}",
                     amountColor = BrandStrong,
                     infoLeft = item.tujuanPakai?.let { "Tujuan: $it" },
+                    creatorName = creatorNames[item.createdBy],
                     isSynced = item.isSynced,
                     onClick = { onNavigateToEdit(item.id) }
                 )

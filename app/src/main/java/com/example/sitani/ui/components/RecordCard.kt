@@ -37,6 +37,7 @@ fun RecordCard(
     amountColor: Color = BrandPrimary,
     infoLeft: String? = null,
     infoRight: String? = null,
+    creatorName: String? = null,
     isSynced: Boolean = true,
     showSyncChip: Boolean = true,
     showChevron: Boolean = true,
@@ -145,6 +146,10 @@ fun RecordCard(
                         )
                     }
                 }
+            }
+
+            if (creatorName != null) {
+                CreatorLabel(name = creatorName)
             }
         }
     }

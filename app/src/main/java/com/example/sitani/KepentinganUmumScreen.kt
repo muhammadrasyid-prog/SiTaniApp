@@ -76,6 +76,7 @@ fun KepentinganUmumScreen(
     onNavigateToEdit: (String) -> Unit = {}
 ) {
     val list by viewModel.allKepentingan.collectAsState()
+    val creatorNames by viewModel.creatorNames.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
@@ -175,6 +176,7 @@ fun KepentinganUmumScreen(
                         amount = "Rp ${formatter.format(item.jumlah)}",
                         amountColor = WarningStrong,
                         infoLeft = item.deskripsi,
+                        creatorName = creatorNames[item.createdBy],
                         isSynced = item.isSynced,
                         onClick = { onNavigateToEdit(item.id) }
                     )

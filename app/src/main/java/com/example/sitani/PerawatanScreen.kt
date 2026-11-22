@@ -76,6 +76,7 @@ fun PerawatanScreen(
     onNavigateToEdit: (String) -> Unit = {}
 ) {
     val list by viewModel.allPerawatan.collectAsState()
+    val creatorNames by viewModel.creatorNames.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
@@ -175,6 +176,7 @@ fun PerawatanScreen(
                         amount = "Rp ${formatter.format(item.biaya)}",
                         amountColor = WarningStrong,
                         infoLeft = item.deskripsi,
+                        creatorName = creatorNames[item.createdBy],
                         isSynced = item.isSynced,
                         onClick = { onNavigateToEdit(item.id) }
                     )

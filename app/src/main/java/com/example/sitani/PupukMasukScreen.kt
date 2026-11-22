@@ -104,6 +104,7 @@ fun PupukMasukScreen(
     onNavigateToEdit: (String) -> Unit = {}
 ) {
     val list by viewModel.allPupukMasuk.collectAsState()
+    val creatorNames by viewModel.creatorNames.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
@@ -191,6 +192,7 @@ fun PupukMasukScreen(
                     amountColor = BrandStrong,
                     infoLeft = item.supplier?.let { "Supplier: $it" },
                     infoRight = item.totalHarga?.let { "Rp ${formatter.format(it)}" },
+                    creatorName = creatorNames[item.createdBy],
                     isSynced = item.isSynced,
                     onClick = { onNavigateToEdit(item.id) }
                 )

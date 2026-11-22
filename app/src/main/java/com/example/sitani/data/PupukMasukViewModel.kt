@@ -5,15 +5,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class PupukMasukViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: PupukMasukRepository
+    private val profileDao: ProfileDao
 
     init {
-        val dao = AppDatabase.getDatabase(application).pupukMasukDao()
-        repository = PupukMasukRepository(dao)
+        val db = AppDatabase.getDatabase(application)
+        repository = PupukMasukRepository(db.pupukMasukDao())
+        profileDao = db.profileDao()
     }
 
     val allPupukMasuk: StateFlow<List<PupukMasukEntity>> = repository.allPupukMasuk
@@ -21,6 +24,14 @@ class PupukMasukViewModel(application: Application) : AndroidViewModel(applicati
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
+        )
+
+    val creatorNames: StateFlow<Map<String, String>> = profileDao.getAll()
+        .map { list -> list.associate { it.id to (it.nama ?: "-") } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyMap()
         )
 
     val distinctNamaPupuk: StateFlow<List<String>> = repository.distinctNamaPupuk

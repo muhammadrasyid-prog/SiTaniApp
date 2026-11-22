@@ -11,9 +11,10 @@ import androidx.room.RoomDatabase
         PerawatanLahanEntity::class,
         KepentinganUmumEntity::class,
         PupukMasukEntity::class,
-        PupukTerpakaiEntity::class
+        PupukTerpakaiEntity::class,
+        ProfileEntity::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -22,6 +23,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun kepentinganUmumDao(): KepentinganUmumDao
     abstract fun pupukMasukDao(): PupukMasukDao
     abstract fun pupukTerpakaiDao(): PupukTerpakaiDao
+    abstract fun profileDao(): ProfileDao
 
     companion object {
         @Volatile

@@ -5,15 +5,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 class KepentinganUmumViewModel(application: Application) : AndroidViewModel(application) {
     private val repository: KepentinganUmumRepository
+    private val profileDao: ProfileDao
 
     init {
-        val dao = AppDatabase.getDatabase(application).kepentinganUmumDao()
-        repository = KepentinganUmumRepository(dao)
+        val db = AppDatabase.getDatabase(application)
+        repository = KepentinganUmumRepository(db.kepentinganUmumDao())
+        profileDao = db.profileDao()
     }
 
     val allKepentingan: StateFlow<List<KepentinganUmumEntity>> = repository.allKepentingan
@@ -21,6 +24,14 @@ class KepentinganUmumViewModel(application: Application) : AndroidViewModel(appl
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
+        )
+
+    val creatorNames: StateFlow<Map<String, String>> = profileDao.getAll()
+        .map { list -> list.associate { it.id to (it.nama ?: "-") } }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyMap()
         )
 
     fun saveKepentinganUmum(

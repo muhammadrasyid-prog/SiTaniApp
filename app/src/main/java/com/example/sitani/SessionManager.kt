@@ -115,7 +115,7 @@ object SessionManager {
 
     private val idleLimitMillis: Long
         get() = if (BuildConfig.DEBUG) {
-            TimeUnit.MINUTES.toMillis(1)
+            TimeUnit.MINUTES.toMillis(30)
         } else {
             TimeUnit.DAYS.toMillis(SESSION_IDLE_LIMIT_DAYS.toLong())
         }

@@ -167,6 +167,8 @@ fun AppRoot() {
                 SessionGuard.syncStarted()
                 val result = try {
                     SyncRepository(context).syncAll()
+                } catch (e: Exception) {
+                    SyncResult.Gagal(e.message ?: "Tidak dapat menyinkronkan")
                 } finally {
                     SessionGuard.syncFinished()
                 }

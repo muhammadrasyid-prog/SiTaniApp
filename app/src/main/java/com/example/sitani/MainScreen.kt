@@ -139,34 +139,36 @@ fun MainScreen(
             )
         },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                navItems.forEach { item ->
-                    NavigationBarItem(
-                        selected = currentRoute == item.route ||
-                            (currentRoute != null && currentRoute in tabRoutes[item.route].orEmpty()),
-                        onClick = {
-                            if (currentRoute == item.route) return@NavigationBarItem
-                            navController.navigate(item.route) {
-                                popUpTo(navController.graph.findStartDestination().id) {
-                                    saveState = true
+            if (!isChildRoute(currentRoute)) {
+                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                    navItems.forEach { item ->
+                        NavigationBarItem(
+                            selected = currentRoute == item.route ||
+                                (currentRoute != null && currentRoute in tabRoutes[item.route].orEmpty()),
+                            onClick = {
+                                if (currentRoute == item.route) return@NavigationBarItem
+                                navController.navigate(item.route) {
+                                    popUpTo(navController.graph.findStartDestination().id) {
+                                        saveState = true
+                                    }
+                                    launchSingleTop = true
+                                    restoreState = true
                                 }
-                                launchSingleTop = true
-                                restoreState = true
-                            }
-                        },
-                        icon = {
-                            Icon(
-                                painter = painterResource(item.icon),
-                                contentDescription = item.label
+                            },
+                            icon = {
+                                Icon(
+                                    painter = painterResource(item.icon),
+                                    contentDescription = item.label
+                                )
+                            },
+                            label = { Text(item.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = BrandPrimary,
+                                selectedTextColor = BrandPrimary,
+                                indicatorColor = SuccessBg
                             )
-                        },
-                        label = { Text(item.label) },
-                        colors = NavigationBarItemDefaults.colors(
-                            selectedIconColor = BrandPrimary,
-                            selectedTextColor = BrandPrimary,
-                            indicatorColor = SuccessBg
                         )
-                    )
+                    }
                 }
             }
         }

@@ -199,7 +199,7 @@ fun DasborScreen(
                                 Text(
                                     text = msg,
                                     fontSize = 11.sp,
-                                    color = if (msg.contains("berhasil") || msg.contains("Sukses")) BrandPrimary else DangerStrong
+                                    color = if (msg.contains("berhasil", ignoreCase = true) || msg.contains("Sukses") || msg.contains("Terkirim")) BrandPrimary else DangerStrong
                                 )
                             }
                         }

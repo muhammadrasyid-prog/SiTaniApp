@@ -93,6 +93,27 @@ fun MainScreen(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
     var pupukTab by rememberSaveable { mutableStateOf(0) }
+    val topLevelRoutes = remember { navItems.map { it.route }.toSet() }
+
+    fun navigateToTab(route: String) {
+        if (currentRoute == route) return
+        if (route == "dasbor") {
+            val popped = navController.popBackStack("dasbor", inclusive = false)
+            if (!popped) {
+                navController.navigate("dasbor") {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        } else {
+            navController.navigate(route) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    inclusive = false
+                }
+                launchSingleTop = true
+            }
+        }
+    }
 
     val topBarTitle = when {
         currentRoute == "menu/export" -> "Export Data"
@@ -150,14 +171,7 @@ fun MainScreen(
                             selected = currentRoute == item.route ||
                                 (currentRoute != null && currentRoute in tabRoutes[item.route].orEmpty()),
                             onClick = {
-                                if (currentRoute == item.route) return@NavigationBarItem
-                                navController.navigate(item.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
+                                navigateToTab(item.route)
                             },
                             icon = {
                                 Icon(
@@ -184,10 +198,16 @@ fun MainScreen(
         ) {
             composable("dasbor") {
                 DasborScreen(
-                    onNavigate = { route -> navController.navigate(route) { launchSingleTop = true } },
+                    onNavigate = { route ->
+                        if (route in topLevelRoutes) {
+                            navigateToTab(route)
+                        } else {
+                            navController.navigate(route) { launchSingleTop = true }
+                        }
+                    },
                     onNavigateToPupuk = { tab ->
                         pupukTab = tab
-                        navController.navigate("pupuk") { launchSingleTop = true }
+                        navigateToTab("pupuk")
                     }
                 )
             }

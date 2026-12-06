@@ -51,7 +51,6 @@ fun PhotoPickerField(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val latestPhotoPath by rememberUpdatedState(photoPath)
 
     var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
     var processing by remember { mutableStateOf(false) }
@@ -67,10 +66,6 @@ fun PhotoPickerField(
                 processing = true
                 val compressedPath = withContext(Dispatchers.IO) { compressPhoto(tempPath) }
                 if (compressedPath != null) {
-                    val oldPath = latestPhotoPath
-                    if (!oldPath.isNullOrBlank() && oldPath != compressedPath) {
-                        withContext(Dispatchers.IO) { File(oldPath).delete() }
-                    }
                     onPhotoChanged(compressedPath)
                 } else {
                     withContext(Dispatchers.IO) { File(tempPath).delete() }
@@ -108,9 +103,7 @@ fun PhotoPickerField(
     }
 
     fun deletePhoto() {
-        val oldPath = photoPath
         onPhotoChanged(null)
-        if (!oldPath.isNullOrBlank()) File(oldPath).delete()
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {

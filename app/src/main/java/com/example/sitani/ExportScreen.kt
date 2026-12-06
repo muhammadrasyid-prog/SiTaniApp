@@ -455,9 +455,9 @@ private suspend fun writeRekapKeuanganCSV(writer: java.io.BufferedWriter, db: Ap
     val saldo = totalPemasukan - totalPengeluaran
 
     writer.write("\n")
-    writer.write("Total Pemasukan;;;;;;${formatMoney(totalPemasukan)};;\n")
-    writer.write("Total Pengeluaran;;;;;;${formatMoney(totalPengeluaran)};;\n")
-    writer.write("Saldo;;;;;;${formatMoney(saldo)};;\n")
+    writer.write("Total Pemasukan;;;;${formatMoney(totalPemasukan)};;;;\n")
+    writer.write("Total Pengeluaran;;;;${formatMoney(totalPengeluaran)};;;;\n")
+    writer.write("Saldo;;;;${formatMoney(saldo)};;;;\n")
 }
 
 private suspend fun writePenjualanCSV(writer: java.io.BufferedWriter, db: AppDatabase, startDate: String?, endDate: String?) {

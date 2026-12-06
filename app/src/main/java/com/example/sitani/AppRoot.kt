@@ -25,6 +25,7 @@ import com.example.sitani.data.ProfileSessionManager
 import com.example.sitani.data.SyncRepository
 import com.example.sitani.data.SyncResult
 import com.example.sitani.ui.theme.DangerStrong
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.RefreshFailureCause
 import io.github.jan.supabase.auth.status.SessionStatus
 import kotlinx.coroutines.flow.first
@@ -144,7 +145,11 @@ fun AppRoot() {
             logoutSyncing = true
             try {
                 SessionManager.markIntentionalSignOut()
-                repo.logout()
+                if (SessionManager.isOnline(context)) {
+                    runCatching { repo.logout() }.onFailure { SupabaseProvider.client.auth.clearSession() }
+                } else {
+                    SupabaseProvider.client.auth.clearSession()
+                }
             } finally {
                 logoutSyncing = false
                 showLogoutConfirm = false

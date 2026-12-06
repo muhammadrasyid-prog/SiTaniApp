@@ -45,6 +45,7 @@ import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
+import kotlin.math.roundToLong
 
 private data class PenjualanFormSnapshot(
     val tanggalJual: String,
@@ -81,6 +82,18 @@ private val PenjualanFormSnapshotSaver = Saver<PenjualanFormSnapshot, Any>(
         )
     }
 )
+
+private fun sanitizeVolume(input: String): String {
+    val cleaned = input.filter { it.isDigit() || it == '.' || it == ',' }
+    val normalized = cleaned.replace(',', '.')
+    val firstDot = normalized.indexOf('.')
+    if (firstDot == -1) return normalized
+    return normalized.substring(0, firstDot + 1) + normalized.substring(firstDot + 1).replace(".", "")
+}
+
+private fun formatVolume(value: Double): String {
+    return if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+}
 
 @Composable
 fun PenjualanScreen(
@@ -129,7 +142,7 @@ fun PenjualanScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
@@ -168,7 +181,7 @@ fun PenjualanScreen(
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("Cari komoditas, petani, tanggal...") },
+                    placeholder = { Text("Cari komoditas, pembeli, tanggal...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -271,6 +284,7 @@ fun PenjualanFormScreen(
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
     var initialForm by rememberSaveable(stateSaver = PenjualanFormSnapshotSaver) { mutableStateOf(emptySnapshot) }
+    var formInitialized by rememberSaveable { mutableStateOf(false) }
 
     // Dropdown suggestions for Komoditas
     val commonKomoditas = listOf("Padi", "Jagung", "Kedelai", "Cabai", "Bawang Merah", "Tomat", "Kacang Tanah")
@@ -318,11 +332,11 @@ fun PenjualanFormScreen(
     }
 
     LaunchedEffect(existingItem) {
-        if (existingItem != null) {
+        if (existingItem != null && !formInitialized) {
             val snapshot = PenjualanFormSnapshot(
                 tanggalJual = existingItem.tanggalJual,
                 jenisTanaman = existingItem.jenisTanaman,
-                volumeKg = existingItem.volumeKg.toString(),
+                volumeKg = formatVolume(existingItem.volumeKg),
                 hargaPerKg = existingItem.hargaPerKg.toString(),
                 namaPembeli = existingItem.namaPembeli ?: "",
                 keterangan = existingItem.keterangan ?: "",
@@ -336,12 +350,13 @@ fun PenjualanFormScreen(
             namaPembeli = snapshot.namaPembeli
             keterangan = snapshot.keterangan
             buktiFotoLokal = snapshot.buktiFotoLokal
+            formInitialized = true
         }
     }
 
     val volume = volumeKgStr.toDoubleOrNull() ?: 0.0
     val harga = hargaPerKgStr.toLongOrNull() ?: 0L
-    val total = (volume * harga).toLong()
+    val total = (volume * harga).roundToLong()
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
     ConfirmDialog(
@@ -409,11 +424,12 @@ fun PenjualanFormScreen(
                 }
             }
 
-            MoneyField(
+            FormField(
                 label = "Volume (kg) *",
                 value = volumeKgStr,
-                onValueChange = { volumeKgStr = it },
-                placeholder = "cth. 1.500"
+                onValueChange = { volumeKgStr = sanitizeVolume(it) },
+                placeholder = "cth. 12.5",
+                keyboardType = KeyboardType.Decimal
             )
 
             MoneyField(

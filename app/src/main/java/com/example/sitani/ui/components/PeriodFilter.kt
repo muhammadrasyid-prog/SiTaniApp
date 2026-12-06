@@ -33,6 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.ui.theme.BorderDefault
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.SurfaceWhite
 import com.example.sitani.ui.theme.TextSecondary

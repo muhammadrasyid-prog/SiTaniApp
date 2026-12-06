@@ -275,6 +275,7 @@ class SyncRepository(private val context: Context) {
 
         for (remote in remoteList) {
             val local = getById(remote.id)
+            if (local != null && !isSyncedOf(local)) continue
             var resolvedLocalPath = local?.let { localPathOf(it) }
             val remoteUrl = remote.buktiFotoUrl
 
@@ -301,6 +302,8 @@ class SyncRepository(private val context: Context) {
                         stats.fotoTurun++
                     }
                 }
+            } else if (local != null && remote.updatedAt > updatedAtOf(local)) {
+                resolvedLocalPath = null
             }
 
             if (local == null) {

@@ -4,6 +4,7 @@ import com.example.sitani.SupabaseProvider
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
+import kotlin.math.roundToLong
 
 class PenjualanRepository(private val dao: PenjualanPanenDao) {
 
@@ -22,7 +23,7 @@ class PenjualanRepository(private val dao: PenjualanPanenDao) {
     ) {
         val now = System.currentTimeMillis()
         val userId = SupabaseProvider.client.auth.currentUserOrNull()?.id ?: ""
-        val totalHarga = (volumeKg * hargaPerKg).toLong()
+        val totalHarga = (volumeKg * hargaPerKg).roundToLong()
 
         val existing = id?.let { dao.getById(it) }
 
@@ -37,7 +38,7 @@ class PenjualanRepository(private val dao: PenjualanPanenDao) {
                 totalHarga = totalHarga,
                 namaPembeli = namaPembeli,
                 keterangan = keterangan,
-                buktiFotoUrl = buktiFotoUrl ?: existing.buktiFotoUrl,
+                buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
                 buktiFotoLokal = buktiFotoLokal
             )
         } else {

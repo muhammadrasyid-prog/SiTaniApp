@@ -31,7 +31,7 @@ class PupukMasukRepository(private val dao: PupukMasukDao) {
     ) {
         val now = System.currentTimeMillis()
         val userId = SupabaseProvider.client.auth.currentUserOrNull()?.id ?: ""
-        val totalHarga = hargaSatuan?.let { (kuantitas * it).toLong() }
+        val totalHarga = hargaSatuan?.let { (kuantitas * it).roundToLong() }
 
         val existing = id?.let { dao.getById(it) }
 
@@ -47,7 +47,7 @@ class PupukMasukRepository(private val dao: PupukMasukDao) {
                 totalHarga = totalHarga,
                 supplier = supplier,
                 keterangan = keterangan,
-                buktiFotoUrl = buktiFotoUrl ?: existing.buktiFotoUrl,
+                buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
                 buktiFotoLokal = buktiFotoLokal
             )
         } else {

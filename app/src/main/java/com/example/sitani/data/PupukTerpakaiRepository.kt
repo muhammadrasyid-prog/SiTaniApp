@@ -39,7 +39,7 @@ class PupukTerpakaiRepository(private val dao: PupukTerpakaiDao) {
                 satuan = satuan,
                 tujuanPakai = tujuanPakai,
                 keterangan = keterangan,
-                buktiFotoUrl = buktiFotoUrl ?: existing.buktiFotoUrl,
+                buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
                 buktiFotoLokal = buktiFotoLokal
             )
         } else {

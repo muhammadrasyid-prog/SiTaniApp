@@ -34,7 +34,7 @@ class PerawatanLahanRepository(private val dao: PerawatanLahanDao) {
                 kategoriBiaya = kategoriBiaya,
                 deskripsi = deskripsi,
                 biaya = biaya,
-                buktiFotoUrl = buktiFotoUrl ?: existing.buktiFotoUrl,
+                buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
                 buktiFotoLokal = buktiFotoLokal
             )
         } else {

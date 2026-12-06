@@ -20,7 +20,7 @@ fun MoneyField(
         label = label,
         value = value,
         onValueChange = { input ->
-            val cleaned = input.filter { it.isDigit() }
+            val cleaned = input.filter { it.isDigit() }.take(15)
             onValueChange(cleaned)
         },
         modifier = modifier,

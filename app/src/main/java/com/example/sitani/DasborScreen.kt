@@ -52,6 +52,7 @@ import java.util.*
 @Composable
 fun DasborScreen(
     onNavigate: (String) -> Unit = {},
+    onNavigateToPupuk: (Int) -> Unit = { onNavigate("pupuk") },
     onLogout: () -> Unit = {},
     syncViewModel: SyncViewModel = viewModel(),
     dasborViewModel: DasborViewModel = viewModel()
@@ -241,8 +242,8 @@ fun DasborScreen(
                         )
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ShortcutCard("Pupuk Masuk", { onNavigate("pupuk") }, Modifier.weight(1f))
-                        ShortcutCard("Pupuk Terpakai", { onNavigate("pupuk") }, Modifier.weight(1f))
+                        ShortcutCard("Pupuk Masuk", { onNavigateToPupuk(0) }, Modifier.weight(1f))
+                        ShortcutCard("Pupuk Terpakai", { onNavigateToPupuk(1) }, Modifier.weight(1f))
                         ShortcutCard("Export Data", { onNavigate("menu/export") }, Modifier.weight(1f))
                     }
                 }

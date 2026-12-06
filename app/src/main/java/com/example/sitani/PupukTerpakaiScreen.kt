@@ -398,20 +398,18 @@ fun PupukTerpakaiFormScreen(
                 FormField(
                     label = "Nama Pupuk *",
                     value = namaPupuk,
-                    onValueChange = {
-                        namaPupuk = it
-                        satuan = ""
-                    },
-                    placeholder = "cth. Kotoran sapi",
+                    onValueChange = {},
+                    placeholder = "Pilih nama pupuk",
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNamaPupuk) },
                     modifier = Modifier.fillMaxWidth().menuAnchor()
                 )
-                val filteredSuggestions = namaPupukOptions.filter { it.contains(namaPupuk, ignoreCase = true) }
-                if (filteredSuggestions.isNotEmpty()) {
+                if (namaPupukOptions.isNotEmpty()) {
                     ExposedDropdownMenu(
                         expanded = expandedNamaPupuk,
                         onDismissRequest = { expandedNamaPupuk = false }
                     ) {
-                        filteredSuggestions.forEach { suggestion ->
+                        namaPupukOptions.forEach { suggestion ->
                             DropdownMenuItem(
                                 text = { Text(suggestion) },
                                 onClick = {
@@ -436,6 +434,8 @@ fun PupukTerpakaiFormScreen(
                     value = satuan,
                     onValueChange = {},
                     placeholder = if (namaPupuk.isBlank()) "Pilih nama pupuk dulu" else "Pilih satuan",
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSatuan) },
                     modifier = Modifier.fillMaxWidth().menuAnchor()
                 )
                 if (satuanOptions.isNotEmpty()) {
@@ -543,7 +543,7 @@ fun PupukTerpakaiFormScreen(
                             onBack()
                         }
                     },
-                    enabled = hasChanges && adaPupukMasuk,
+                    enabled = hasChanges && (adaPupukMasuk || existingItem != null),
                     colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
                     modifier = Modifier.weight(1f).height(48.dp),
                     shape = RoundedCornerShape(10.dp)

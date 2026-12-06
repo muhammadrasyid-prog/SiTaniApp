@@ -15,7 +15,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -89,6 +92,7 @@ fun MainScreen(
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+    var pupukTab by rememberSaveable { mutableStateOf(0) }
 
     val topBarTitle = when {
         currentRoute == "menu/export" -> "Export Data"
@@ -180,7 +184,11 @@ fun MainScreen(
         ) {
             composable("dasbor") {
                 DasborScreen(
-                    onNavigate = { route -> navController.navigate(route) { launchSingleTop = true } }
+                    onNavigate = { route -> navController.navigate(route) { launchSingleTop = true } },
+                    onNavigateToPupuk = { tab ->
+                        pupukTab = tab
+                        navController.navigate("pupuk") { launchSingleTop = true }
+                    }
                 )
             }
 
@@ -236,6 +244,8 @@ fun MainScreen(
                 PupukScreen(
                     viewModel = pupukMasukViewModel,
                     viewModelTerpakai = pupukTerpakaiViewModel,
+                    selectedTab = pupukTab,
+                    onTabSelected = { pupukTab = it },
                     onNavigateToAdd = { navController.navigate("pupuk/masuk/form") },
                     onNavigateToAddTerpakai = { navController.navigate("pupuk/terpakai/form") },
                     onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/form/$id") },

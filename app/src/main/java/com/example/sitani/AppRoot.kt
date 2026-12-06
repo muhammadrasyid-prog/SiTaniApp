@@ -132,7 +132,16 @@ fun AppRoot() {
             }
             is SessionStatus.RefreshFailure -> {
                 val online = SessionManager.isOnline(context)
-                if (everAuthenticated && s.cause !is RefreshFailureCause.NetworkError) {
+                if (s.cause is RefreshFailureCause.NetworkError) {
+                    if (!everAuthenticated && !SessionManager.intentionalSignOut.value) {
+                        val cached = profileManager.cachedProfile()
+                        if (cached != null && cached.isActive) {
+                            profileManager.setProfile(cached)
+                            profileReadyForUser = cached.id
+                            everAuthenticated = true
+                        }
+                    }
+                } else if (everAuthenticated) {
                     requestSessionSignOut(SessionMessages.INVALID, online)
                 }
             }
@@ -159,6 +168,7 @@ fun AppRoot() {
     }
 
     fun requestLogout() {
+        if (logoutSyncing) return
         scope.launch {
             val db = AppDatabase.getDatabase(context)
             val unsynced = db.penjualanPanenDao().getUnsyncedCount().first() +
@@ -192,6 +202,15 @@ fun AppRoot() {
                 doLogout()
             }
         }
+    }
+
+    if (logoutSyncing && !showLogoutConfirm) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Menyinkronkan data...") },
+            text = { Text("Mohon tunggu sebentar sebelum keluar.") },
+            confirmButton = {}
+        )
     }
 
     if (showLogoutConfirm) {

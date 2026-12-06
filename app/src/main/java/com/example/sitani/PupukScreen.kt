@@ -12,10 +12,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.example.sitani.data.PupukMasukViewModel
@@ -26,12 +22,13 @@ import com.example.sitani.ui.theme.BrandPrimary
 fun PupukScreen(
     viewModel: PupukMasukViewModel,
     viewModelTerpakai: PupukTerpakaiViewModel,
+    selectedTab: Int = 0,
+    onTabSelected: (Int) -> Unit = {},
     onNavigateToAdd: () -> Unit = {},
     onNavigateToAddTerpakai: () -> Unit = {},
     onNavigateToEdit: (String) -> Unit = {},
     onNavigateToEditTerpakai: (String) -> Unit = {}
 ) {
-    var selectedTab by rememberSaveable { mutableStateOf(0) }
 
     Scaffold(
         floatingActionButton = {
@@ -62,12 +59,12 @@ fun PupukScreen(
             TabRow(selectedTabIndex = selectedTab) {
                 Tab(
                     selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
+                    onClick = { onTabSelected(0) },
                     text = { Text("Masuk") }
                 )
                 Tab(
                     selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    onClick = { onTabSelected(1) },
                     text = { Text("Terpakai") }
                 )
             }

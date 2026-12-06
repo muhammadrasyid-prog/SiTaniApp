@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -326,8 +327,8 @@ private fun UserActionsSheet(
     var loading by remember { mutableStateOf(false) }
     var err by remember { mutableStateOf<String?>(null) }
 
-    var editNama by remember { mutableStateOf(user.nama.orEmpty()) }
-    var editRole by remember { mutableStateOf(user.role ?: "admin") }
+    var editNama by remember(user.id) { mutableStateOf(user.nama.orEmpty()) }
+    var editRole by remember(user.id) { mutableStateOf(user.role ?: "admin") }
     var roleExpanded by remember { mutableStateOf(false) }
     var showReset by remember { mutableStateOf(false) }
     var showDeactivate by remember { mutableStateOf(false) }
@@ -336,7 +337,7 @@ private fun UserActionsSheet(
     var resetErr by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(onDismissRequest = { if (!loading) onDismiss() }) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.fillMaxWidth().imePadding().padding(horizontal = 16.dp).padding(bottom = 24.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(user.nama ?: "-", fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text(user.email ?: "-", fontSize = 13.sp, color = TextSecondary)
 

@@ -45,16 +45,9 @@ fun SyncSettingsScreen(
 
     val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")) }
 
-    LaunchedEffect(Unit) {
-        snapshotFlow { syncSettings.lastSyncTime }.collect {
-            lastSyncTime = it
-        }
-    }
-
-    LaunchedEffect(Unit) {
-        snapshotFlow { syncSettings.lastSyncResult }.collect {
-            lastSyncResult = it
-        }
+    LaunchedEffect(isSyncing, syncMessage) {
+        lastSyncTime = syncSettings.lastSyncTime
+        lastSyncResult = syncSettings.lastSyncResult
     }
 
     if (showMorningPicker) {
@@ -237,12 +230,18 @@ fun SyncSettingsScreen(
                 }
             }
 
-            syncMessage?.let {
+            syncMessage?.let { msg ->
+                val isError = msg.startsWith("Gagal", ignoreCase = true) || msg.contains("gagal", ignoreCase = true)
                 Card(
                     shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = SuccessSurface)
+                    colors = CardDefaults.cardColors(containerColor = if (isError) DangerBg else SuccessSurface)
                 ) {
-                    Text(it, modifier = Modifier.padding(16.dp), fontSize = 13.sp)
+                    Text(
+                        msg,
+                        modifier = Modifier.padding(16.dp),
+                        fontSize = 13.sp,
+                        color = if (isError) DangerStrong else TextPrimary
+                    )
                 }
             }
 

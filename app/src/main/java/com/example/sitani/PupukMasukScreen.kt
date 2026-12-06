@@ -406,6 +406,8 @@ fun PupukMasukFormScreen(
                     value = satuan,
                     onValueChange = {},
                     placeholder = "Pilih satuan",
+                    readOnly = true,
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSatuan) },
                     modifier = Modifier.fillMaxWidth().menuAnchor()
                 )
                 ExposedDropdownMenu(

@@ -45,6 +45,7 @@ enum class PeriodType {
 fun ExportScreen() {
     val context = LocalContext.current
     val db = remember { AppDatabase.getDatabase(context) }
+    val scope = rememberCoroutineScope()
     
     var selectedModule by remember { mutableStateOf(ExportModule.REKAP_KEUANGAN) }
     var periodType by remember { mutableStateOf(PeriodType.MONTH) }
@@ -200,7 +201,7 @@ fun ExportScreen() {
                 onClick = {
                     isLoading = true
                     errorMessage = null
-                    kotlinx.coroutines.GlobalScope.launch(Dispatchers.IO) {
+                    scope.launch(Dispatchers.IO) {
                         try {
                             val file = generateAndShareCSV(context, db, selectedModule, periodType, selectedCalendar)
                             withContext(Dispatchers.Main) {
@@ -547,5 +548,5 @@ private fun shareFile(context: Context, file: File) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    context.startActivity(Intent.createChooser(intent, "Bagikan CSV"))
+    runCatching { context.startActivity(Intent.createChooser(intent, "Bagikan CSV")) }
 }

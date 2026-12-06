@@ -64,7 +64,9 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                     is SyncResult.Gagal -> if (isAutomatic) null else "Gagal: ${result.pesan}"
                 }
 
-                syncSettings.lastSyncTime = System.currentTimeMillis()
+                if (result is SyncResult.Berhasil) {
+                    syncSettings.lastSyncTime = System.currentTimeMillis()
+                }
                 if (msg != null) {
                     syncSettings.lastSyncResult = msg
                 }

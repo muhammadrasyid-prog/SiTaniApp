@@ -22,7 +22,9 @@ fun FormField(
     keyboardType: KeyboardType = KeyboardType.Text,
     isError: Boolean = false,
     singleLine: Boolean = true,
-    minLines: Int = 1
+    minLines: Int = 1,
+    readOnly: Boolean = false,
+    trailingIcon: (@Composable () -> Unit)? = null
 ) {
     Column(
         modifier = modifier,
@@ -44,6 +46,8 @@ fun FormField(
             },
             singleLine = singleLine,
             minLines = minLines,
+            readOnly = readOnly,
+            trailingIcon = trailingIcon,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
             isError = isError,
             shape = RoundedCornerShape(10.dp),

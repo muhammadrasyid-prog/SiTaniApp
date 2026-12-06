@@ -1,6 +1,7 @@
 package com.example.sitani.ui.components
 
 import android.app.DatePickerDialog
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -98,6 +99,7 @@ fun PeriodFilter(
 
     Card(
         shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, BorderDefault),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
         modifier = modifier
     ) {

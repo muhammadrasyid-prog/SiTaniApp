@@ -79,6 +79,7 @@ fun LoginScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(SurfaceWhite)
             .imePadding()
             .verticalScroll(rememberScrollState())
     ) {
@@ -252,7 +253,7 @@ fun LoginHero() {
                     Brush.verticalGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color(0xFF0F2E1C).copy(alpha = 0.85f)
+                            BrandDark.copy(alpha = 0.85f)
                         ),
                         startY = heroHeightPx * 0.45f,
                         endY = heroHeightPx

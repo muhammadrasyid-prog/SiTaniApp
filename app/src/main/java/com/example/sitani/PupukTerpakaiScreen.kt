@@ -1,6 +1,7 @@
 package com.example.sitani
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -165,7 +166,13 @@ fun PupukTerpakaiScreen(
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(12.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = BrandPrimary,
+                    unfocusedBorderColor = BorderDefault,
+                    focusedContainerColor = SurfaceWhite,
+                    unfocusedContainerColor = SurfaceWhite
+                )
             )
         }
 
@@ -373,183 +380,193 @@ fun PupukTerpakaiFormScreen(
         deleteMessage = "Yakin ingin menghapus data pupuk terpakai ini?"
     )
 
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, BorderDefault),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            DateField(
-                label = "Tanggal Pakai",
-                dateString = tanggal,
-                onDateSelected = { tanggal = it }
-            )
-
-            // Nama Pupuk dari daftar nama yang sudah pernah dicatat pada Pupuk Masuk
-            ExposedDropdownMenuBox(
-                expanded = expandedNamaPupuk,
-                onExpandedChange = { expandedNamaPupuk = !expandedNamaPupuk },
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                FormField(
-                    label = "Nama Pupuk *",
-                    value = namaPupuk,
-                    onValueChange = {},
-                    placeholder = "Pilih nama pupuk",
-                    readOnly = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNamaPupuk) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                DateField(
+                    label = "Tanggal Pakai",
+                    dateString = tanggal,
+                    onDateSelected = { tanggal = it }
                 )
-                if (namaPupukOptions.isNotEmpty()) {
-                    ExposedDropdownMenu(
-                        expanded = expandedNamaPupuk,
-                        onDismissRequest = { expandedNamaPupuk = false }
-                    ) {
-                        namaPupukOptions.forEach { suggestion ->
-                            DropdownMenuItem(
-                                text = { Text(suggestion) },
-                                onClick = {
-                                    namaPupuk = suggestion
-                                    satuan = ""
-                                    expandedNamaPupuk = false
-                                }
-                            )
+
+                // Nama Pupuk dari daftar nama yang sudah pernah dicatat pada Pupuk Masuk
+                ExposedDropdownMenuBox(
+                    expanded = expandedNamaPupuk,
+                    onExpandedChange = { expandedNamaPupuk = !expandedNamaPupuk },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    FormField(
+                        label = "Nama Pupuk *",
+                        value = namaPupuk,
+                        onValueChange = {},
+                        placeholder = "Pilih nama pupuk",
+                        readOnly = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNamaPupuk) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                    )
+                    if (namaPupukOptions.isNotEmpty()) {
+                        ExposedDropdownMenu(
+                            expanded = expandedNamaPupuk,
+                            onDismissRequest = { expandedNamaPupuk = false }
+                        ) {
+                            namaPupukOptions.forEach { suggestion ->
+                                DropdownMenuItem(
+                                    text = { Text(suggestion) },
+                                    onClick = {
+                                        namaPupuk = suggestion
+                                        satuan = ""
+                                        expandedNamaPupuk = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            // Satuan dari satuan yang dipakai untuk nama pupuk terpilih
-            ExposedDropdownMenuBox(
-                expanded = expandedSatuan,
-                onExpandedChange = { expandedSatuan = !expandedSatuan },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                FormField(
-                    label = "Satuan *",
-                    value = satuan,
-                    onValueChange = {},
-                    placeholder = if (namaPupuk.isBlank()) "Pilih nama pupuk dulu" else "Pilih satuan",
-                    readOnly = true,
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSatuan) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor()
-                )
-                if (satuanOptions.isNotEmpty()) {
-                    ExposedDropdownMenu(
-                        expanded = expandedSatuan,
-                        onDismissRequest = { expandedSatuan = false }
-                    ) {
-                        satuanOptions.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option) },
-                                onClick = {
-                                    satuan = option
-                                    expandedSatuan = false
-                                }
-                            )
+                // Satuan dari satuan yang dipakai untuk nama pupuk terpilih
+                ExposedDropdownMenuBox(
+                    expanded = expandedSatuan,
+                    onExpandedChange = { expandedSatuan = !expandedSatuan },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    FormField(
+                        label = "Satuan *",
+                        value = satuan,
+                        onValueChange = {},
+                        placeholder = if (namaPupuk.isBlank()) "Pilih nama pupuk dulu" else "Pilih satuan",
+                        readOnly = true,
+                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSatuan) },
+                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                    )
+                    if (satuanOptions.isNotEmpty()) {
+                        ExposedDropdownMenu(
+                            expanded = expandedSatuan,
+                            onDismissRequest = { expandedSatuan = false }
+                        ) {
+                            satuanOptions.forEach { option ->
+                                DropdownMenuItem(
+                                    text = { Text(option) },
+                                    onClick = {
+                                        satuan = option
+                                        expandedSatuan = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
-            }
 
-            FormField(
-                label = "Kuantitas *",
-                value = kuantitasStr,
-                onValueChange = { kuantitasStr = sanitizeKuantitasTerpakai(it) },
-                placeholder = "cth. 2",
-                keyboardType = KeyboardType.Decimal
-            )
-
-            if (namaPupuk.isNotBlank() && satuan.isNotBlank()) {
-                Text(
-                    "Stok tersedia: ${formatKuantitasTerpakai(stokTersedia)} $satuan",
-                    fontSize = 12.sp,
-                    color = TextSecondary
+                FormField(
+                    label = "Kuantitas *",
+                    value = kuantitasStr,
+                    onValueChange = { kuantitasStr = sanitizeKuantitasTerpakai(it) },
+                    placeholder = "cth. 2",
+                    keyboardType = KeyboardType.Decimal
                 )
-            }
 
-            if (melebihiStok) {
-                Text(
-                    "Kuantitas melebihi stok tersedia. Data tetap bisa disimpan.",
-                    fontSize = 12.sp,
-                    color = WarningStrong
-                )
-            }
-
-            if (!adaPupukMasuk) {
-                Text(
-                    "Belum ada pupuk masuk. Catat pupuk masuk lebih dulu.",
-                    fontSize = 13.sp,
-                    color = WarningStrong
-                )
-            }
-
-            FormField(
-                label = "Tujuan Pakai (Opsional)",
-                value = tujuanPakai,
-                onValueChange = { tujuanPakai = it },
-                placeholder = "cth. pemupukan lahan blok A"
-            )
-
-            FormField(
-                label = "Keterangan (Opsional)",
-                value = keterangan,
-                onValueChange = { keterangan = it },
-                placeholder = "cth. pemupukan susulan",
-                singleLine = false,
-                minLines = 2
-            )
-
-            PhotoPickerField(
-                photoPath = buktiFotoLokal,
-                onPhotoChanged = { buktiFotoLokal = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = requestExit,
-                    colors = ButtonDefaults.buttonColors(containerColor = SurfaceMuted, contentColor = TextPrimary),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Batal")
+                if (namaPupuk.isNotBlank() && satuan.isNotBlank()) {
+                    Text(
+                        "Stok tersedia: ${formatKuantitasTerpakai(stokTersedia)} $satuan",
+                        fontSize = 12.sp,
+                        color = TextSecondary
+                    )
                 }
-                Button(
-                    onClick = {
-                        if (tanggal.isBlank() || namaPupuk.isBlank() || satuan.isBlank() || kuantitas <= 0) {
-                            errorMessage = "Mohon lengkapi Tanggal, Nama Pupuk, Satuan, dan Kuantitas dengan benar."
-                        } else {
-                            errorMessage = null
-                            viewModel.savePupukTerpakai(
-                                id = existingItem?.id,
-                                tanggalPakai = tanggal,
-                                namaPupuk = namaPupuk.trim(),
-                                kuantitas = kuantitas,
-                                satuan = satuan.trim(),
-                                tujuanPakai = tujuanPakai.ifBlank { null },
-                                keterangan = keterangan.ifBlank { null },
-                                buktiFotoUrl = existingItem?.buktiFotoUrl,
-                                buktiFotoLokal = buktiFotoLokal
-                            )
-                            onBack()
-                        }
-                    },
-                    enabled = hasChanges && (adaPupukMasuk || existingItem != null),
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Simpan")
+
+                if (melebihiStok) {
+                    Text(
+                        "Kuantitas melebihi stok tersedia. Data tetap bisa disimpan.",
+                        fontSize = 12.sp,
+                        color = WarningStrong
+                    )
                 }
+
+                if (!adaPupukMasuk) {
+                    Text(
+                        "Belum ada pupuk masuk. Catat pupuk masuk lebih dulu.",
+                        fontSize = 13.sp,
+                        color = WarningStrong
+                    )
+                }
+
+                FormField(
+                    label = "Tujuan Pakai (Opsional)",
+                    value = tujuanPakai,
+                    onValueChange = { tujuanPakai = it },
+                    placeholder = "cth. pemupukan lahan blok A"
+                )
+
+                FormField(
+                    label = "Keterangan (Opsional)",
+                    value = keterangan,
+                    onValueChange = { keterangan = it },
+                    placeholder = "cth. pemupukan susulan",
+                    singleLine = false,
+                    minLines = 2
+                )
+
+                PhotoPickerField(
+                    photoPath = buktiFotoLokal,
+                    onPhotoChanged = { buktiFotoLokal = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
+        errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = requestExit,
+                border = BorderStroke(1.dp, BorderDefault),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Batal")
+            }
+            Button(
+                onClick = {
+                    if (tanggal.isBlank() || namaPupuk.isBlank() || satuan.isBlank() || kuantitas <= 0) {
+                        errorMessage = "Mohon lengkapi Tanggal, Nama Pupuk, Satuan, dan Kuantitas dengan benar."
+                    } else {
+                        errorMessage = null
+                        viewModel.savePupukTerpakai(
+                            id = existingItem?.id,
+                            tanggalPakai = tanggal,
+                            namaPupuk = namaPupuk.trim(),
+                            kuantitas = kuantitas,
+                            satuan = satuan.trim(),
+                            tujuanPakai = tujuanPakai.ifBlank { null },
+                            keterangan = keterangan.ifBlank { null },
+                            buktiFotoUrl = existingItem?.buktiFotoUrl,
+                            buktiFotoLokal = buktiFotoLokal
+                        )
+                        onBack()
+                    }
+                },
+                enabled = hasChanges && (adaPupukMasuk || existingItem != null),
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Simpan")
             }
         }
     }

@@ -1,6 +1,6 @@
 package com.example.sitani.ui.components
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,6 +12,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,9 +23,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.ui.theme.BorderDefault
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.BrandStrong
 import com.example.sitani.ui.theme.SuccessBg
+import com.example.sitani.ui.theme.SurfaceWhite
 import com.example.sitani.ui.theme.TextSecondary
 import com.example.sitani.ui.theme.WarningBg
 import com.example.sitani.ui.theme.WarningText
@@ -44,11 +47,11 @@ fun RecordCard(
     onClick: () -> Unit = {}
 ) {
     Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onClick() },
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = com.example.sitani.ui.theme.SurfaceWhite)
+        border = BorderStroke(1.dp, BorderDefault),
+        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -149,6 +152,7 @@ fun RecordCard(
             }
 
             if (creatorName != null) {
+                HorizontalDivider(color = BorderDefault)
                 CreatorLabel(name = creatorName)
             }
         }

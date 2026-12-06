@@ -2,12 +2,14 @@ package com.example.sitani
 
 import android.util.Patterns
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,7 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -66,9 +67,13 @@ import com.example.sitani.data.ManageUsersException
 import com.example.sitani.data.ManagedUser
 import com.example.sitani.data.Profile
 import com.example.sitani.data.UserManagementRepository
+import com.example.sitani.ui.components.StatusChip
+import com.example.sitani.ui.theme.BorderDefault
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.DangerBg
 import com.example.sitani.ui.theme.DangerStrong
+import com.example.sitani.ui.theme.InfoBg
+import com.example.sitani.ui.theme.InfoText
 import com.example.sitani.ui.theme.SuccessBg
 import com.example.sitani.ui.theme.SurfaceWhite
 import com.example.sitani.ui.theme.TextSecondary
@@ -126,6 +131,7 @@ fun UserManagementScreen(profile: Profile?) {
     LaunchedEffect(Unit) { load() }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             if (error == null && !loading) {
                 FloatingActionButton(onClick = { showAdd = true }, containerColor = BrandPrimary, contentColor = Color.White) {
@@ -200,6 +206,7 @@ private fun UserCard(user: ManagedUser, isSelf: Boolean, onClick: () -> Unit) {
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, BorderDefault),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
         modifier = Modifier.fillMaxWidth()
     ) {
@@ -207,22 +214,15 @@ private fun UserCard(user: ManagedUser, isSelf: Boolean, onClick: () -> Unit) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(user.nama?.ifBlank { "-" } ?: "-", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    if (isSelf) Badge("Anda", SuccessBg, BrandPrimary)
+                    if (isSelf) StatusChip("Anda", SuccessBg, BrandPrimary)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Badge(if (user.role == "superadmin") "Superadmin" else "Admin", Color(0xFFE8F0FE), Color(0xFF1A73E8))
-                    Badge(if (user.isActive) "Aktif" else "Nonaktif", if (user.isActive) SuccessBg else DangerBg, if (user.isActive) BrandPrimary else DangerStrong)
+                    StatusChip(if (user.role == "superadmin") "Superadmin" else "Admin", InfoBg, InfoText)
+                    StatusChip(if (user.isActive) "Aktif" else "Nonaktif", if (user.isActive) SuccessBg else DangerBg, if (user.isActive) BrandPrimary else DangerStrong)
                 }
             }
             Text(user.email?.ifBlank { "-" } ?: "-", fontSize = 13.sp, color = TextSecondary)
         }
-    }
-}
-
-@Composable
-private fun Badge(text: String, bg: Color, fg: Color) {
-    Surface(color = bg, shape = RoundedCornerShape(20.dp)) {
-        Text(text, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp), fontSize = 11.sp, color = fg, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -387,7 +387,7 @@ private fun UserActionsSheet(
                 Button(
                     enabled = !loading,
                     onClick = { showReset = true },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFE8F0FE), contentColor = Color(0xFF1A73E8)),
+                    colors = ButtonDefaults.buttonColors(containerColor = InfoBg, contentColor = InfoText),
                     modifier = Modifier.weight(1f)
                 ) { Text("Reset Sandi") }
             }

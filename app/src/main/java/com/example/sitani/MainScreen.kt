@@ -2,8 +2,10 @@ package com.example.sitani
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -22,6 +24,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.navArgument
@@ -35,8 +41,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.sitani.ui.theme.BorderDefault
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.SuccessBg
+import com.example.sitani.ui.theme.SurfaceWhite
 
 data class NavItem(
     val route: String,
@@ -165,27 +173,42 @@ fun MainScreen(
         },
         bottomBar = {
             if (!isChildRoute(currentRoute)) {
-                NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
-                    navItems.forEach { item ->
-                        NavigationBarItem(
-                            selected = currentRoute == item.route ||
-                                (currentRoute != null && currentRoute in tabRoutes[item.route].orEmpty()),
-                            onClick = {
-                                navigateToTab(item.route)
-                            },
-                            icon = {
-                                Icon(
-                                    painter = painterResource(item.icon),
-                                    contentDescription = item.label
+                Column {
+                    HorizontalDivider(color = BorderDefault)
+                    NavigationBar(
+                        containerColor = SurfaceWhite,
+                        tonalElevation = 0.dp
+                    ) {
+                        navItems.forEach { item ->
+                            NavigationBarItem(
+                                selected = currentRoute == item.route ||
+                                    (currentRoute != null && currentRoute in tabRoutes[item.route].orEmpty()),
+                                onClick = {
+                                    navigateToTab(item.route)
+                                },
+                                icon = {
+                                    Icon(
+                                        painter = painterResource(item.icon),
+                                        contentDescription = item.label
+                                    )
+                                },
+                                label = {
+                                    Text(
+                                        text = item.label,
+                                        fontSize = 11.sp,
+                                        lineHeight = 13.sp,
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = BrandPrimary,
+                                    selectedTextColor = BrandPrimary,
+                                    indicatorColor = SuccessBg
                                 )
-                            },
-                            label = { Text(item.label) },
-                            colors = NavigationBarItemDefaults.colors(
-                                selectedIconColor = BrandPrimary,
-                                selectedTextColor = BrandPrimary,
-                                indicatorColor = SuccessBg
                             )
-                        )
+                        }
                     }
                 }
             }

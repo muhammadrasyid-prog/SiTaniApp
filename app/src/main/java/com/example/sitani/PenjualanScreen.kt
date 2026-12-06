@@ -2,8 +2,8 @@ package com.example.sitani
 
 import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -40,7 +40,7 @@ import com.example.sitani.ui.components.PeriodFilter
 import com.example.sitani.ui.components.PeriodMode
 import com.example.sitani.ui.components.matchesPeriod
 import com.example.sitani.ui.components.PhotoPickerField
-import com.example.sitani.ui.components.StatusChip
+import com.example.sitani.ui.components.RecordCard
 import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.util.Calendar
@@ -128,6 +128,7 @@ fun PenjualanScreen(
     val jumlahTransaksi = filteredList.size
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAdd,
@@ -185,7 +186,13 @@ fun PenjualanScreen(
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BrandPrimary,
+                        unfocusedBorderColor = BorderDefault,
+                        focusedContainerColor = SurfaceWhite,
+                        unfocusedContainerColor = SurfaceWhite
+                    )
                 )
             }
 
@@ -195,61 +202,17 @@ fun PenjualanScreen(
                 }
             } else {
                 items(filteredList) { item ->
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { onNavigateToEdit(item.id) },
-                        shape = RoundedCornerShape(12.dp),
-                        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(item.jenisTanaman, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    if (item.isSynced) {
-                                        StatusChip("Tersinkron", SuccessBg, BrandStrong)
-                                    } else {
-                                        StatusChip("Belum sinkron", WarningBg, WarningText)
-                                    }
-                                    Icon(
-                                        Icons.Default.KeyboardArrowRight,
-                                        contentDescription = null,
-                                        tint = TextSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("${formatter.format(item.volumeKg)} kg × Rp ${formatter.format(item.hargaPerKg)}", fontSize = 13.sp, color = TextSecondary)
-                                Text("Rp ${formatter.format(item.totalHarga)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = BrandPrimary)
-                            }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Text("Tgl: ${item.tanggalJual}", fontSize = 12.sp, color = TextSecondary)
-                                if (!item.namaPembeli.isNullOrBlank()) {
-                                    Text("Pembeli: ${item.namaPembeli}", fontSize = 12.sp, color = TextSecondary)
-                                }
-                            }
-                            com.example.sitani.ui.components.CreatorLabel(name = creatorNames[item.createdBy])
-                        }
-                    }
+                    RecordCard(
+                        title = item.jenisTanaman,
+                        subtitle = "${formatter.format(item.volumeKg)} kg × Rp ${formatter.format(item.hargaPerKg)}",
+                        amount = "Rp ${formatter.format(item.totalHarga)}",
+                        amountColor = BrandPrimary,
+                        infoLeft = "Tgl: ${item.tanggalJual}",
+                        infoRight = item.namaPembeli?.takeIf { it.isNotBlank() }?.let { "Pembeli: $it" },
+                        creatorName = creatorNames[item.createdBy],
+                        isSynced = item.isSynced,
+                        onClick = { onNavigateToEdit(item.id) }
+                    )
                 }
             }
         }
@@ -375,143 +338,155 @@ fun PenjualanFormScreen(
         onDiscardDismiss = { showDiscardConfirm = false }
     )
 
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, BorderDefault),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            // Tanggal DateField
-            DateField(
-                label = "Tanggal Jual",
-                dateString = tanggalJual,
-                onDateSelected = { tanggalJual = it }
-            )
-
-            // Komoditas Dropdown / Editable
-            ExposedDropdownMenuBox(
-                expanded = expandedKomoditas,
-                onExpandedChange = { expandedKomoditas = !expandedKomoditas },
-                modifier = Modifier.fillMaxWidth()
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                FormField(
-                    label = "Komoditas / Jenis Tanaman *",
-                    value = jenisTanaman,
-                    onValueChange = { jenisTanaman = it },
-                    placeholder = "cth. Padi, Jagung",
-                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                // Tanggal DateField
+                DateField(
+                    label = "Tanggal Jual",
+                    dateString = tanggalJual,
+                    onDateSelected = { tanggalJual = it }
                 )
-                val filteredSuggestions = commonKomoditas.filter { it.contains(jenisTanaman, ignoreCase = true) }
-                if (filteredSuggestions.isNotEmpty()) {
-                    ExposedDropdownMenu(
-                        expanded = expandedKomoditas,
-                        onDismissRequest = { expandedKomoditas = false }
-                    ) {
-                        filteredSuggestions.forEach { suggestion ->
-                            DropdownMenuItem(
-                                text = { Text(suggestion) },
-                                onClick = {
-                                    jenisTanaman = suggestion
-                                    expandedKomoditas = false
-                                }
-                            )
+
+                // Komoditas Dropdown / Editable
+                ExposedDropdownMenuBox(
+                    expanded = expandedKomoditas,
+                    onExpandedChange = { expandedKomoditas = !expandedKomoditas },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    FormField(
+                        label = "Komoditas / Jenis Tanaman *",
+                        value = jenisTanaman,
+                        onValueChange = { jenisTanaman = it },
+                        placeholder = "cth. Padi, Jagung",
+                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                    )
+                    val filteredSuggestions = commonKomoditas.filter { it.contains(jenisTanaman, ignoreCase = true) }
+                    if (filteredSuggestions.isNotEmpty()) {
+                        ExposedDropdownMenu(
+                            expanded = expandedKomoditas,
+                            onDismissRequest = { expandedKomoditas = false }
+                        ) {
+                            filteredSuggestions.forEach { suggestion ->
+                                DropdownMenuItem(
+                                    text = { Text(suggestion) },
+                                    onClick = {
+                                        jenisTanaman = suggestion
+                                        expandedKomoditas = false
+                                    }
+                                )
+                            }
                         }
                     }
                 }
+
+                FormField(
+                    label = "Volume (kg) *",
+                    value = volumeKgStr,
+                    onValueChange = { volumeKgStr = sanitizeVolume(it) },
+                    placeholder = "cth. 12.5",
+                    keyboardType = KeyboardType.Decimal
+                )
+
+                MoneyField(
+                    label = "Harga per kg (Rp) *",
+                    value = hargaPerKgStr,
+                    onValueChange = { hargaPerKgStr = it },
+                    placeholder = "cth. 5.000"
+                )
+
+                Card(
+                    shape = RoundedCornerShape(10.dp),
+                    border = BorderStroke(1.dp, SuccessLight),
+                    colors = CardDefaults.cardColors(containerColor = SuccessSurface),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Total Harga Otomatis", fontSize = 12.sp, color = TextSecondary)
+                        Text("Rp ${formatter.format(total)}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = BrandPrimary)
+                    }
+                }
+
+                FormField(
+                    label = "Pembeli",
+                    value = namaPembeli,
+                    onValueChange = { namaPembeli = it },
+                    placeholder = "cth. Kelompok Tani Makmur"
+                )
+
+                FormField(
+                    label = "Keterangan (Opsional)",
+                    value = keterangan,
+                    onValueChange = { keterangan = it },
+                    placeholder = "cth. Panen musim tanam pertama",
+                    singleLine = false,
+                    minLines = 2
+                )
+
+                // PhotoPickerField reusable
+                PhotoPickerField(
+                    photoPath = buktiFotoLokal,
+                    onPhotoChanged = { buktiFotoLokal = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
+        }
 
-            FormField(
-                label = "Volume (kg) *",
-                value = volumeKgStr,
-                onValueChange = { volumeKgStr = sanitizeVolume(it) },
-                placeholder = "cth. 12.5",
-                keyboardType = KeyboardType.Decimal
-            )
+        errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        }
 
-            MoneyField(
-                label = "Harga per kg (Rp) *",
-                value = hargaPerKgStr,
-                onValueChange = { hargaPerKgStr = it },
-                placeholder = "cth. 5.000"
-            )
-
-            Card(
-                colors = CardDefaults.cardColors(containerColor = SuccessSurface),
-                modifier = Modifier.fillMaxWidth()
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = requestExit,
+                border = BorderStroke(1.dp, BorderDefault),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(10.dp)
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Total Harga Otomatis", fontSize = 12.sp, color = TextSecondary)
-                    Text("Rp ${formatter.format(total)}", fontSize = 20.sp, fontWeight = FontWeight.Bold, color = BrandPrimary)
-                }
+                Text("Batal")
             }
-
-            FormField(
-                label = "Pembeli",
-                value = namaPembeli,
-                onValueChange = { namaPembeli = it },
-                placeholder = "cth. Kelompok Tani Makmur"
-            )
-
-            FormField(
-                label = "Keterangan (Opsional)",
-                value = keterangan,
-                onValueChange = { keterangan = it },
-                placeholder = "cth. Panen musim tanam pertama",
-                singleLine = false,
-                minLines = 2
-            )
-
-            // PhotoPickerField reusable
-            PhotoPickerField(
-                photoPath = buktiFotoLokal,
-                onPhotoChanged = { buktiFotoLokal = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = requestExit,
-                    colors = ButtonDefaults.buttonColors(containerColor = SurfaceMuted, contentColor = TextPrimary),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Batal")
-                }
-                Button(
-                    onClick = {
-                        if (tanggalJual.isBlank() || jenisTanaman.isBlank() || volume <= 0 || harga <= 0) {
-                            errorMessage = "Mohon lengkapi Tanggal, Komoditas, Volume, dan Harga dengan benar."
-                        } else {
-                            errorMessage = null
-                            viewModel.savePenjualan(
-                                id = existingItem?.id,
-                                tanggalJual = tanggalJual,
-                                jenisTanaman = jenisTanaman.trim(),
-                                volumeKg = volume,
-                                hargaPerKg = harga,
-                                namaPembeli = namaPembeli.ifBlank { null },
-                                keterangan = keterangan.ifBlank { null },
-                                buktiFotoUrl = existingItem?.buktiFotoUrl,
-                                buktiFotoLokal = buktiFotoLokal
-                            )
-                            onBack()
-                        }
-                    },
-                    enabled = hasChanges,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Simpan")
-                }
+            Button(
+                onClick = {
+                    if (tanggalJual.isBlank() || jenisTanaman.isBlank() || volume <= 0 || harga <= 0) {
+                        errorMessage = "Mohon lengkapi Tanggal, Komoditas, Volume, dan Harga dengan benar."
+                    } else {
+                        errorMessage = null
+                        viewModel.savePenjualan(
+                            id = existingItem?.id,
+                            tanggalJual = tanggalJual,
+                            jenisTanaman = jenisTanaman.trim(),
+                            volumeKg = volume,
+                            hargaPerKg = harga,
+                            namaPembeli = namaPembeli.ifBlank { null },
+                            keterangan = keterangan.ifBlank { null },
+                            buktiFotoUrl = existingItem?.buktiFotoUrl,
+                            buktiFotoLokal = buktiFotoLokal
+                        )
+                        onBack()
+                    }
+                },
+                enabled = hasChanges,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Simpan")
             }
         }
     }

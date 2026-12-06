@@ -1,6 +1,7 @@
 package com.example.sitani
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -99,6 +100,7 @@ fun PerawatanScreen(
     val jumlahTransaksi = filteredList.size
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onNavigateToAdd,
@@ -156,7 +158,13 @@ fun PerawatanScreen(
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BrandPrimary,
+                        unfocusedBorderColor = BorderDefault,
+                        focusedContainerColor = SurfaceWhite,
+                        unfocusedContainerColor = SurfaceWhite
+                    )
                 )
             }
 
@@ -289,89 +297,99 @@ fun PerawatanFormScreen(
         deleteMessage = "Yakin ingin menghapus data perawatan lahan ini?"
     )
 
-    Scaffold { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Card(
+            shape = RoundedCornerShape(12.dp),
+            border = BorderStroke(1.dp, BorderDefault),
+            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            DateField(
-                label = "Tanggal",
-                dateString = tanggal,
-                onDateSelected = { tanggal = it }
-            )
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                DateField(
+                    label = "Tanggal",
+                    dateString = tanggal,
+                    onDateSelected = { tanggal = it }
+                )
 
-            FormField(
-                label = "Kategori Biaya *",
-                value = kategoriBiaya,
-                onValueChange = { kategoriBiaya = it },
-                placeholder = "cth. honor pengurus lahan"
-            )
+                FormField(
+                    label = "Kategori Biaya *",
+                    value = kategoriBiaya,
+                    onValueChange = { kategoriBiaya = it },
+                    placeholder = "cth. honor pengurus lahan"
+                )
 
-            FormField(
-                label = "Deskripsi (Opsional)",
-                value = deskripsi,
-                onValueChange = { deskripsi = it },
-                placeholder = "cth. perbaikan saluran irigasi",
-                singleLine = false,
-                minLines = 2
-            )
+                FormField(
+                    label = "Deskripsi (Opsional)",
+                    value = deskripsi,
+                    onValueChange = { deskripsi = it },
+                    placeholder = "cth. perbaikan saluran irigasi",
+                    singleLine = false,
+                    minLines = 2
+                )
 
-            MoneyField(
-                label = "Biaya (Rp) *",
-                value = biayaStr,
-                onValueChange = { biayaStr = it },
-                placeholder = "cth. 500.000"
-            )
+                MoneyField(
+                    label = "Biaya (Rp) *",
+                    value = biayaStr,
+                    onValueChange = { biayaStr = it },
+                    placeholder = "cth. 500.000"
+                )
 
-            PhotoPickerField(
-                photoPath = buktiFotoLokal,
-                onPhotoChanged = { buktiFotoLokal = it },
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            errorMessage?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+                PhotoPickerField(
+                    photoPath = buktiFotoLokal,
+                    onPhotoChanged = { buktiFotoLokal = it },
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
+        }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(
-                    onClick = requestExit,
-                    colors = ButtonDefaults.buttonColors(containerColor = SurfaceMuted, contentColor = TextPrimary),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Batal")
-                }
-                Button(
-                    onClick = {
-                        if (tanggal.isBlank() || kategoriBiaya.isBlank() || biaya <= 0) {
-                            errorMessage = "Mohon lengkapi Tanggal, Kategori Biaya, dan Biaya dengan benar."
-                        } else {
-                            errorMessage = null
-                            viewModel.savePerawatan(
-                                id = existingItem?.id,
-                                tanggal = tanggal,
-                                kategoriBiaya = kategoriBiaya.trim(),
-                                deskripsi = deskripsi.ifBlank { null },
-                                biaya = biaya,
-                                buktiFotoUrl = existingItem?.buktiFotoUrl,
-                                buktiFotoLokal = buktiFotoLokal
-                            )
-                            onBack()
-                        }
-                    },
-                    enabled = hasChanges,
-                    colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    shape = RoundedCornerShape(10.dp)
-                ) {
-                    Text("Simpan")
-                }
+        errorMessage?.let {
+            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            OutlinedButton(
+                onClick = requestExit,
+                border = BorderStroke(1.dp, BorderDefault),
+                colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Batal")
+            }
+            Button(
+                onClick = {
+                    if (tanggal.isBlank() || kategoriBiaya.isBlank() || biaya <= 0) {
+                        errorMessage = "Mohon lengkapi Tanggal, Kategori Biaya, dan Biaya dengan benar."
+                    } else {
+                        errorMessage = null
+                        viewModel.savePerawatan(
+                            id = existingItem?.id,
+                            tanggal = tanggal,
+                            kategoriBiaya = kategoriBiaya.trim(),
+                            deskripsi = deskripsi.ifBlank { null },
+                            biaya = biaya,
+                            buktiFotoUrl = existingItem?.buktiFotoUrl,
+                            buktiFotoLokal = buktiFotoLokal
+                        )
+                        onBack()
+                    }
+                },
+                enabled = hasChanges,
+                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Text("Simpan")
             }
         }
     }

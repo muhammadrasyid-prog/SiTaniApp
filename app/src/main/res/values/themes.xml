@@ -4,7 +4,9 @@
     <style name="Theme.SiTani" parent="android:Theme.Material.Light.NoActionBar" />
 
     <style name="Theme.SiTani.Splash" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@android:color/white</item>
+        <!-- Warna latar belakang Splash Screen (misal: @color/brand_primary atau @color/brand_dark) -->
+        <item name="windowSplashScreenBackground">@color/brand_primary</item>
+        <!-- Ikon logo di tengah Splash Screen -->
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_leaf</item>
         <item name="postSplashScreenTheme">@style/Theme.SiTani</item>
     </style>

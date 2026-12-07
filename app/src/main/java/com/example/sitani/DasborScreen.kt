@@ -1,59 +1,79 @@
 package com.example.sitani
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.ShoppingCart
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sitani.ui.theme.*
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sitani.data.DasborViewModel
+import com.example.sitani.data.Profile
 import com.example.sitani.data.SyncSettings
 import com.example.sitani.data.SyncViewModel
-import com.example.sitani.ui.components.StatusChip
+import com.example.sitani.ui.components.ProfileMenuDropdown
+import com.example.sitani.ui.components.SitaniHeaderBar
+import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
-import java.util.*
+import java.util.Date
+import java.util.Locale
+
+private fun getGreetingMessage(): String {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+    return when (hour) {
+        in 4..10 -> "Selamat pagi,"
+        in 11..14 -> "Selamat siang,"
+        in 15..18 -> "Selamat sore,"
+        else -> "Selamat malam,"
+    }
+}
+
+private fun formatDateToDisplayShort(dateStr: String): String {
+    return try {
+        val parts = dateStr.split("-")
+        if (parts.size >= 3) {
+            val monthIdx = (parts[1].toIntOrNull() ?: 1) - 1
+            val day = parts[2].padStart(2, '0')
+            val shortMonths = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des")
+            val monthStr = shortMonths.getOrElse(monthIdx) { parts[1] }
+            "$day $monthStr"
+        } else {
+            dateStr
+        }
+    } catch (_: Exception) {
+        dateStr
+    }
+}
 
 @Composable
 fun DasborScreen(
+    profile: Profile? = null,
     onNavigate: (String) -> Unit = {},
     onNavigateToPupuk: (Int) -> Unit = { onNavigate("pupuk") },
     onLogout: () -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToExport: () -> Unit = {},
+    onNavigateToUserManagement: () -> Unit = {},
     syncViewModel: SyncViewModel = viewModel(),
     dasborViewModel: DasborViewModel = viewModel()
 ) {
@@ -61,257 +81,424 @@ fun DasborScreen(
     val syncSettings = remember { SyncSettings(context) }
     val unsyncedCount by syncViewModel.unsyncedCount.collectAsState()
     val isSyncing by syncViewModel.isSyncing.collectAsState()
-    val syncMessage by syncViewModel.syncMessage.collectAsState()
-    
+
     val lastSyncTime = syncSettings.lastSyncTime
-    val lastSyncResult = syncSettings.lastSyncResult
-    val dateFormat = remember { SimpleDateFormat("dd MMM, HH:mm", Locale("id", "ID")) }
+    val dateFormat = remember { SimpleDateFormat("d MMM, HH.mm", Locale.forLanguageTag("id-ID")) }
 
     val isYearly by dasborViewModel.isYearly.collectAsState()
     val periodLabel by dasborViewModel.periodLabel.collectAsState()
     val periodStats by dasborViewModel.periodStats.collectAsState()
-    val stokPupuk by dasborViewModel.stokPupuk.collectAsState()
     val recentTransactions by dasborViewModel.recentTransactions.collectAsState()
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Text(
-                    "Dasbor",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+    val profileName = remember(profile?.nama) {
+        profile?.nama?.trim()?.ifBlank { "Pengurus Yayasan" } ?: "Pengurus Yayasan"
+    }
 
-            item {
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(bottom = 88.dp)
+    ) {
+        // 1. Header Hero Card (#0F2A1B) - Full Bleed Top, Left, Right
+        item {
+            Surface(
+                shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+                color = Color(0xFF0F2A1B),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .statusBarsPadding()
+                        .padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    // Top Greeting & User Avatar Row
+                    SitaniHeaderBar(
+                        title = profileName,
+                        subtitle = getGreetingMessage(),
+                        profile = profile,
+                        titleColor = Color(0xFFF5F3EA),
+                        subtitleColor = Color(0xFFA9BFB0),
+                        avatarBgColor = Color(0xFFF5F3EA),
+                        avatarTextColor = Color(0xFF14231A),
+                        onNavigateToProfile = onNavigateToProfile,
+                        onNavigateToSettings = onNavigateToSettings,
+                        onNavigateToExport = onNavigateToExport,
+                        onNavigateToUserManagement = onNavigateToUserManagement,
+                        onLogout = onLogout
+                    )
+
+                    // Period Switcher & Stepper Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Switcher: Bulan / Tahun
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = Color(0x24F5F3EA)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(3.dp),
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Surface(
+                                    onClick = { dasborViewModel.setPeriodType(false) },
+                                    shape = RoundedCornerShape(15.dp),
+                                    color = if (!isYearly) Color(0xFFF5F3EA) else Color.Transparent,
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "Bulan",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (!isYearly) Color(0xFF14231A) else Color(0xFFA9BFB0),
+                                            lineHeight = 19.sp
+                                        )
+                                    }
+                                }
+
+                                Surface(
+                                    onClick = { dasborViewModel.setPeriodType(true) },
+                                    shape = RoundedCornerShape(15.dp),
+                                    color = if (isYearly) Color(0xFFF5F3EA) else Color.Transparent,
+                                    modifier = Modifier.height(32.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier.padding(horizontal = 16.dp),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Text(
+                                            text = "Tahun",
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isYearly) Color(0xFF14231A) else Color(0xFFA9BFB0),
+                                            lineHeight = 19.sp
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        // Stepper: ‹ 2026 ›
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                onClick = { dasborViewModel.adjustPeriod(false) },
+                                shape = CircleShape,
+                                color = Color.Transparent,
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("‹", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F3EA))
+                                }
+                            }
+
+                            Text(
+                                text = periodLabel,
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFF5F3EA),
+                                lineHeight = 22.sp
+                            )
+
+                            Surface(
+                                onClick = { dasborViewModel.adjustPeriod(true) },
+                                shape = CircleShape,
+                                color = Color.Transparent,
+                                modifier = Modifier.size(28.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F3EA))
+                                }
+                            }
+                        }
+                    }
+
+                    // Saldo Bersih Display
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = "SALDO BERSIH · ${periodLabel.uppercase()}",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFA9BFB0),
+                            letterSpacing = 0.08.sp,
+                            lineHeight = 16.sp
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.Bottom,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = "Rp",
+                                fontSize = 22.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFA9BFB0),
+                                lineHeight = 40.sp,
+                                modifier = Modifier.padding(bottom = 4.dp)
+                            )
+                            Text(
+                                text = formatter.format(periodStats.saldo),
+                                fontSize = 56.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = Color(0xFFF5F3EA),
+                                letterSpacing = (-0.02).sp,
+                                lineHeight = 56.sp
+                            )
+                        }
+
+                        // Status Badge: Surplus / Defisit
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (periodStats.saldo >= 0) Color(0x2E9BE0B3) else Color(0x2EFFB899)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(
+                                    text = if (periodStats.saldo >= 0) "↑" else "↓",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (periodStats.saldo >= 0) Color(0xFF9BE0B3) else Color(0xFFFFB899)
+                                )
+                                Text(
+                                    text = if (periodStats.saldo >= 0) "Surplus" else "Defisit",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (periodStats.saldo >= 0) Color(0xFF9BE0B3) else Color(0xFFFFB899),
+                                    lineHeight = 18.sp
+                                )
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(color = Color(0x29F5F3EA))
+
+                    // Pemasukan vs Pengeluaran Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text("Pemasukan", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFA9BFB0), lineHeight = 18.sp)
+                            Text(
+                                "+ Rp ${formatter.format(periodStats.totalPemasukan)}",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF9BE0B3),
+                                lineHeight = 24.sp
+                            )
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text("Pengeluaran", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFA9BFB0), lineHeight = 18.sp)
+                            Text(
+                                "− Rp ${formatter.format(periodStats.totalPengeluaran)}",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFFFB899),
+                                lineHeight = 24.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Sync Status Card
+        item {
+            Box(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(12.dp),
+                            .padding(16.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            IconButton(onClick = { dasborViewModel.adjustPeriod(false) }) {
-                                Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Sebelumnya")
-                            }
-                            Text(periodLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            IconButton(onClick = { dasborViewModel.adjustPeriod(true) }) {
-                                Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Berikutnya")
-                            }
-                        }
-                        Row {
-                            TextButton(onClick = { dasborViewModel.setPeriodType(false) }) {
-                                Text("Bulan", color = if (!isYearly) BrandPrimary else TextSecondary, fontWeight = if (!isYearly) FontWeight.Bold else FontWeight.Normal)
-                            }
-                            TextButton(onClick = { dasborViewModel.setPeriodType(true) }) {
-                                Text("Tahun", color = if (isYearly) BrandPrimary else TextSecondary, fontWeight = if (isYearly) FontWeight.Bold else FontWeight.Normal)
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard(
-                        "Total Pemasukan",
-                        "Rp ${formatter.format(periodStats.totalPemasukan)}",
-                        periodLabel,
-                        BrandPrimary,
-                        Modifier.weight(1f)
-                    )
-                    StatCard(
-                        "Total Pengeluaran",
-                        "Rp ${formatter.format(periodStats.totalPengeluaran)}",
-                        periodLabel,
-                        WarningStrong,
-                        Modifier.weight(1f)
-                    )
-                }
-            }
-            item {
-                AppCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column {
-                            Text("Saldo Bersih", fontSize = 12.sp, color = TextSecondary)
-                            Text(
-                                "Rp ${formatter.format(periodStats.saldo)}",
-                                fontSize = 24.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (periodStats.saldo >= 0) BrandPrimary else DangerStrong
-                            )
-                        }
-                        if (periodStats.saldo >= 0) {
-                            StatusChip("Surplus", SuccessBg, BrandStrong)
-                        } else {
-                            StatusChip("Defisit", DangerBg, DangerStrong)
-                        }
-                    }
-                }
-            }
-
-            item {
-                AppCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Sinkronisasi", fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = "$unsyncedCount data belum sinkron",
-                                fontSize = 12.sp,
-                                color = if (unsyncedCount > 0) WarningStrong else TextSecondary
-                            )
-                            if (lastSyncTime > 0) {
-                                Spacer(Modifier.height(2.dp))
-                                Text(
-                                    text = "Terakhir sinkron: ${dateFormat.format(Date(lastSyncTime))}",
-                                    fontSize = 11.sp,
-                                    color = TextSecondary
-                                )
-                                if (lastSyncResult.isNotBlank()) {
-                                    Text(
-                                        text = lastSyncResult,
-                                        fontSize = 11.sp,
-                                        color = TextSecondary
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = Color(0xFFE4F1E8),
+                                modifier = Modifier.size(40.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Default.Check,
+                                        contentDescription = null,
+                                        tint = Color(0xFF2D7A4F),
+                                        modifier = Modifier.size(20.dp)
                                     )
                                 }
                             }
-                            syncMessage?.let { msg ->
-                                Spacer(Modifier.height(4.dp))
+
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
-                                    text = msg,
-                                    fontSize = 11.sp,
-                                    color = if (msg.contains("berhasil", ignoreCase = true) || msg.contains("Sukses") || msg.contains("Terkirim")) BrandPrimary else DangerStrong
+                                    text = if (unsyncedCount == 0) "Semua data tersimpan" else "$unsyncedCount data belum sinkron",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFF14231A)
+                                )
+                                Text(
+                                    text = if (lastSyncTime > 0) "Sinkron terakhir ${dateFormat.format(Date(lastSyncTime))}" else "Belum pernah sinkron",
+                                    fontSize = 13.sp,
+                                    color = Color(0xFF5B6659)
                                 )
                             }
                         }
 
-                        TextButton(
+                        Surface(
                             onClick = { syncViewModel.syncAll() },
-                            enabled = !isSyncing
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color.Transparent,
+                            border = BorderStroke(1.5.dp, Color(0xFF2D7A4F)),
+                            modifier = Modifier.height(40.dp)
                         ) {
-                            if (isSyncing) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                    color = BrandPrimary
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                if (isSyncing) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                        color = Color(0xFF2D7A4F)
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Refresh,
+                                        contentDescription = null,
+                                        tint = Color(0xFF2D7A4F),
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                                Text(
+                                    text = "Sinkron",
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF2D7A4F)
                                 )
-                            } else {
-                                Text("Sinkronkan sekarang", color = BrandPrimary, fontSize = 12.sp)
                             }
                         }
                     }
                 }
             }
+        }
 
-            item {
-                Text("Pintasan", fontWeight = FontWeight.SemiBold)
-            }
-            item {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ShortcutCard("Penjualan", { onNavigate("panen") }, Modifier.weight(1f))
-                        ShortcutCard(
-                            "Perawatan Lahan",
-                            { onNavigate("lahan") },
-                            Modifier.weight(1f)
-                        )
-                        ShortcutCard(
-                            "Kepentingan Umum",
-                            { onNavigate("kepentingan") },
-                            Modifier.weight(1f)
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ShortcutCard("Pupuk Masuk", { onNavigateToPupuk(0) }, Modifier.weight(1f))
-                        ShortcutCard("Pupuk Terpakai", { onNavigateToPupuk(1) }, Modifier.weight(1f))
-                        ShortcutCard("Export Data", { onNavigate("menu/export") }, Modifier.weight(1f))
-                    }
-                }
-            }
+        // 3. Aktivitas Terbaru Section
+        item {
+            Column(
+                modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = "Aktivitas terbaru",
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF14231A)
+                )
 
-            item {
-                AppCard {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text("Stok Pupuk", fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = { onNavigate("pupuk") }) {
-                            Text("Lihat semua", fontSize = 12.sp, color = BrandPrimary)
-                        }
-                    }
-                    if (stokPupuk.isEmpty()) {
-                        Text("Belum ada data pupuk", fontSize = 13.sp, color = TextSecondary)
-                    } else {
-                        stokPupuk.forEach { item ->
-                            StockRow(
-                                item.namaPupuk,
-                                "${formatter.format(item.stok)} ${item.satuan}",
-                                if (item.stok <= 0) WarningStrong else TextSecondary
-                            )
-                        }
-                    }
-                }
-            }
-
-            item {
-                AppCard {
-                    Text("Transaksi Terbaru", fontWeight = FontWeight.SemiBold)
-                    if (recentTransactions.isEmpty()) {
-                        Text("Belum ada transaksi", fontSize = 13.sp, color = TextSecondary)
-                    }
-                }
-            }
-
-            items(recentTransactions) { trx ->
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onNavigate(trx.rute) },
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("${trx.modul} · ${trx.judul}", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                            Text(trx.tanggal, fontSize = 11.sp, color = TextSecondary)
+                    if (recentTransactions.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(24.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text("Belum ada aktivitas terbaru", fontSize = 13.sp, color = TextSecondary)
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Text(
-                                "${if (trx.isPemasukan) "+" else "-"} Rp ${formatter.format(trx.jumlah)}",
-                                fontWeight = FontWeight.SemiBold,
-                                fontSize = 13.sp,
-                                color = if (trx.isPemasukan) BrandPrimary else WarningStrong
-                            )
-                            if (trx.isSynced) StatusChip("Tersinkron", SuccessBg, BrandStrong)
-                            else StatusChip("Belum sinkron", WarningBg, WarningText)
+                    } else {
+                        Column {
+                            recentTransactions.forEachIndexed { index, trx ->
+                                if (index > 0) {
+                                    HorizontalDivider(color = Color(0xFFE3E9E5))
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onNavigate(trx.rute) }
+                                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(
+                                        modifier = Modifier.weight(1f),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = if (trx.isPemasukan) Color(0xFFE4F1E8) else Color(0xFFFBE9E1),
+                                            modifier = Modifier.size(36.dp)
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Icon(
+                                                    imageVector = if (trx.isPemasukan) Icons.Outlined.ShoppingCart else Icons.Outlined.Build,
+                                                    contentDescription = null,
+                                                    tint = if (trx.isPemasukan) Color(0xFF2D7A4F) else Color(0xFFB4451F),
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+
+                                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                            Text(
+                                                text = trx.judul,
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = Color(0xFF14231A)
+                                            )
+                                            Text(
+                                                text = "${trx.modul} · ${formatDateToDisplayShort(trx.tanggal)}",
+                                                fontSize = 13.sp,
+                                                color = Color(0xFF5B6659)
+                                            )
+                                        }
+                                    }
+
+                                    Text(
+                                        text = "${if (trx.isPemasukan) "+" else "−"} Rp ${formatter.format(trx.jumlah)}",
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (trx.isPemasukan) Color(0xFF1F7A4A) else Color(0xFFB4451F)
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -321,35 +508,14 @@ fun DasborScreen(
 }
 
 @Composable
-fun ShortcutCard(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Card(
-        onClick = onClick,
-        modifier = modifier,
+fun AppCard(
+    modifier: Modifier = Modifier,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    androidx.compose.material3.Card(
+        modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 14.dp, horizontal = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Text(
-                label,
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center
-            )
-        }
-    }
-}
-
-@Composable
-fun AppCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = SurfaceWhite)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -359,30 +525,48 @@ fun AppCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun StatCard(title: String, value: String, subtitle: String, valueColor: Color, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier,
+fun StatCard(
+    title: String,
+    value: String,
+    subtitle: String,
+    valueColor: Color,
+    modifier: Modifier = Modifier
+) {
+    androidx.compose.material3.Card(
+        modifier = modifier.defaultMinSize(minHeight = 84.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = SurfaceWhite)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(title, fontSize = 12.sp, color = TextSecondary)
-            Text(value, fontSize = 18.sp, fontWeight = FontWeight.Bold, color = valueColor)
-            Text(subtitle, fontSize = 11.sp, color = TextSecondary)
+            Text(
+                title,
+                fontSize = 12.sp,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                value,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = valueColor,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                subtitle,
+                fontSize = 11.sp,
+                color = TextSecondary,
+                maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+            )
         }
-    }
-}
-
-@Composable
-fun StockRow(name: String, quantity: String, quantityColor: Color) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
-    ) {
-        Text(name, fontSize = 13.sp)
-        Text(quantity, fontSize = 13.sp, fontWeight = FontWeight.Medium, color = quantityColor)
     }
 }

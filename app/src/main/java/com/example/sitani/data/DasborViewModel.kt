@@ -9,7 +9,10 @@ import java.util.Calendar
 data class DasborPeriodStats(
     val totalPemasukan: Long,
     val totalPengeluaran: Long,
-    val saldo: Long
+    val saldo: Long,
+    val prevPeriodLabel: String = "vs periode lalu",
+    val pemasukanChangePercent: Double = 0.0,
+    val pengeluaranChangePercent: Double = 0.0
 )
 
 data class DasborStokPupuk(
@@ -26,7 +29,8 @@ data class DasborTransaksi(
     val jumlah: Long,
     val isPemasukan: Boolean,
     val isSynced: Boolean,
-    val rute: String
+    val rute: String,
+    val namaPembeli: String? = null
 )
 
 class DasborViewModel(application: Application) : AndroidViewModel(application) {
@@ -37,20 +41,21 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
     private val pupukMasukDao = db.pupukMasukDao()
     private val pupukTerpakaiDao = db.pupukTerpakaiDao()
 
-    private val _isYearly = MutableStateFlow(true)
+    private val _isYearly = MutableStateFlow(false)
     val isYearly: StateFlow<Boolean> = _isYearly.asStateFlow()
 
     private val _selectedCalendar = MutableStateFlow(Calendar.getInstance())
     val selectedCalendar: StateFlow<Calendar> = _selectedCalendar.asStateFlow()
+
+    private val shortMonths = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des")
 
     val periodLabel: StateFlow<String> = combine(_isYearly, _selectedCalendar) { yearly, cal ->
         val year = cal.get(Calendar.YEAR)
         if (yearly) {
             "$year"
         } else {
-            val months = listOf("Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli", "Agustus", "September", "Oktober", "November", "Desember")
             val month = cal.get(Calendar.MONTH)
-            "${months.getOrElse(month) { "" }} $year"
+            "${shortMonths.getOrElse(month) { "" }} $year"
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), "")
 
@@ -64,12 +69,37 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
         val year = cal.get(Calendar.YEAR)
         val month = cal.get(Calendar.MONTH)
 
+        // Previous period calculation
+        val prevCal = cal.clone() as Calendar
+        if (yearly) {
+            prevCal.add(Calendar.YEAR, -1)
+        } else {
+            prevCal.add(Calendar.MONTH, -1)
+        }
+        val prevYear = prevCal.get(Calendar.YEAR)
+        val prevMonth = prevCal.get(Calendar.MONTH)
+
+        val prevLabelText = if (yearly) {
+            "vs $prevYear"
+        } else {
+            "vs ${shortMonths.getOrElse(prevMonth) { "" }} $prevYear"
+        }
+
         val filteredPenjualan = penjualan.filter { item ->
             val parts = item.tanggalJual.split("-")
             if (parts.size >= 2) {
                 val itemYear = parts[0].toIntOrNull() ?: 0
                 val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
                 if (yearly) itemYear == year else (itemYear == year && itemMonth == month)
+            } else false
+        }
+
+        val filteredPenjualanPrev = penjualan.filter { item ->
+            val parts = item.tanggalJual.split("-")
+            if (parts.size >= 2) {
+                val itemYear = parts[0].toIntOrNull() ?: 0
+                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
+                if (yearly) itemYear == prevYear else (itemYear == prevYear && itemMonth == prevMonth)
             } else false
         }
 
@@ -82,6 +112,15 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
             } else false
         }
 
+        val filteredPerawatanPrev = perawatan.filter { item ->
+            val parts = item.tanggal.split("-")
+            if (parts.size >= 2) {
+                val itemYear = parts[0].toIntOrNull() ?: 0
+                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
+                if (yearly) itemYear == prevYear else (itemYear == prevYear && itemMonth == prevMonth)
+            } else false
+        }
+
         val filteredKepentingan = kepentingan.filter { item ->
             val parts = item.tanggal.split("-")
             if (parts.size >= 2) {
@@ -91,11 +130,38 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
             } else false
         }
 
+        val filteredKepentinganPrev = kepentingan.filter { item ->
+            val parts = item.tanggal.split("-")
+            if (parts.size >= 2) {
+                val itemYear = parts[0].toIntOrNull() ?: 0
+                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
+                if (yearly) itemYear == prevYear else (itemYear == prevYear && itemMonth == prevMonth)
+            } else false
+        }
+
         val pemasukan = filteredPenjualan.sumOf { it.totalHarga }
         val pengeluaran = filteredPerawatan.sumOf { it.biaya } + filteredKepentingan.sumOf { it.jumlah }
         val saldo = pemasukan - pengeluaran
 
-        DasborPeriodStats(pemasukan, pengeluaran, saldo)
+        val pemasukanPrev = filteredPenjualanPrev.sumOf { it.totalHarga }
+        val pengeluaranPrev = filteredPerawatanPrev.sumOf { it.biaya } + filteredKepentinganPrev.sumOf { it.jumlah }
+
+        val pemChange = if (pemasukanPrev > 0) {
+            ((pemasukan - pemasukanPrev).toDouble() / pemasukanPrev) * 100.0
+        } else if (pemasukan > 0) 100.0 else 0.0
+
+        val pengChange = if (pengeluaranPrev > 0) {
+            ((pengeluaran - pengeluaranPrev).toDouble() / pengeluaranPrev) * 100.0
+        } else if (pengeluaran > 0) 100.0 else 0.0
+
+        DasborPeriodStats(
+            totalPemasukan = pemasukan,
+            totalPengeluaran = pengeluaran,
+            saldo = saldo,
+            prevPeriodLabel = prevLabelText,
+            pemasukanChangePercent = pemChange,
+            pengeluaranChangePercent = pengChange
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DasborPeriodStats(0, 0, 0))
 
     val stokPupuk: StateFlow<List<DasborStokPupuk>> = combine(
@@ -145,7 +211,8 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
                     jumlah = item.totalHarga,
                     isPemasukan = true,
                     isSynced = item.isSynced,
-                    rute = "panen/form/${item.id}"
+                    rute = "panen/form/${item.id}",
+                    namaPembeli = item.namaPembeli
                 )
             )
         }

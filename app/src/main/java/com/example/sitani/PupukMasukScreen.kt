@@ -2,16 +2,20 @@ package com.example.sitani
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
@@ -34,6 +38,8 @@ import com.example.sitani.ui.components.PeriodMode
 import com.example.sitani.ui.components.matchesPeriod
 import com.example.sitani.ui.components.PhotoPickerField
 import com.example.sitani.ui.components.RecordCard
+import com.example.sitani.ui.layout.LocalSitaniTopBarController
+import com.example.sitani.ui.layout.SitaniTopBarConfig
 import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.util.Calendar
@@ -349,198 +355,299 @@ fun PupukMasukFormScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .imePadding()
-            .padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .background(Color.White)
     ) {
-        Card(
-            shape = RoundedCornerShape(12.dp),
-            border = BorderStroke(1.dp, BorderDefault),
-            colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-            modifier = Modifier.fillMaxWidth()
+        // Appbar Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+            Surface(
+                onClick = requestExit,
+                shape = CircleShape,
+                color = Color.Transparent,
+                modifier = Modifier.size(44.dp)
             ) {
-                DateField(
-                    label = "Tanggal",
-                    dateString = tanggal,
-                    onDateSelected = { tanggal = it }
-                )
-
-                // Nama Pupuk dengan saran dari data yang pernah dicatat
-                ExposedDropdownMenuBox(
-                    expanded = expandedNamaPupuk,
-                    onExpandedChange = { expandedNamaPupuk = !expandedNamaPupuk },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    FormField(
-                        label = "Nama Pupuk *",
-                        value = namaPupuk,
-                        onValueChange = { namaPupuk = it },
-                        placeholder = "cth. Kotoran sapi",
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = Color(0xFF14231A),
+                        modifier = Modifier.size(24.dp)
                     )
-                    val filteredSuggestions = namaPupukSuggestions.filter { it.contains(namaPupuk, ignoreCase = true) }
-                    if (filteredSuggestions.isNotEmpty()) {
+                }
+            }
+
+            Text(
+                text = if (itemId == null) "Catat Pupuk Masuk" else "Edit Pupuk Masuk",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF14231A),
+                lineHeight = 28.sp,
+                modifier = Modifier.weight(1f)
+            )
+
+            if (existingItem != null) {
+                IconButton(onClick = { showDeleteConfirm = true }) {
+                    Icon(
+                        imageVector = Icons.Outlined.Delete,
+                        contentDescription = "Hapus",
+                        tint = DangerStrong
+                    )
+                }
+            }
+        }
+
+        // Form Body Scrollable
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // 1. Tanggal
+            DateField(
+                label = "Tanggal",
+                dateString = tanggal,
+                onDateSelected = { tanggal = it }
+            )
+
+            // 2. Nama pupuk
+            ExposedDropdownMenuBox(
+                expanded = expandedNamaPupuk,
+                onExpandedChange = { expandedNamaPupuk = !expandedNamaPupuk },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                FormField(
+                    label = "Nama pupuk",
+                    value = namaPupuk,
+                    onValueChange = { namaPupuk = it },
+                    placeholder = "cth. kotoran sapi",
+                    modifier = Modifier.fillMaxWidth().menuAnchor()
+                )
+                val filteredSuggestions = namaPupukSuggestions.filter { it.contains(namaPupuk, ignoreCase = true) }
+                if (filteredSuggestions.isNotEmpty()) {
+                    ExposedDropdownMenu(
+                        expanded = expandedNamaPupuk,
+                        onDismissRequest = { expandedNamaPupuk = false }
+                    ) {
+                        filteredSuggestions.forEach { suggestion ->
+                            DropdownMenuItem(
+                                text = { Text(suggestion) },
+                                onClick = {
+                                    namaPupuk = suggestion
+                                    expandedNamaPupuk = false
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 3. Kuantitas + Satuan Row
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    FormField(
+                        label = "Kuantitas",
+                        value = kuantitasStr,
+                        onValueChange = { kuantitasStr = sanitizeKuantitas(it) },
+                        placeholder = "cth. 25",
+                        keyboardType = KeyboardType.Decimal
+                    )
+                }
+
+                Box(modifier = Modifier.weight(1f)) {
+                    ExposedDropdownMenuBox(
+                        expanded = expandedSatuan,
+                        onExpandedChange = { expandedSatuan = !expandedSatuan },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        FormField(
+                            label = "Satuan",
+                            value = satuan,
+                            onValueChange = {},
+                            placeholder = "Pilih satuan",
+                            readOnly = true,
+                            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSatuan) },
+                            modifier = Modifier.fillMaxWidth().menuAnchor()
+                        )
                         ExposedDropdownMenu(
-                            expanded = expandedNamaPupuk,
-                            onDismissRequest = { expandedNamaPupuk = false }
+                            expanded = expandedSatuan,
+                            onDismissRequest = { expandedSatuan = false }
                         ) {
-                            filteredSuggestions.forEach { suggestion ->
+                            satuanPupukOptions.forEach { option ->
                                 DropdownMenuItem(
-                                    text = { Text(suggestion) },
+                                    text = { Text(option) },
                                     onClick = {
-                                        namaPupuk = suggestion
-                                        expandedNamaPupuk = false
+                                        satuan = option
+                                        expandedSatuan = false
                                     }
                                 )
                             }
                         }
                     }
                 }
+            }
 
+            if (satuan == SATUAN_LAINNYA) {
                 FormField(
-                    label = "Kuantitas *",
-                    value = kuantitasStr,
-                    onValueChange = { kuantitasStr = sanitizeKuantitas(it) },
-                    placeholder = "cth. 30",
-                    keyboardType = KeyboardType.Decimal
+                    label = "Satuan (lainnya)",
+                    value = satuanLainnya,
+                    onValueChange = { satuanLainnya = it },
+                    placeholder = "cth. Paket"
                 )
+            }
 
-                // Satuan: Karung / Kol / Kg / Lainnya
-                ExposedDropdownMenuBox(
-                    expanded = expandedSatuan,
-                    onExpandedChange = { expandedSatuan = !expandedSatuan },
-                    modifier = Modifier.fillMaxWidth()
+            // 4. Harga satuan
+            MoneyField(
+                label = "Harga satuan",
+                value = hargaSatuanStr,
+                onValueChange = { hargaSatuanStr = it },
+                placeholder = "cth. 75.000"
+            )
+
+            // 5. Total harga Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFF0F2A1B),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 18.dp, vertical = 16.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    FormField(
-                        label = "Satuan *",
-                        value = satuan,
-                        onValueChange = {},
-                        placeholder = "Pilih satuan",
-                        readOnly = true,
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedSatuan) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
+                    Text(
+                        text = "Total harga",
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Color(0xFFA9BFB0),
+                        lineHeight = 19.sp
                     )
-                    ExposedDropdownMenu(
-                        expanded = expandedSatuan,
-                        onDismissRequest = { expandedSatuan = false }
-                    ) {
-                        satuanPupukOptions.forEach { option ->
-                            DropdownMenuItem(
-                                text = { Text(option) },
-                                onClick = {
-                                    satuan = option
-                                    expandedSatuan = false
-                                }
-                            )
-                        }
-                    }
-                }
-
-                if (satuan == SATUAN_LAINNYA) {
-                    FormField(
-                        label = "Satuan (lainnya) *",
-                        value = satuanLainnya,
-                        onValueChange = { satuanLainnya = it },
-                        placeholder = "cth. Paket"
+                    Text(
+                        text = "Rp ${formatter.format(totalHarga ?: 0L)}",
+                        fontSize = 26.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = Color(0xFFF5F3EA),
+                        letterSpacing = (-0.01).sp,
+                        lineHeight = 32.sp
                     )
                 }
+            }
 
-                MoneyField(
-                    label = "Harga Satuan (Rp)",
-                    value = hargaSatuanStr,
-                    onValueChange = { hargaSatuanStr = it },
-                    placeholder = "cth. 50.000"
-                )
-
-                if (totalHarga != null) {
-                    Card(
-                        shape = RoundedCornerShape(10.dp),
-                        border = BorderStroke(1.dp, WarningBg),
-                        colors = CardDefaults.cardColors(containerColor = WarningSurface),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Column(modifier = Modifier.padding(16.dp)) {
-                            Text("Total Harga Otomatis", fontSize = 12.sp, color = TextSecondary)
-                            Text(
-                                "Rp ${formatter.format(totalHarga)}",
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = WarningStrong
-                            )
-                        }
-                    }
+            // 6. Supplier (Opsional)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Supplier", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
+                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
                 }
-
                 FormField(
-                    label = "Supplier (Opsional)",
+                    label = "",
                     value = supplier,
                     onValueChange = { supplier = it },
-                    placeholder = "cth. UD Sumber Padi"
+                    placeholder = "cth. Koperasi Tani Makmur"
                 )
+            }
 
-                FormField(
-                    label = "Keterangan (Opsional)",
-                    value = keterangan,
-                    onValueChange = { keterangan = it },
-                    placeholder = "cth. Pembelian bulan ini",
-                    singleLine = false,
-                    minLines = 2
-                )
+            // 7. Keterangan (Opsional)
+            FormField(
+                label = "Keterangan (Opsional)",
+                value = keterangan,
+                onValueChange = { keterangan = it },
+                placeholder = "cth. Pembelian bulan ini",
+                singleLine = false,
+                minLines = 2
+            )
 
+            // 8. Foto bukti (Opsional)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Foto bukti", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
+                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
+                }
                 PhotoPickerField(
                     photoPath = buktiFotoLokal,
                     onPhotoChanged = { buktiFotoLokal = it },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
-        }
 
-        errorMessage?.let {
-            Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
-        }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(
-                onClick = requestExit,
-                border = BorderStroke(1.dp, BorderDefault),
-                colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = TextPrimary),
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                Text("Batal")
+            errorMessage?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
-            Button(
-                onClick = {
-                    if (tanggal.isBlank() || namaPupuk.isBlank() || kuantitas <= 0 || satuanEfektif.isBlank()) {
-                        errorMessage = "Mohon lengkapi Tanggal, Nama Pupuk, Kuantitas, dan Satuan dengan benar."
-                    } else {
-                        errorMessage = null
-                        viewModel.savePupukMasuk(
-                            id = existingItem?.id,
-                            tanggal = tanggal,
-                            namaPupuk = namaPupuk.trim(),
-                            kuantitas = kuantitas,
-                            satuan = satuanEfektif,
-                            hargaSatuan = hargaSatuan,
-                            supplier = supplier.ifBlank { null },
-                            keterangan = keterangan.ifBlank { null },
-                            buktiFotoUrl = existingItem?.buktiFotoUrl,
-                            buktiFotoLokal = buktiFotoLokal
-                        )
-                        onBack()
-                    }
-                },
-                enabled = hasChanges,
-                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                modifier = Modifier.weight(1f).height(48.dp),
-                shape = RoundedCornerShape(10.dp)
+        }
+
+        // Bottom Actions
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            border = BorderStroke(1.dp, Color(0xFFE3E9E5))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text("Simpan")
+                OutlinedButton(
+                    onClick = requestExit,
+                    border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = Color(0xFF14231A)),
+                    modifier = Modifier
+                        .width(110.dp)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Batal", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                }
+
+                Button(
+                    onClick = {
+                        if (tanggal.isBlank() || namaPupuk.isBlank() || kuantitas <= 0 || satuanEfektif.isBlank()) {
+                            errorMessage = "Mohon lengkapi Tanggal, Nama Pupuk, Kuantitas, dan Satuan dengan benar."
+                        } else {
+                            errorMessage = null
+                            viewModel.savePupukMasuk(
+                                id = existingItem?.id,
+                                tanggal = tanggal,
+                                namaPupuk = namaPupuk.trim(),
+                                kuantitas = kuantitas,
+                                satuan = satuanEfektif,
+                                hargaSatuan = hargaSatuan,
+                                supplier = supplier.ifBlank { null },
+                                keterangan = keterangan.ifBlank { null },
+                                buktiFotoUrl = existingItem?.buktiFotoUrl,
+                                buktiFotoLokal = buktiFotoLokal
+                            )
+                            onBack()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D7A4F)),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    Text("Simpan", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF5F3EA))
+                }
             }
         }
     }

@@ -1,26 +1,84 @@
 package com.example.sitani
 
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.example.sitani.data.Profile
 import com.example.sitani.data.PupukMasukViewModel
 import com.example.sitani.data.PupukTerpakaiViewModel
-import com.example.sitani.ui.theme.BrandPrimary
+import com.example.sitani.ui.components.EmptyState
+import com.example.sitani.ui.components.PeriodMode
+import com.example.sitani.ui.components.SitaniHeaderBar
+import com.example.sitani.ui.components.SitaniSummaryCard
+import com.example.sitani.ui.components.matchesPeriod
+import com.example.sitani.ui.theme.SurfaceWhite
+import java.text.NumberFormat
+import java.util.Calendar
+import java.util.Locale
+
+private fun formatMonthGroupHeader(dateStr: String): String {
+    return try {
+        val parts = dateStr.split("-")
+        if (parts.size >= 2) {
+            val year = parts[0]
+            val monthIdx = (parts[1].toIntOrNull() ?: 1) - 1
+            val months = listOf(
+                "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
+                "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
+            )
+            "${months.getOrElse(monthIdx) { "" }} $year"
+        } else {
+            dateStr.uppercase()
+        }
+    } catch (_: Exception) {
+        dateStr.uppercase()
+    }
+}
+
+private fun formatDateToDisplayShort(dateStr: String): String {
+    return try {
+        val parts = dateStr.split("-")
+        if (parts.size >= 3) {
+            val monthIdx = (parts[1].toIntOrNull() ?: 1) - 1
+            val day = parts[2].toIntOrNull() ?: parts[2]
+            val shortMonths = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des")
+            val monthStr = shortMonths.getOrElse(monthIdx) { parts[1] }
+            "$day $monthStr"
+        } else {
+            dateStr
+        }
+    } catch (_: Exception) {
+        dateStr
+    }
+}
+
+private fun formatKuantitas(value: Double): String {
+    return if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+}
 
 @Composable
 fun PupukScreen(
+    profile: Profile? = null,
     viewModel: PupukMasukViewModel,
     viewModelTerpakai: PupukTerpakaiViewModel,
     selectedTab: Int = 0,
@@ -28,58 +86,502 @@ fun PupukScreen(
     onNavigateToAdd: () -> Unit = {},
     onNavigateToAddTerpakai: () -> Unit = {},
     onNavigateToEdit: (String) -> Unit = {},
-    onNavigateToEditTerpakai: (String) -> Unit = {}
+    onNavigateToEditTerpakai: (String) -> Unit = {},
+    onNavigateToProfile: () -> Unit = {},
+    onNavigateToSettings: () -> Unit = {},
+    onNavigateToExport: () -> Unit = {},
+    onNavigateToUserManagement: () -> Unit = {},
+    onLogout: () -> Unit = {}
 ) {
+    val listMasuk by viewModel.allPupukMasuk.collectAsState()
+    val listTerpakai by viewModelTerpakai.allPupukTerpakai.collectAsState()
+
+    var searchQuery by remember { mutableStateOf("") }
+    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
+    var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
+
+    val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
+
+    val filteredListMasuk = remember(listMasuk, searchQuery, periodMode, selectedCalendar) {
+        listMasuk.filter { item ->
+            val inPeriod = matchesPeriod(item.tanggal, periodMode, selectedCalendar)
+            val matchesSearch = searchQuery.isBlank() ||
+                    item.namaPupuk.contains(searchQuery, ignoreCase = true) ||
+                    (item.supplier?.contains(searchQuery, ignoreCase = true) == true)
+            inPeriod && matchesSearch
+        }
+    }
+
+    val filteredListTerpakai = remember(listTerpakai, searchQuery, periodMode, selectedCalendar) {
+        listTerpakai.filter { item ->
+            val inPeriod = matchesPeriod(item.tanggalPakai, periodMode, selectedCalendar)
+            val matchesSearch = searchQuery.isBlank() ||
+                    item.namaPupuk.contains(searchQuery, ignoreCase = true) ||
+                    (item.tujuanPakai?.contains(searchQuery, ignoreCase = true) == true)
+            inPeriod && matchesSearch
+        }
+    }
+
+    val totalPembelian = filteredListMasuk.fold(0L) { acc, item -> acc + (item.totalHarga ?: 0L) }
+    val totalVolumeMasuk = filteredListMasuk.sumOf { it.kuantitas }
+    val jumlahJenisPupukMasuk = filteredListMasuk.map { it.namaPupuk }.distinct().size
+
+    val totalVolumeTerpakai = filteredListTerpakai.sumOf { it.kuantitas }
+    val jumlahJenisPupukTerpakai = filteredListTerpakai.map { it.namaPupuk }.distinct().size
+
+    val groupedByMonthMasuk = remember(filteredListMasuk) {
+        filteredListMasuk.groupBy { item ->
+            val parts = item.tanggal.split("-")
+            if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
+        }
+    }
+
+    val groupedByMonthTerpakai = remember(filteredListTerpakai) {
+        filteredListTerpakai.groupBy { item ->
+            val parts = item.tanggalPakai.split("-")
+            if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
+        }
+    }
 
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
-            if (selectedTab == 0) {
-                FloatingActionButton(
-                    onClick = onNavigateToAdd,
-                    containerColor = BrandPrimary,
-                    contentColor = Color.White
+            ExtendedFloatingActionButton(
+                onClick = if (selectedTab == 0) onNavigateToAdd else onNavigateToAddTerpakai,
+                containerColor = Color(0xFF2D7A4F),
+                contentColor = Color(0xFFF5F3EA),
+                shape = RoundedCornerShape(28.dp),
+                modifier = Modifier.height(56.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = "Tambah Pupuk Masuk")
-                }
-            } else {
-                FloatingActionButton(
-                    onClick = onNavigateToAddTerpakai,
-                    containerColor = BrandPrimary,
-                    contentColor = Color.White
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = "Tambah Pupuk Terpakai")
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Text(
+                        text = "Catat",
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
     ) { padding ->
-        Column(
+        LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
+                .padding(padding),
+            contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            TabRow(selectedTabIndex = selectedTab) {
-                Tab(
-                    selected = selectedTab == 0,
-                    onClick = { onTabSelected(0) },
-                    text = { Text("Masuk") }
-                )
-                Tab(
-                    selected = selectedTab == 1,
-                    onClick = { onTabSelected(1) },
-                    text = { Text("Terpakai") }
+            // 1. Header Title & Avatar
+            item {
+                SitaniHeaderBar(
+                    title = "Pupuk",
+                    profile = profile,
+                    onNavigateToProfile = onNavigateToProfile,
+                    onNavigateToSettings = onNavigateToSettings,
+                    onNavigateToExport = onNavigateToExport,
+                    onNavigateToUserManagement = onNavigateToUserManagement,
+                    onLogout = onLogout
                 )
             }
 
-            when (selectedTab) {
-                0 -> PupukMasukScreen(
-                    viewModel = viewModel,
-                    onNavigateToEdit = onNavigateToEdit
+            // 2. Mode Switcher (Masuk / Terpakai Tab)
+            item {
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(3.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Surface(
+                            onClick = { onTabSelected(0) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selectedTab == 0) Color(0xFF2D7A4F) else Color.Transparent,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "Masuk",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (selectedTab == 0) Color(0xFFF5F3EA) else Color(0xFF5B6659)
+                                )
+                            }
+                        }
+
+                        Surface(
+                            onClick = { onTabSelected(1) },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selectedTab == 1) Color(0xFF2D7A4F) else Color.Transparent,
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(34.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    text = "Terpakai",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (selectedTab == 1) Color(0xFFF5F3EA) else Color(0xFF5B6659)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Period Filter Row (Segmented Buttons + Date Picker)
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            listOf(
+                                PeriodMode.MONTH to "Bulan ini",
+                                PeriodMode.YEAR to "Tahun ini",
+                                PeriodMode.ALL to "Semua"
+                            ).forEach { (pMode, label) ->
+                                val isSelected = periodMode == pMode
+                                Surface(
+                                    onClick = { periodMode = pMode },
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (isSelected) Color(0xFF2D7A4F) else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isSelected) Color(0xFFF5F3EA) else Color(0xFF5B6659)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    val context = LocalContext.current
+                    Surface(
+                        onClick = {
+                            val dateSetListener = android.app.DatePickerDialog.OnDateSetListener { _, year, month, dayOfMonth ->
+                                val cal = selectedCalendar.clone() as Calendar
+                                cal.set(year, month, dayOfMonth)
+                                selectedCalendar = cal
+                                periodMode = PeriodMode.MONTH
+                            }
+                            android.app.DatePickerDialog(
+                                context,
+                                dateSetListener,
+                                selectedCalendar.get(Calendar.YEAR),
+                                selectedCalendar.get(Calendar.MONTH),
+                                selectedCalendar.get(Calendar.DAY_OF_MONTH)
+                            ).show()
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
+                        modifier = Modifier.size(46.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Default.DateRange,
+                                contentDescription = "Pilih Tanggal",
+                                tint = Color(0xFF14231A),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 4. Summary Card (Total & Jumlah)
+            item {
+                SitaniSummaryCard(
+                    leftLabel = if (selectedTab == 0) "Total pembelian" else "Total pemakaian",
+                    leftAmount = if (selectedTab == 0) "Rp ${formatter.format(totalPembelian)}" else "${formatKuantitas(totalVolumeTerpakai)} kg",
+                    rightLabel = "Jumlah",
+                    rightValue = if (selectedTab == 0) "${formatKuantitas(totalVolumeMasuk)} kg" else "$jumlahJenisPupukTerpakai",
+                    rightSubtitle = if (selectedTab == 0) "$jumlahJenisPupukMasuk jenis pupuk" else "jenis pupuk"
                 )
-                else -> PupukTerpakaiScreen(
-                    viewModel = viewModelTerpakai,
-                    onNavigateToEdit = onNavigateToEditTerpakai
-                )
+            }
+
+            // 5. Search Bar
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = SurfaceWhite,
+                    border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Search,
+                            contentDescription = null,
+                            tint = Color(0xFF5B6659),
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Box(
+                            modifier = Modifier.weight(1f),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (searchQuery.isEmpty()) {
+                                Text(
+                                    text = if (selectedTab == 0) "Cari nama pupuk atau supplier" else "Cari nama pupuk atau kegiatan",
+                                    fontSize = 15.sp,
+                                    color = Color(0xFF5B6659)
+                                )
+                            }
+                            BasicTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                singleLine = true,
+                                textStyle = TextStyle(
+                                    fontSize = 15.sp,
+                                    color = Color(0xFF14231A)
+                                ),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+            }
+
+            // 6. Grouped Transactions List
+            if (selectedTab == 0) {
+                if (filteredListMasuk.isEmpty()) {
+                    item { EmptyState() }
+                } else {
+                    groupedByMonthMasuk.forEach { (monthKey, itemsInMonth) ->
+                        item {
+                            Text(
+                                text = formatMonthGroupHeader(monthKey),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF5B6659),
+                                letterSpacing = 0.8.sp,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = SurfaceWhite,
+                                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column {
+                                    itemsInMonth.forEachIndexed { index, item ->
+                                        if (index > 0) {
+                                            HorizontalDivider(color = Color(0xFFE3E9E5))
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { onNavigateToEdit(item.id) }
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text(
+                                                    text = item.namaPupuk,
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF14231A)
+                                                )
+                                                Text(
+                                                    text = "${formatKuantitas(item.kuantitas)} ${item.satuan} × Rp ${formatter.format(item.hargaSatuan)}",
+                                                    fontSize = 13.sp,
+                                                    color = Color(0xFF5B6659)
+                                                )
+                                                val supplierText = item.supplier?.ifBlank { "-" } ?: "-"
+                                                Text(
+                                                    text = "$supplierText · ${formatDateToDisplayShort(item.tanggal)}",
+                                                    fontSize = 13.sp,
+                                                    color = Color(0xFF5B6659)
+                                                )
+                                            }
+
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = "Rp ${formatter.format(item.totalHarga)}",
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.ExtraBold,
+                                                    color = Color(0xFF14231A)
+                                                )
+
+                                                if (item.isSynced) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = "Tersinkron",
+                                                        tint = Color(0xFF2D7A4F),
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                } else {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = Color(0xFFFBEFC8)
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = "Belum sinkron",
+                                                                fontSize = 12.sp,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                color = Color(0xFF7A5200)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } else {
+                if (filteredListTerpakai.isEmpty()) {
+                    item { EmptyState() }
+                } else {
+                    groupedByMonthTerpakai.forEach { (monthKey, itemsInMonth) ->
+                        item {
+                            Text(
+                                text = formatMonthGroupHeader(monthKey),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF5B6659),
+                                letterSpacing = 0.8.sp,
+                                modifier = Modifier.padding(top = 8.dp)
+                            )
+                        }
+
+                        item {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = SurfaceWhite,
+                                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Column {
+                                    itemsInMonth.forEachIndexed { index, item ->
+                                        if (index > 0) {
+                                            HorizontalDivider(color = Color(0xFFE3E9E5))
+                                        }
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable { onNavigateToEditTerpakai(item.id) }
+                                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.Top
+                                        ) {
+                                            Column(
+                                                modifier = Modifier.weight(1f),
+                                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                                            ) {
+                                                Text(
+                                                    text = item.namaPupuk,
+                                                    fontSize = 16.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = Color(0xFF14231A)
+                                                )
+                                                Text(
+                                                    text = "${formatKuantitas(item.kuantitas)} ${item.satuan}",
+                                                    fontSize = 13.sp,
+                                                    color = Color(0xFF5B6659)
+                                                )
+                                                val tujuanText = item.tujuanPakai?.ifBlank { "-" } ?: "-"
+                                                Text(
+                                                    text = "$tujuanText · ${formatDateToDisplayShort(item.tanggalPakai)}",
+                                                    fontSize = 13.sp,
+                                                    color = Color(0xFF5B6659)
+                                                )
+                                            }
+
+                                            Column(
+                                                horizontalAlignment = Alignment.End,
+                                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                                            ) {
+                                                if (item.isSynced) {
+                                                    Icon(
+                                                        imageVector = Icons.Default.Check,
+                                                        contentDescription = "Tersinkron",
+                                                        tint = Color(0xFF2D7A4F),
+                                                        modifier = Modifier.size(16.dp)
+                                                    )
+                                                } else {
+                                                    Surface(
+                                                        shape = RoundedCornerShape(10.dp),
+                                                        color = Color(0xFFFBEFC8)
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                        ) {
+                                                            Text(
+                                                                text = "Belum sinkron",
+                                                                fontSize = 12.sp,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                color = Color(0xFF7A5200)
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }

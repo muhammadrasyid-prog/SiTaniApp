@@ -1,4 +1,4 @@
-package com.example.sitani
+package com.example.sitani.ui.layout
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -35,10 +35,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.R
 import com.example.sitani.data.Profile
-import com.example.sitani.ui.theme.*
+import com.example.sitani.ui.theme.BorderDefault
+import com.example.sitani.ui.theme.BrandDark
+import com.example.sitani.ui.theme.BrandPrimary
+import com.example.sitani.ui.theme.DangerStrong
+import com.example.sitani.ui.theme.TextSecondary
 
 data class SitaniTopBarConfig(
     val key: String,
@@ -65,8 +71,10 @@ val LocalSitaniTopBarController = compositionLocalOf { SitaniTopBarController() 
 fun SitaniTopBar(
     title: String = "SITANI",
     profile: Profile? = null,
+    modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    onNotificationClick: () -> Unit = {},
     onLogout: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onNavigateToSettings: () -> Unit = {},
@@ -84,24 +92,29 @@ fun SitaniTopBar(
             .ifBlank { "UT" }
     }
 
-    Surface(color = BrandDark) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        color = BrandDark,
+        shadowElevation = 0.dp
+    ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .height(56.dp)
+                .heightIn(min = 56.dp, max = 64.dp)
                 .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = false),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (onBack != null) {
                     IconButton(
                         onClick = onBack,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(40.dp)
                     ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
@@ -112,36 +125,75 @@ fun SitaniTopBar(
                 } else {
                     Box(
                         modifier = Modifier
-                            .size(26.dp)
-                            .background(BrandPrimary, RoundedCornerShape(7.dp)),
+                            .size(32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(BrandPrimary),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_sitani_leaf),
                             contentDescription = "Logo SITANI",
                             tint = Color.White,
-                            modifier = Modifier.size(15.dp)
+                            modifier = Modifier.size(32.dp)
                         )
                     }
                 }
-                Text(title, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+
+                Text(
+                    text = title,
+                    color = Color.White,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 actions()
+
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onNotificationClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_notification_bell),
+                        contentDescription = "Notifikasi",
+                        tint = Color.White,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+
                 Box {
                     Box(
                         modifier = Modifier
                             .size(36.dp)
                             .clip(CircleShape)
-                            .background(BrandPrimary, CircleShape)
+                            .background(BrandPrimary)
                             .clickable { menuOpen = true },
                         contentAlignment = Alignment.Center
                     ) {
-                        Text(initials, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        Text(
+                            text = initials,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
-                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+
+                    DropdownMenu(
+                        expanded = menuOpen,
+                        onDismissRequest = { menuOpen = false }
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        ) {
                             Text(
                                 text = profile?.nama?.ifBlank { "-" } ?: "-",
                                 fontWeight = FontWeight.SemiBold,
@@ -156,21 +208,33 @@ fun SitaniTopBar(
                         HorizontalDivider(color = BorderDefault)
                         DropdownMenuItem(
                             text = { Text("Profil Saya") },
-                            onClick = { menuOpen = false; onNavigateToProfile() }
+                            onClick = {
+                                menuOpen = false
+                                onNavigateToProfile()
+                            }
                         )
                         DropdownMenuItem(
                             text = { Text("Pengaturan") },
-                            onClick = { menuOpen = false; onNavigateToSettings() }
+                            onClick = {
+                                menuOpen = false
+                                onNavigateToSettings()
+                            }
                         )
                         if (profile?.isSuperadmin == true) {
                             DropdownMenuItem(
                                 text = { Text("Kelola User") },
-                                onClick = { menuOpen = false; onNavigateToUserManagement() }
+                                onClick = {
+                                    menuOpen = false
+                                    onNavigateToUserManagement()
+                                }
                             )
                         }
                         DropdownMenuItem(
                             text = { Text("Keluar", color = DangerStrong) },
-                            onClick = { menuOpen = false; onLogout() }
+                            onClick = {
+                                menuOpen = false
+                                onLogout()
+                            }
                         )
                     }
                 }

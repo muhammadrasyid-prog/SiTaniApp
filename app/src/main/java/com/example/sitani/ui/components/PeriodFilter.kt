@@ -1,39 +1,26 @@
 package com.example.sitani.ui.components
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sitani.ui.theme.BorderDefault
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.SurfaceWhite
 import com.example.sitani.ui.theme.TextSecondary
@@ -41,19 +28,29 @@ import java.time.LocalDate
 import java.util.Calendar
 import java.util.Locale
 
-enum class PeriodMode { MONTH, YEAR, ALL, CUSTOM }
+enum class PeriodMode { WEEK, MONTH, YEAR, ALL, CUSTOM }
 
-private val monthNames = listOf(
-    "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-    "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+private val shortMonthNames = listOf(
+    "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+    "Jul", "Agt", "Sep", "Okt", "Nov", "Des"
 )
 
 fun periodLabel(mode: PeriodMode, calendar: Calendar): String = when (mode) {
-    PeriodMode.ALL -> "Semua periode"
+    PeriodMode.ALL -> "Semua"
     PeriodMode.YEAR -> "${calendar.get(Calendar.YEAR)}"
     PeriodMode.MONTH -> {
         val m = calendar.get(Calendar.MONTH)
-        "${monthNames.getOrElse(m) { "" }} ${calendar.get(Calendar.YEAR)}"
+        "${shortMonthNames.getOrElse(m) { "" }} ${calendar.get(Calendar.YEAR)}"
+    }
+    PeriodMode.WEEK -> {
+        val cal = calendar.clone() as Calendar
+        cal.set(Calendar.DAY_OF_WEEK, cal.firstDayOfWeek)
+        val startDay = cal.get(Calendar.DAY_OF_MONTH)
+        val startMonth = shortMonthNames.getOrElse(cal.get(Calendar.MONTH)) { "" }
+        cal.add(Calendar.DAY_OF_WEEK, 6)
+        val endDay = cal.get(Calendar.DAY_OF_MONTH)
+        val endMonth = shortMonthNames.getOrElse(cal.get(Calendar.MONTH)) { "" }
+        if (startMonth == endMonth) "$startDay-$endDay $startMonth" else "$startDay $startMonth - $endDay $endMonth"
     }
     PeriodMode.CUSTOM -> runCatching {
         LocalDate.of(
@@ -69,14 +66,23 @@ fun matchesPeriod(tanggal: String, mode: PeriodMode, calendar: Calendar): Boolea
     if (parts.size < 2) return true
     val itemYear = parts[0].toIntOrNull() ?: return true
     val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: return true
+    val itemDay = parts.getOrNull(2)?.toIntOrNull() ?: 1
+
     val selYear = calendar.get(Calendar.YEAR)
     val selMonth = calendar.get(Calendar.MONTH)
+
     return when (mode) {
         PeriodMode.ALL -> true
         PeriodMode.YEAR -> itemYear == selYear
         PeriodMode.MONTH -> itemYear == selYear && itemMonth == selMonth
+        PeriodMode.WEEK -> {
+            val itemCal = Calendar.getInstance().apply {
+                set(itemYear, itemMonth, itemDay)
+            }
+            itemCal.get(Calendar.YEAR) == calendar.get(Calendar.YEAR) &&
+                    itemCal.get(Calendar.WEEK_OF_YEAR) == calendar.get(Calendar.WEEK_OF_YEAR)
+        }
         PeriodMode.CUSTOM -> {
-            val itemDay = parts.getOrNull(2)?.toIntOrNull() ?: return true
             itemYear == selYear && itemMonth == selMonth && itemDay == calendar.get(Calendar.DAY_OF_MONTH)
         }
     }
@@ -88,136 +94,106 @@ fun PeriodFilter(
     selectedCalendar: Calendar,
     onModeChange: (PeriodMode) -> Unit,
     onCalendarChange: (Calendar) -> Unit,
-    modifier: Modifier = Modifier,
-    showAll: Boolean = true,
-    showCustom: Boolean = true
+    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val chipColors = FilterChipDefaults.filterChipColors(
-        selectedContainerColor = BrandPrimary,
-        selectedLabelColor = androidx.compose.ui.graphics.Color.White
-    )
-
-    Card(
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, BorderDefault),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
+    Row(
         modifier = modifier
+            .fillMaxWidth()
+            .height(40.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+        Surface(
+            shape = RoundedCornerShape(8.dp),
+            color = Color(0xFFF3F5F6),
+            border = BorderStroke(1.dp, Color(0xFFE1E5EA)),
+            modifier = Modifier.height(36.dp)
         ) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(3.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FilterChip(
-                    selected = mode == PeriodMode.MONTH,
-                    onClick = { onModeChange(PeriodMode.MONTH) },
-                    label = { Text("Bulan Ini", fontSize = 13.sp) },
-                    colors = chipColors,
-                    modifier = Modifier.height(48.dp)
-                )
-                FilterChip(
-                    selected = mode == PeriodMode.YEAR,
-                    onClick = { onModeChange(PeriodMode.YEAR) },
-                    label = { Text("Tahun Ini", fontSize = 13.sp) },
-                    colors = chipColors,
-                    modifier = Modifier.height(48.dp)
-                )
-                if (showAll) {
-                    FilterChip(
-                        selected = mode == PeriodMode.ALL,
-                        onClick = { onModeChange(PeriodMode.ALL) },
-                        label = { Text("Semua", fontSize = 13.sp) },
-                        colors = chipColors,
-                        modifier = Modifier.height(48.dp)
-                    )
+                listOf(
+                    PeriodMode.WEEK to "Minggu",
+                    PeriodMode.MONTH to "Bulan",
+                    PeriodMode.YEAR to "Tahun"
+                ).forEach { (pMode, label) ->
+                    val isSelected = mode == pMode
+                    Surface(
+                        onClick = { onModeChange(pMode) },
+                        shape = RoundedCornerShape(6.dp),
+                        color = if (isSelected) BrandPrimary else Color.Transparent,
+                        modifier = Modifier.height(30.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier.padding(horizontal = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = label,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isSelected) Color.White else Color(0xFF475569)
+                            )
+                        }
+                    }
                 }
-                if (showCustom) {
-                    FilterChip(
-                        selected = mode == PeriodMode.CUSTOM,
-                        onClick = { onModeChange(PeriodMode.CUSTOM) },
-                        label = { Text("Pilih Tanggal", fontSize = 13.sp) },
-                        colors = chipColors,
-                        modifier = Modifier.height(48.dp)
-                    )
+            }
+        }
+
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Surface(
+                onClick = {
+                    val cal = selectedCalendar.clone() as Calendar
+                    when (mode) {
+                        PeriodMode.WEEK -> cal.add(Calendar.WEEK_OF_YEAR, -1)
+                        PeriodMode.MONTH -> cal.add(Calendar.MONTH, -1)
+                        PeriodMode.YEAR -> cal.add(Calendar.YEAR, -1)
+                        else -> cal.add(Calendar.MONTH, -1)
+                    }
+                    onCalendarChange(cal)
+                },
+                shape = RoundedCornerShape(6.dp),
+                color = SurfaceWhite,
+                border = BorderStroke(1.dp, Color(0xFFE1E5EA)),
+                modifier = Modifier.size(28.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("‹", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
                 }
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (mode == PeriodMode.ALL) {
-                    Text(
-                        periodLabel(mode, selectedCalendar),
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp
-                    )
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = {
-                            val cal = selectedCalendar.clone() as Calendar
-                            when (mode) {
-                                PeriodMode.MONTH -> cal.add(Calendar.MONTH, -1)
-                                PeriodMode.YEAR -> cal.add(Calendar.YEAR, -1)
-                                else -> {}
-                            }
-                            onCalendarChange(cal)
-                        }) {
-                            Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Periode sebelumnya")
-                        }
-                        Text(
-                            periodLabel(mode, selectedCalendar),
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp
-                        )
-                        IconButton(onClick = {
-                            val cal = selectedCalendar.clone() as Calendar
-                            when (mode) {
-                                PeriodMode.MONTH -> cal.add(Calendar.MONTH, 1)
-                                PeriodMode.YEAR -> cal.add(Calendar.YEAR, 1)
-                                else -> {}
-                            }
-                            onCalendarChange(cal)
-                        }) {
-                            Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Periode berikutnya")
-                        }
-                    }
-                }
+            Text(
+                text = periodLabel(mode, selectedCalendar),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF334155),
+                textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(min = 60.dp)
+            )
 
-                if (mode == PeriodMode.CUSTOM) {
-                    TextButton(
-                        onClick = {
-                            DatePickerDialog(
-                                context,
-                                { _, year, month, dayOfMonth ->
-                                    val cal = selectedCalendar.clone() as Calendar
-                                    cal.set(year, month, dayOfMonth)
-                                    onCalendarChange(cal)
-                                },
-                                selectedCalendar.get(Calendar.YEAR),
-                                selectedCalendar.get(Calendar.MONTH),
-                                selectedCalendar.get(Calendar.DAY_OF_MONTH)
-                            ).show()
-                        },
-                        colors = ButtonDefaults.textButtonColors(contentColor = BrandPrimary)
-                    ) {
-                        Icon(
-                            Icons.Default.DateRange,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text("Ubah", fontSize = 13.sp)
+            Surface(
+                onClick = {
+                    val cal = selectedCalendar.clone() as Calendar
+                    when (mode) {
+                        PeriodMode.WEEK -> cal.add(Calendar.WEEK_OF_YEAR, 1)
+                        PeriodMode.MONTH -> cal.add(Calendar.MONTH, 1)
+                        PeriodMode.YEAR -> cal.add(Calendar.YEAR, 1)
+                        else -> cal.add(Calendar.MONTH, 1)
                     }
+                    onCalendarChange(cal)
+                },
+                shape = RoundedCornerShape(6.dp),
+                color = SurfaceWhite,
+                border = BorderStroke(1.dp, Color(0xFFE1E5EA)),
+                modifier = Modifier.size(28.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text("›", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
                 }
             }
         }

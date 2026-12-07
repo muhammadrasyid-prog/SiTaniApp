@@ -4,9 +4,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowRight
@@ -48,7 +51,9 @@ fun RecordCard(
 ) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = 72.dp),
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, BorderDefault),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
@@ -111,11 +116,14 @@ fun RecordCard(
                         Text("", modifier = Modifier.weight(1f))
                     }
                     if (amount != null) {
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             amount,
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = amountColor
+                            color = amountColor,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -140,6 +148,7 @@ fun RecordCard(
                         Text("", modifier = Modifier.weight(1f))
                     }
                     if (infoRight != null) {
+                        Spacer(Modifier.width(8.dp))
                         Text(
                             infoRight,
                             fontSize = 12.sp,

@@ -1,41 +1,18 @@
 package com.example.sitani
 
 import android.widget.Toast
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,7 +30,6 @@ import com.example.sitani.data.ProfileCache
 import com.example.sitani.data.ProfileEntity
 import com.example.sitani.data.ProfileRepository
 import com.example.sitani.ui.theme.BrandPrimary
-import com.example.sitani.ui.theme.SuccessBg
 import com.example.sitani.ui.theme.SurfaceWhite
 import com.example.sitani.ui.theme.TextSecondary
 import io.github.jan.supabase.auth.auth
@@ -71,7 +47,8 @@ import java.util.Locale
 @Composable
 fun ProfileScreen(
     profile: Profile?,
-    onProfileUpdated: (Profile) -> Unit = {}
+    onProfileUpdated: (Profile) -> Unit = {},
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -124,68 +101,183 @@ fun ProfileScreen(
 
     val initials = remember(profile?.nama) {
         val n = profile?.nama?.trim().orEmpty()
-        if (n.isBlank()) "-"
+        if (n.isBlank()) "UT"
         else n.split(Regex("\\s+")).filter { it.isNotBlank() }.take(2)
-            .map { it.first().uppercaseChar() }.joinToString("").ifBlank { "-" }
+            .map { it.first().uppercaseChar() }.joinToString("").ifBlank { "UT" }
     }
-    val dateFmt = remember { SimpleDateFormat("dd MMM yyyy", Locale.forLanguageTag("id-ID")) }
+    val dateFmt = remember { SimpleDateFormat("d MMM yyyy", Locale.forLanguageTag("id-ID")) }
 
-    Scaffold { padding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        // Appbar Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = Color.Transparent,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = Color(0xFF14231A),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = "Profil Saya",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF14231A),
+                lineHeight = 28.sp,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Form Body Scrollable
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .fillMaxWidth()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
                 .imePadding()
-                .padding(16.dp),
+                .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = SurfaceWhite)) {
-                Column(
-                    modifier = Modifier.fillMaxWidth().padding(20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+            // User Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = SurfaceWhite,
+                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Box(
-                        modifier = Modifier.size(72.dp).background(BrandPrimary, CircleShape),
-                        contentAlignment = Alignment.Center
+                    // Avatar Circle 72dp
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF2D7A4F),
+                        modifier = Modifier.size(72.dp)
                     ) {
-                        Text(initials, color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = initials,
+                                fontSize = 24.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFFF5F3EA),
+                                lineHeight = 32.sp
+                            )
+                        }
                     }
-                    Text(profile?.nama?.ifBlank { "-" } ?: "-", fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                    Text(userEmail.ifBlank { "-" }, fontSize = 13.sp, color = TextSecondary)
-                    Surface(color = SuccessBg, shape = RoundedCornerShape(20.dp)) {
+
+                    // Text Info
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
                         Text(
-                            text = when (profile?.role) {
-                                "superadmin" -> "Superadmin"
-                                "admin" -> "Admin"
-                                else -> profile?.role?.ifBlank { "-" } ?: "-"
-                            },
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                            fontSize = 12.sp,
-                            color = BrandPrimary,
-                            fontWeight = FontWeight.SemiBold
+                            text = profile?.nama?.ifBlank { "-" } ?: "-",
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF14231A),
+                            lineHeight = 26.sp
                         )
-                    }
-                    if (createdAt != null) {
-                        Text("Akun dibuat: ${dateFmt.format(Date(createdAt))}", fontSize = 12.sp, color = TextSecondary)
+
+                        Text(
+                            text = userEmail.ifBlank { "-" },
+                            fontSize = 13.sp,
+                            color = Color(0xFF5B6659),
+                            lineHeight = 18.sp
+                        )
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.padding(top = 4.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFFE4F1E8)
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
+                                    Text(
+                                        text = when (profile?.role) {
+                                            "superadmin" -> "Superadmin"
+                                            "admin" -> "Admin"
+                                            else -> profile?.role?.ifBlank { "-" } ?: "-"
+                                        },
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF2D7A4F),
+                                        lineHeight = 16.sp
+                                    )
+                                }
+                            }
+
+                            if (createdAt != null) {
+                                Text(
+                                    text = "Sejak ${dateFmt.format(Date(createdAt))}",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF5B6659),
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = SurfaceWhite)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Ubah Nama", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    OutlinedTextField(
-                        value = nama,
-                        onValueChange = { if (it.length <= 50) { nama = it; namaError = null } },
-                        label = { Text("Nama") },
-                        singleLine = true,
-                        isError = namaError != null,
-                        supportingText = { Text("${nama.length}/50") },
-                        modifier = Modifier.fillMaxWidth()
+            // Ubah Nama Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = SurfaceWhite,
+                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Ubah nama",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF14231A),
+                        lineHeight = 22.sp
                     )
-                    namaError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Nama", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
+                        OutlinedTextField(
+                            value = nama,
+                            onValueChange = { if (it.length <= 50) { nama = it; namaError = null } },
+                            singleLine = true,
+                            isError = namaError != null,
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                        namaError?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+                    }
+
                     Button(
                         onClick = {
                             val trimmed = nama.trim()
@@ -214,19 +306,34 @@ fun ProfileScreen(
                             }
                         },
                         enabled = !savingNama,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D7A4F)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) {
                         if (savingNama) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                        else Text("Simpan")
+                        else Text("Simpan nama", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF5F3EA))
                     }
                 }
             }
 
-            Card(shape = RoundedCornerShape(12.dp), colors = CardDefaults.cardColors(containerColor = SurfaceWhite)) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Ganti Kata Sandi", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            // Ganti Kata Sandi Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = SurfaceWhite,
+                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Ganti kata sandi",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF14231A),
+                        lineHeight = 22.sp
+                    )
 
                     PasswordField("Kata sandi saat ini", currentPassword, showCurrent, { currentPassword = it; currentPwError = null; pwGeneralError = null }, { showCurrent = !showCurrent }, currentPwError)
                     PasswordField("Kata sandi baru", newPassword, showNew, { newPassword = it; newPwError = null; pwGeneralError = null }, { showNew = !showNew }, newPwError)
@@ -271,16 +378,17 @@ fun ProfileScreen(
                             }
                         },
                         enabled = !savingPw,
-                        colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                        shape = RoundedCornerShape(10.dp),
-                        modifier = Modifier.fillMaxWidth().height(48.dp)
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D7A4F)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth().height(52.dp)
                     ) {
                         if (savingPw) CircularProgressIndicator(color = Color.White, modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                        else Text("Ganti Kata Sandi")
+                        else Text("Ganti Kata Sandi", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF5F3EA))
                     }
                 }
             }
-            Spacer(Modifier.height(8.dp))
+
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
@@ -294,23 +402,26 @@ private fun PasswordField(
     onToggle: () -> Unit,
     error: String?
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        singleLine = true,
-        isError = error != null,
-        visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-        trailingIcon = {
-            IconButton(onClick = onToggle) {
-                Icon(
-                    painter = painterResource(id = if (visible) R.drawable.ic_visibility else R.drawable.ic_visibility_off),
-                    contentDescription = if (visible) "Sembunyikan" else "Tampilkan"
-                )
-            }
-        },
-        modifier = Modifier.fillMaxWidth()
-    )
-    error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            singleLine = true,
+            isError = error != null,
+            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+            trailingIcon = {
+                IconButton(onClick = onToggle) {
+                    Icon(
+                        painter = painterResource(id = if (visible) R.drawable.ic_visibility else R.drawable.ic_visibility_off),
+                        contentDescription = if (visible) "Sembunyikan" else "Tampilkan"
+                    )
+                }
+            },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        )
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+    }
 }

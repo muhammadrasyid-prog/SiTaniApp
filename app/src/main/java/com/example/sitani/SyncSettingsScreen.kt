@@ -1,9 +1,18 @@
 package com.example.sitani
 
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -24,7 +33,8 @@ import java.util.*
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SyncSettingsScreen(
-    syncViewModel: SyncViewModel = viewModel()
+    syncViewModel: SyncViewModel = viewModel(),
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val syncSettings = remember { SyncSettings(context) }
@@ -42,8 +52,9 @@ fun SyncSettingsScreen(
     
     val isSyncing by syncViewModel.isSyncing.collectAsState()
     val syncMessage by syncViewModel.syncMessage.collectAsState()
+    val unsyncedCount by syncViewModel.unsyncedCount.collectAsState()
 
-    val dateFormat = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale("id", "ID")) }
+    val dateFormat = remember { SimpleDateFormat("d MMM yyyy, HH.mm", Locale.forLanguageTag("id-ID")) }
 
     LaunchedEffect(isSyncing, syncMessage) {
         lastSyncTime = syncSettings.lastSyncTime
@@ -59,9 +70,7 @@ fun SyncSettingsScreen(
         AlertDialog(
             onDismissRequest = { showMorningPicker = false },
             title = { Text("Pilih Jam Pagi") },
-            text = {
-                TimePicker(state = timePickerState)
-            },
+            text = { TimePicker(state = timePickerState) },
             confirmButton = {
                 TextButton(onClick = {
                     morningHour = timePickerState.hour
@@ -72,14 +81,10 @@ fun SyncSettingsScreen(
                         SyncScheduler.schedule(context)
                     }
                     showMorningPicker = false
-                }) {
-                    Text("OK")
-                }
+                }) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = { showMorningPicker = false }) {
-                    Text("Batal")
-                }
+                TextButton(onClick = { showMorningPicker = false }) { Text("Batal") }
             }
         )
     }
@@ -93,9 +98,7 @@ fun SyncSettingsScreen(
         AlertDialog(
             onDismissRequest = { showEveningPicker = false },
             title = { Text("Pilih Jam Sore") },
-            text = {
-                TimePicker(state = timePickerState)
-            },
+            text = { TimePicker(state = timePickerState) },
             confirmButton = {
                 TextButton(onClick = {
                     eveningHour = timePickerState.hour
@@ -106,41 +109,271 @@ fun SyncSettingsScreen(
                         SyncScheduler.schedule(context)
                     }
                     showEveningPicker = false
-                }) {
-                    Text("OK")
-                }
+                }) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = { showEveningPicker = false }) {
-                    Text("Batal")
-                }
+                TextButton(onClick = { showEveningPicker = false }) { Text("Batal") }
             }
         )
     }
 
-    Scaffold { padding ->
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        // Appbar Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = Color.Transparent,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = Color(0xFF14231A),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = "Sinkronisasi",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF14231A),
+                lineHeight = 28.sp,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Body Content Scrollable
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
+                .fillMaxWidth()
+                .weight(1f)
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
+            // Status Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(
+                    modifier = Modifier.padding(20.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    // Head: Icon + Text
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color(0xFFE4F1E8),
+                            modifier = Modifier.size(52.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Default.Check,
+                                    contentDescription = null,
+                                    tint = Color(0xFF2D7A4F),
+                                    modifier = Modifier.size(26.dp)
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = if (unsyncedCount == 0) "Semua data sudah tersimpan" else "$unsyncedCount data belum tersimpan",
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF14231A),
+                                lineHeight = 22.sp
+                            )
+                            Text(
+                                text = if (lastSyncTime > 0) "Terakhir sinkron ${dateFormat.format(Date(lastSyncTime))}" else "Belum pernah sinkron",
+                                fontSize = 13.sp,
+                                color = Color(0xFF5B6659),
+                                lineHeight = 18.sp
+                            )
+                        }
+                    }
+
+                    // Stats Grid Row (3 Columns)
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF1F6F3),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "$unsyncedCount",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color(0xFF14231A),
+                                    lineHeight = 28.sp
+                                )
+                                Text(
+                                    text = "menunggu dikirim",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF5B6659),
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF1F6F3),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "17",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color(0xFF14231A),
+                                    lineHeight = 28.sp
+                                )
+                                Text(
+                                    text = "data baru diterima",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF5B6659),
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = Color(0xFFF1F6F3),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "0",
+                                    fontSize = 22.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color(0xFF14231A),
+                                    lineHeight = 28.sp
+                                )
+                                Text(
+                                    text = "foto",
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF5B6659),
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+                    }
+
+                    // Sinkronkan Sekarang Button
+                    Button(
+                        onClick = { syncViewModel.syncAll(isAutomatic = false) },
+                        enabled = !isSyncing,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D7A4F)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            if (isSyncing) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(
+                                    imageVector = Icons.Default.Refresh,
+                                    contentDescription = null,
+                                    tint = Color(0xFFF5F3EA),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Text(
+                                text = "Sinkronkan sekarang",
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFFF5F3EA),
+                                lineHeight = 22.sp
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Auto Sync Settings Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column {
+                    // Row 1: Sinkron otomatis Toggle
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Sinkronisasi terjadwal", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Text("Otomatis dua kali sehari", fontSize = 12.sp, color = TextSecondary)
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(1.dp)
+                        ) {
+                            Text(
+                                text = "Sinkron otomatis",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = Color(0xFF14231A),
+                                lineHeight = 20.sp
+                            )
+                            Text(
+                                text = "Berjalan dua kali sehari",
+                                fontSize = 13.sp,
+                                color = Color(0xFF5B6659),
+                                lineHeight = 18.sp
+                            )
                         }
+
                         Switch(
                             checked = scheduleEnabled,
                             onCheckedChange = { enabled ->
@@ -151,115 +384,117 @@ fun SyncSettingsScreen(
                                 } else {
                                     SyncScheduler.cancel(context)
                                 }
-                            }
-                        )
-                    }
-                }
-            }
-
-            if (scheduleEnabled) {
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-                ) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Waktu Sinkronisasi", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Pagi", fontSize = 14.sp)
-                            TextButton(onClick = { showMorningPicker = true }) {
-                                Text(
-                                    String.format(Locale.getDefault(), "%02d:%02d", morningHour, morningMinute),
-                                    fontWeight = FontWeight.Bold,
-                                    color = BrandPrimary
-                                )
-                            }
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text("Sore", fontSize = 14.sp)
-                            TextButton(onClick = { showEveningPicker = true }) {
-                                Text(
-                                    String.format(Locale.getDefault(), "%02d:%02d", eveningHour, eveningMinute),
-                                    fontWeight = FontWeight.Bold,
-                                    color = BrandPrimary
-                                )
-                            }
-                        }
-
-                        Text(
-                            "Catatan: Jam sinkronisasi bersifat perkiraan; Android dapat menundanya untuk menghemat baterai.",
-                            fontSize = 12.sp,
-                            color = TextSecondary,
-                            lineHeight = 16.sp
-                        )
-                    }
-                }
-            }
-
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Status Terakhir", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    if (lastSyncTime > 0) {
-                        Text(
-                            "Terakhir sinkron: ${dateFormat.format(Date(lastSyncTime))}",
-                            fontSize = 13.sp,
-                            color = TextSecondary
-                        )
-                        if (lastSyncResult.isNotBlank()) {
-                            Text(
-                                "Hasil: $lastSyncResult",
-                                fontSize = 13.sp,
-                                color = TextSecondary
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = Color(0xFF2D7A4F)
                             )
+                        )
+                    }
+
+                    if (scheduleEnabled) {
+                        HorizontalDivider(color = Color(0xFFE3E9E5))
+
+                        // Row 2: Pagi
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Schedule,
+                                    contentDescription = null,
+                                    tint = Color(0xFF5B6659),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = "Pagi",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF14231A),
+                                    lineHeight = 20.sp
+                                )
+                            }
+
+                            Surface(
+                                onClick = { showMorningPicker = true },
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFFE4F1E8)
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                    Text(
+                                        text = String.format(Locale.getDefault(), "%02d.%02d", morningHour, morningMinute),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF2D7A4F),
+                                        lineHeight = 20.sp
+                                    )
+                                }
+                            }
                         }
-                    } else {
-                        Text("Belum pernah sinkron", fontSize = 13.sp, color = TextSecondary)
+
+                        HorizontalDivider(color = Color(0xFFE3E9E5))
+
+                        // Row 3: Sore
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Schedule,
+                                    contentDescription = null,
+                                    tint = Color(0xFF5B6659),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = "Sore",
+                                    fontSize = 15.sp,
+                                    fontWeight = FontWeight.Medium,
+                                    color = Color(0xFF14231A),
+                                    lineHeight = 20.sp
+                                )
+                            }
+
+                            Surface(
+                                onClick = { showEveningPicker = true },
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color(0xFFE4F1E8)
+                            ) {
+                                Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                    Text(
+                                        text = String.format(Locale.getDefault(), "%02d.%02d", eveningHour, eveningMinute),
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = Color(0xFF2D7A4F),
+                                        lineHeight = 20.sp
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            syncMessage?.let { msg ->
-                val isError = msg.startsWith("Gagal", ignoreCase = true) || msg.contains("gagal", ignoreCase = true)
-                Card(
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = if (isError) DangerBg else SuccessSurface)
-                ) {
-                    Text(
-                        msg,
-                        modifier = Modifier.padding(16.dp),
-                        fontSize = 13.sp,
-                        color = if (isError) DangerStrong else TextPrimary
-                    )
-                }
-            }
-
-            Button(
-                onClick = {
-                    syncViewModel.syncAll(isAutomatic = false)
-                },
-                enabled = !isSyncing,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                if (isSyncing) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                } else {
-                    Text("Sinkronkan sekarang")
-                }
-            }
+            // Note
+            Text(
+                text = "Jam sinkron bersifat perkiraan. Android dapat menundanya untuk menghemat baterai.",
+                fontSize = 13.sp,
+                color = Color(0xFF5B6659),
+                lineHeight = 19.sp
+            )
         }
     }
 }

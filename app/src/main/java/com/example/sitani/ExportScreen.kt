@@ -2,13 +2,18 @@ package com.example.sitani
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -42,7 +47,9 @@ enum class PeriodType {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ExportScreen() {
+fun ExportScreen(
+    onBack: () -> Unit = {}
+) {
     val context = LocalContext.current
     val db = remember { AppDatabase.getDatabase(context) }
     val scope = rememberCoroutineScope()
@@ -65,7 +72,7 @@ fun ExportScreen() {
         ExportModule.PUPUK_TERPAKAI to "Pupuk Terpakai"
     )
 
-    val periodLabel = remember(periodType, selectedCalendar) {
+    val periodSummaryLabel = remember(periodType, selectedCalendar) {
         val y = selectedCalendar.get(Calendar.YEAR)
         when (periodType) {
             PeriodType.ALL -> "Semua"
@@ -85,110 +92,258 @@ fun ExportScreen() {
         }
     }
 
-    Scaffold { padding ->
-        Column(
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        // Appbar Header
+        Row(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text("Pilih modul dan periode untuk export CSV", style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
-
-            ExposedDropdownMenuBox(
-                expanded = expandedModule,
-                onExpandedChange = { expandedModule = !expandedModule }
+            Surface(
+                onClick = onBack,
+                shape = CircleShape,
+                color = Color.Transparent,
+                modifier = Modifier.size(44.dp)
             ) {
-                OutlinedTextField(
-                    value = moduleLabels[selectedModule] ?: "",
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Modul") },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedModule) },
-                    modifier = Modifier.fillMaxWidth().menuAnchor(),
-                    colors = OutlinedTextFieldDefaults.colors()
-                )
-                ExposedDropdownMenu(
-                    expanded = expandedModule,
-                    onDismissRequest = { expandedModule = false }
-                ) {
-                    ExportModule.entries.forEach { module ->
-                        DropdownMenuItem(
-                            text = { Text(moduleLabels[module] ?: "") },
-                            onClick = {
-                                selectedModule = module
-                                expandedModule = false
-                            }
-                        )
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = Color(0xFF14231A),
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = SurfaceWhite)
-            ) {
-                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Periode", fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+            Text(
+                text = "Export Data",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF14231A),
+                lineHeight = 28.sp,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Body Content Scrollable
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "Pilih modul dan periode, lalu unduh sebagai file CSV.",
+                fontSize = 15.sp,
+                color = Color(0xFF5B6659),
+                lineHeight = 22.sp
+            )
+
+            // Modul Dropdown
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Modul",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF14231A)
+                )
+
+                ExposedDropdownMenuBox(
+                    expanded = expandedModule,
+                    onExpandedChange = { expandedModule = !expandedModule },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                            .menuAnchor()
                     ) {
-                        if (periodType != PeriodType.ALL) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(onClick = {
-                                    val cal = selectedCalendar.clone() as Calendar
-                                    if (periodType == PeriodType.YEAR) cal.add(Calendar.YEAR, -1) else cal.add(Calendar.MONTH, -1)
-                                    selectedCalendar = cal
-                                }) {
-                                    Icon(Icons.Default.KeyboardArrowLeft, contentDescription = "Sebelumnya")
-                                }
-                                Text(periodLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                IconButton(onClick = {
-                                    val cal = selectedCalendar.clone() as Calendar
-                                    if (periodType == PeriodType.YEAR) cal.add(Calendar.YEAR, 1) else cal.add(Calendar.MONTH, 1)
-                                    selectedCalendar = cal
-                                }) {
-                                    Icon(Icons.Default.KeyboardArrowRight, contentDescription = "Berikutnya")
-                                }
-                            }
-                        } else {
-                            Text(periodLabel, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = moduleLabels[selectedModule] ?: "",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Medium,
+                                color = Color(0xFF14231A)
+                            )
+                            ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedModule)
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(
-                            selected = periodType == PeriodType.MONTH,
-                            onClick = { periodType = PeriodType.MONTH },
-                            label = { Text("Bulan") }
-                        )
-                        FilterChip(
-                            selected = periodType == PeriodType.YEAR,
-                            onClick = { periodType = PeriodType.YEAR },
-                            label = { Text("Tahun") }
-                        )
-                        FilterChip(
-                            selected = periodType == PeriodType.ALL,
-                            onClick = { periodType = PeriodType.ALL },
-                            label = { Text("Semua") }
-                        )
+                    ExposedDropdownMenu(
+                        expanded = expandedModule,
+                        onDismissRequest = { expandedModule = false }
+                    ) {
+                        ExportModule.entries.forEach { module ->
+                            DropdownMenuItem(
+                                text = { Text(moduleLabels[module] ?: "", fontSize = 15.sp) },
+                                onClick = {
+                                    selectedModule = module
+                                    expandedModule = false
+                                }
+                            )
+                        }
                     }
                 }
             }
 
-            Card(
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = if (rowCount > 0) SuccessSurface else SurfaceMuted)
+            // Periode Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color.White,
+                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Jumlah Baris", fontSize = 12.sp, color = TextSecondary)
-                    Text("$rowCount baris", fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    if (rowCount == 0) {
-                        Text("Tidak ada data pada periode ini", fontSize = 12.sp, color = TextSecondary, modifier = Modifier.padding(top = 4.dp))
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = "Periode",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color(0xFF14231A)
+                    )
+
+                    // Segmented Control (Bulan / Tahun / Semua)
+                    Surface(
+                        shape = RoundedCornerShape(20.dp),
+                        color = Color.White,
+                        border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(3.dp),
+                            horizontalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            listOf(
+                                PeriodType.MONTH to "Bulan",
+                                PeriodType.YEAR to "Tahun",
+                                PeriodType.ALL to "Semua"
+                            ).forEach { (pType, label) ->
+                                val isSelected = periodType == pType
+                                Surface(
+                                    onClick = { periodType = pType },
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = if (isSelected) Color(0xFF2D7A4F) else Color.Transparent,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(34.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(
+                                            text = label,
+                                            fontSize = 14.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = if (isSelected) Color(0xFFF5F3EA) else Color(0xFF5B6659)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Stepper: ‹ 2026 ›
+                    if (periodType != PeriodType.ALL) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            IconButton(
+                                onClick = {
+                                    val cal = selectedCalendar.clone() as Calendar
+                                    if (periodType == PeriodType.YEAR) cal.add(Calendar.YEAR, -1) else cal.add(Calendar.MONTH, -1)
+                                    selectedCalendar = cal
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowLeft,
+                                    contentDescription = "Sebelumnya",
+                                    tint = Color(0xFF14231A)
+                                )
+                            }
+
+                            Text(
+                                text = periodSummaryLabel,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF14231A),
+                                lineHeight = 26.sp,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+
+                            IconButton(
+                                onClick = {
+                                    val cal = selectedCalendar.clone() as Calendar
+                                    if (periodType == PeriodType.YEAR) cal.add(Calendar.YEAR, 1) else cal.add(Calendar.MONTH, 1)
+                                    selectedCalendar = cal
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.KeyboardArrowRight,
+                                    contentDescription = "Berikutnya",
+                                    tint = Color(0xFF14231A)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Preview Card
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = Color(0xFFE4F1E8),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Description,
+                        contentDescription = null,
+                        tint = Color(0xFF2D7A4F),
+                        modifier = Modifier.size(28.dp)
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "$rowCount baris data siap diekspor",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF14231A),
+                            lineHeight = 20.sp
+                        )
+                        Text(
+                            text = "${moduleLabels[selectedModule]} · $periodSummaryLabel · CSV",
+                            fontSize = 13.sp,
+                            color = Color(0xFF5B6659),
+                            lineHeight = 18.sp
+                        )
                     }
                 }
             }
@@ -196,35 +351,55 @@ fun ExportScreen() {
             errorMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
             }
+        }
 
-            Button(
-                onClick = {
-                    isLoading = true
-                    errorMessage = null
-                    scope.launch(Dispatchers.IO) {
-                        try {
-                            val file = generateAndShareCSV(context, db, selectedModule, periodType, selectedCalendar)
-                            withContext(Dispatchers.Main) {
-                                isLoading = false
-                                shareFile(context, file)
-                            }
-                        } catch (e: Exception) {
-                            withContext(Dispatchers.Main) {
-                                isLoading = false
-                                errorMessage = "Gagal membuat CSV: ${e.message}"
+        // Bottom Actions Bar
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            border = BorderStroke(1.dp, Color(0xFFE3E9E5))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp)
+            ) {
+                Button(
+                    onClick = {
+                        isLoading = true
+                        errorMessage = null
+                        scope.launch(Dispatchers.IO) {
+                            try {
+                                val file = generateAndShareCSV(context, db, selectedModule, periodType, selectedCalendar)
+                                withContext(Dispatchers.Main) {
+                                    isLoading = false
+                                    shareFile(context, file)
+                                }
+                            } catch (e: Exception) {
+                                withContext(Dispatchers.Main) {
+                                    isLoading = false
+                                    errorMessage = "Gagal membuat CSV: ${e.message}"
+                                }
                             }
                         }
+                    },
+                    enabled = rowCount > 0 && !isLoading,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D7A4F)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    if (isLoading) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+                    } else {
+                        Text(
+                            text = "Buat dan bagikan",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFF5F3EA)
+                        )
                     }
-                },
-                enabled = rowCount > 0 && !isLoading,
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary),
-                shape = RoundedCornerShape(10.dp)
-            ) {
-                if (isLoading) {
-                    CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
-                } else {
-                    Text("Buat dan bagikan")
                 }
             }
         }

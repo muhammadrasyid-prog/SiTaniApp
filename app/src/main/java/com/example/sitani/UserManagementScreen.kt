@@ -3,54 +3,22 @@ package com.example.sitani
 import android.util.Patterns
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -67,16 +35,7 @@ import com.example.sitani.data.ManageUsersException
 import com.example.sitani.data.ManagedUser
 import com.example.sitani.data.Profile
 import com.example.sitani.data.UserManagementRepository
-import com.example.sitani.ui.components.StatusChip
-import com.example.sitani.ui.theme.BorderDefault
-import com.example.sitani.ui.theme.BrandPrimary
-import com.example.sitani.ui.theme.DangerBg
-import com.example.sitani.ui.theme.DangerStrong
-import com.example.sitani.ui.theme.InfoBg
-import com.example.sitani.ui.theme.InfoText
-import com.example.sitani.ui.theme.SuccessBg
-import com.example.sitani.ui.theme.SurfaceWhite
-import com.example.sitani.ui.theme.TextSecondary
+import com.example.sitani.ui.theme.*
 import io.github.jan.supabase.exceptions.HttpRequestException
 import io.github.jan.supabase.exceptions.RestException
 import io.ktor.client.network.sockets.SocketTimeoutException
@@ -84,9 +43,23 @@ import kotlinx.coroutines.launch
 import java.io.IOException
 import java.net.UnknownHostException
 
+private fun getInitials(name: String?): String {
+    val n = name?.trim().orEmpty()
+    if (n.isBlank()) return "U"
+    return n.split(Regex("\\s+"))
+        .filter { it.isNotBlank() }
+        .take(2)
+        .map { it.first().uppercaseChar() }
+        .joinToString("")
+        .ifBlank { "U" }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun UserManagementScreen(profile: Profile?) {
+fun UserManagementScreen(
+    profile: Profile?,
+    onBack: () -> Unit = {}
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val repo = remember { UserManagementRepository() }
@@ -130,40 +103,130 @@ fun UserManagementScreen(profile: Profile?) {
 
     LaunchedEffect(Unit) { load() }
 
+    val activeCount = remember(users) { users.count { it.isActive } }
+
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         floatingActionButton = {
             if (error == null && !loading) {
-                FloatingActionButton(onClick = { showAdd = true }, containerColor = BrandPrimary, contentColor = Color.White) {
-                    Icon(Icons.Default.Add, contentDescription = "Tambah User")
+                ExtendedFloatingActionButton(
+                    onClick = { showAdd = true },
+                    containerColor = Color(0xFF2D7A4F),
+                    contentColor = Color(0xFFF5F3EA),
+                    shape = RoundedCornerShape(28.dp),
+                    modifier = Modifier.height(56.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Add,
+                            contentDescription = null,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = "Tambah user",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                 }
             }
         }
     ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding)) {
-            when {
-                loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                error != null -> Column(
-                    Modifier.fillMaxSize().padding(24.dp),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color.White)
+                .padding(padding)
+        ) {
+            // Appbar Header
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .statusBarsPadding()
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Surface(
+                    onClick = onBack,
+                    shape = CircleShape,
+                    color = Color.Transparent,
+                    modifier = Modifier.size(44.dp)
                 ) {
-                    val msg = if (error!!.contains("koneksi internet", true) || error!!.contains("Server sedang", true))
-                        "Kelola User membutuhkan koneksi internet" else error!!
-                    Text(msg, color = TextSecondary)
-                    Spacer(Modifier.height(12.dp))
-                    Button(onClick = { load() }, colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)) { Text("Coba lagi") }
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                            contentDescription = "Kembali",
+                            tint = Color(0xFF14231A),
+                            modifier = Modifier.size(24.dp)
+                        )
+                    }
                 }
-                else -> PullToRefreshBox(isRefreshing = refreshing, onRefresh = { load(true) }, modifier = Modifier.fillMaxSize()) {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+
+                Text(
+                    text = "Kelola User",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF14231A),
+                    lineHeight = 28.sp,
+                    modifier = Modifier.weight(1f)
+                )
+            }
+
+            Box(modifier = Modifier.fillMaxSize().weight(1f)) {
+                when {
+                    loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator(color = Color(0xFF2D7A4F)) }
+                    error != null -> Column(
+                        Modifier.fillMaxSize().padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
                     ) {
-                        items(users, key = { it.id }) { user ->
-                            UserCard(user = user, isSelf = user.id == currentUserId, onClick = { selectedUser = user })
+                        val msg = if (error!!.contains("koneksi internet", true) || error!!.contains("Server sedang", true))
+                            "Kelola User membutuhkan koneksi internet" else error!!
+                        Text(msg, color = TextSecondary)
+                        Spacer(Modifier.height(12.dp))
+                        Button(onClick = { load() }, colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)) { Text("Coba lagi") }
+                    }
+                    else -> PullToRefreshBox(isRefreshing = refreshing, onRefresh = { load(true) }, modifier = Modifier.fillMaxSize()) {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxSize(),
+                            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 88.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            item {
+                                Text(
+                                    text = "$activeCount pengguna aktif di organisasi ini.",
+                                    fontSize = 14.sp,
+                                    color = Color(0xFF5B6659),
+                                    lineHeight = 20.sp
+                                )
+                            }
+
+                            item {
+                                Surface(
+                                    shape = RoundedCornerShape(16.dp),
+                                    color = SurfaceWhite,
+                                    border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column {
+                                        users.forEachIndexed { index, user ->
+                                            if (index > 0) {
+                                                HorizontalDivider(color = Color(0xFFE3E9E5))
+                                            }
+                                            UserCardRow(
+                                                user = user,
+                                                isSelf = user.id == currentUserId,
+                                                onClick = { selectedUser = user }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
-                        item { Spacer(Modifier.height(72.dp)) }
                     }
                 }
             }
@@ -202,26 +265,83 @@ fun UserManagementScreen(profile: Profile?) {
 }
 
 @Composable
-private fun UserCard(user: ManagedUser, isSelf: Boolean, onClick: () -> Unit) {
-    Card(
-        onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, BorderDefault),
-        colors = CardDefaults.cardColors(containerColor = SurfaceWhite),
-        modifier = Modifier.fillMaxWidth()
+private fun UserCardRow(user: ManagedUser, isSelf: Boolean, onClick: () -> Unit) {
+    val initials = remember(user.nama) { getInitials(user.nama) }
+    val isSuperadmin = user.role == "superadmin"
+
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(user.nama?.ifBlank { "-" } ?: "-", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                    if (isSelf) StatusChip("Anda", SuccessBg, BrandPrimary)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    StatusChip(if (user.role == "superadmin") "Superadmin" else "Admin", InfoBg, InfoText)
-                    StatusChip(if (user.isActive) "Aktif" else "Nonaktif", if (user.isActive) SuccessBg else DangerBg, if (user.isActive) BrandPrimary else DangerStrong)
+        // Avatar Circle
+        Surface(
+            shape = CircleShape,
+            color = if (isSuperadmin) Color(0xFF2D7A4F) else Color(0xFFE4F1E8),
+            modifier = Modifier.size(44.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = initials,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSuperadmin) Color(0xFFF5F3EA) else Color(0xFF2D7A4F),
+                    lineHeight = 19.sp
+                )
+            }
+        }
+
+        // Text Column
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp)
+        ) {
+            Text(
+                text = "${user.nama?.ifBlank { "-" } ?: "-"}${if (isSelf) " (Anda)" else ""}",
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF14231A),
+                lineHeight = 20.sp
+            )
+            Text(
+                text = user.email?.ifBlank { "-" } ?: "-",
+                fontSize = 13.sp,
+                color = Color(0xFF5B6659),
+                lineHeight = 18.sp
+            )
+        }
+
+        // Right Role Badge & Status
+        Column(
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = if (isSuperadmin) Color(0xFFE4F1E8) else Color(0xFFF5F3EA),
+                border = if (isSuperadmin) null else BorderStroke(1.dp, Color(0xFFE3E9E5))
+            ) {
+                Box(modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)) {
+                    Text(
+                        text = if (isSuperadmin) "Superadmin" else "Admin",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = if (isSuperadmin) Color(0xFF2D7A4F) else Color(0xFF14231A),
+                        lineHeight = 16.sp
+                    )
                 }
             }
-            Text(user.email?.ifBlank { "-" } ?: "-", fontSize = 13.sp, color = TextSecondary)
+
+            Text(
+                text = if (user.isActive) "Aktif" else "Nonaktif",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+                color = Color(0xFF5B6659),
+                lineHeight = 16.sp
+            )
         }
     }
 }

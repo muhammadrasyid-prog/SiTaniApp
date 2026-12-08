@@ -28,6 +28,7 @@ import com.example.sitani.data.Profile
 import com.example.sitani.data.PupukMasukViewModel
 import com.example.sitani.data.PupukTerpakaiViewModel
 import com.example.sitani.ui.components.EmptyState
+import com.example.sitani.ui.components.PeriodFilterBottomSheet
 import com.example.sitani.ui.components.PeriodMode
 import com.example.sitani.ui.components.SitaniHeaderBar
 import com.example.sitani.ui.components.SitaniSummaryCard
@@ -298,23 +299,9 @@ fun PupukScreen(
                         }
                     }
 
-                    val context = LocalContext.current
+                    var showPeriodSheet by remember { mutableStateOf(false) }
                     Surface(
-                        onClick = {
-                            val dateSetListener = android.app.DatePickerDialog.OnDateSetListener { _, year, month, dayOfMonth ->
-                                val cal = selectedCalendar.clone() as Calendar
-                                cal.set(year, month, dayOfMonth)
-                                selectedCalendar = cal
-                                periodMode = PeriodMode.MONTH
-                            }
-                            android.app.DatePickerDialog(
-                                context,
-                                dateSetListener,
-                                selectedCalendar.get(Calendar.YEAR),
-                                selectedCalendar.get(Calendar.MONTH),
-                                selectedCalendar.get(Calendar.DAY_OF_MONTH)
-                            ).show()
-                        },
+                        onClick = { showPeriodSheet = true },
                         shape = RoundedCornerShape(14.dp),
                         color = Color.White,
                         border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
@@ -328,6 +315,17 @@ fun PupukScreen(
                                 modifier = Modifier.size(20.dp)
                             )
                         }
+                    }
+
+                    if (showPeriodSheet) {
+                        PeriodFilterBottomSheet(
+                            onDismissRequest = { showPeriodSheet = false },
+                            selectedCalendar = selectedCalendar,
+                            onPeriodApplied = { newMode, newCal, _, _ ->
+                                periodMode = newMode
+                                selectedCalendar = newCal
+                            }
+                        )
                     }
                 }
             }

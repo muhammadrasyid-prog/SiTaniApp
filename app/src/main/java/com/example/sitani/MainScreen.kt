@@ -73,7 +73,8 @@ private fun isChildRoute(route: String?): Boolean =
         isFormRoute(route, "kepentingan") ||
         isFormRoute(route, "pupuk/masuk") ||
         route?.startsWith("pupuk/masuk/detail/") == true ||
-        isFormRoute(route, "pupuk/terpakai")
+        isFormRoute(route, "pupuk/terpakai") ||
+        route?.startsWith("pupuk/terpakai/detail/") == true
 
 @Composable
 fun MainScreen(
@@ -252,7 +253,7 @@ fun MainScreen(
                     onNavigateToAdd = { navController.navigate("pupuk/masuk/form") },
                     onNavigateToAddTerpakai = { navController.navigate("pupuk/terpakai/form") },
                     onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/detail/$id") },
-                    onNavigateToEditTerpakai = { id -> navController.navigate("pupuk/terpakai/form/$id") },
+                    onNavigateToEditTerpakai = { id -> navController.navigate("pupuk/terpakai/detail/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
@@ -289,6 +290,20 @@ fun MainScreen(
                 PupukMasukFormScreen(itemId = id, viewModel = pupukMasukViewModel, onBack = { navController.popBackStack() })
             }
 
+            composable(
+                route = "pupuk/terpakai/detail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id").orEmpty()
+                val pupukTerpakaiViewModel: PupukTerpakaiViewModel = viewModel()
+                PupukTerpakaiDetailScreen(
+                    itemId = id,
+                    viewModel = pupukTerpakaiViewModel,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToEdit = { editId -> navController.navigate("pupuk/terpakai/form/$editId") }
+                )
+            }
+
             composable("pupuk/terpakai/form") {
                 val pupukTerpakaiViewModel: PupukTerpakaiViewModel = viewModel()
                 PupukTerpakaiFormScreen(itemId = null, viewModel = pupukTerpakaiViewModel, onBack = { navController.popBackStack() })
@@ -309,12 +324,26 @@ fun MainScreen(
                     profile = profile,
                     viewModel = kepentinganViewModel,
                     onNavigateToAdd = { navController.navigate("kepentingan/form") },
-                    onNavigateToEdit = { id -> navController.navigate("kepentingan/form/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("kepentingan/detail/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
+                )
+            }
+
+            composable(
+                route = "kepentingan/detail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id").orEmpty()
+                val kepentinganViewModel: KepentinganUmumViewModel = viewModel()
+                KepentinganUmumDetailScreen(
+                    itemId = id,
+                    viewModel = kepentinganViewModel,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToEdit = { editId -> navController.navigate("kepentingan/form/$editId") }
                 )
             }
 

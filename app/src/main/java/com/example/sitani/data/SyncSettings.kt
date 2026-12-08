@@ -8,14 +8,13 @@ data class SyncTimeSlot(val hour: Int, val minute: Int) {
     fun formatted(): String = String.format(Locale.getDefault(), "%02d.%02d", hour, minute)
     fun toStorageString(): String = String.format(Locale.US, "%02d:%02d", hour, minute)
 
-    fun getLabel(index: Int, total: Int): String {
-        val timeLabel = when (hour) {
+    fun getLabel(index: Int = 0, total: Int = 1): String {
+        return when (hour) {
             in 0..10 -> "Pagi"
             in 11..14 -> "Siang"
             in 15..18 -> "Sore"
             else -> "Malam"
         }
-        return if (total <= 2) timeLabel else "Jadwal ${index + 1} ($timeLabel)"
     }
 
     companion object {

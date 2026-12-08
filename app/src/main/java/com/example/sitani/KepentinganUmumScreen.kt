@@ -39,8 +39,10 @@ import com.example.sitani.ui.components.DateField
 import com.example.sitani.ui.components.EmptyState
 import com.example.sitani.ui.components.FormField
 import com.example.sitani.ui.components.MoneyField
+import com.example.sitani.ui.components.ActivePeriodChip
 import com.example.sitani.ui.components.PeriodFilterBottomSheet
 import com.example.sitani.ui.components.PeriodMode
+import com.example.sitani.ui.components.periodLabel
 import com.example.sitani.ui.components.PhotoPickerField
 import com.example.sitani.ui.components.SitaniHeaderBar
 import com.example.sitani.ui.components.SitaniSummaryCard
@@ -260,19 +262,27 @@ fun KepentinganUmumScreen(
                         }
                     }
 
+                    val currentCal = remember { Calendar.getInstance() }
+                    val isFilterActive = periodMode == PeriodMode.CUSTOM || (
+                        periodMode == PeriodMode.MONTH && (
+                            selectedCalendar.get(Calendar.MONTH) != currentCal.get(Calendar.MONTH) ||
+                            selectedCalendar.get(Calendar.YEAR) != currentCal.get(Calendar.YEAR)
+                        )
+                    )
+
                     var showPeriodSheet by remember { mutableStateOf(false) }
                     Surface(
                         onClick = { showPeriodSheet = true },
                         shape = RoundedCornerShape(14.dp),
-                        color = Color.White,
-                        border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
+                        color = if (isFilterActive) Color(0xFF2D7A4F) else Color.White,
+                        border = if (isFilterActive) null else BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
                         modifier = Modifier.size(46.dp)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Default.DateRange,
                                 contentDescription = "Pilih Tanggal",
-                                tint = Color(0xFF14231A),
+                                tint = if (isFilterActive) Color(0xFFF5F3EA) else Color(0xFF14231A),
                                 modifier = Modifier.size(20.dp)
                             )
                         }
@@ -288,6 +298,18 @@ fun KepentinganUmumScreen(
                             }
                         )
                     }
+                }
+            }
+
+            if (periodMode == PeriodMode.CUSTOM || (periodMode == PeriodMode.MONTH && (selectedCalendar.get(Calendar.MONTH) != Calendar.getInstance().get(Calendar.MONTH) || selectedCalendar.get(Calendar.YEAR) != Calendar.getInstance().get(Calendar.YEAR)))) {
+                item {
+                    ActivePeriodChip(
+                        label = periodLabel(periodMode, selectedCalendar),
+                        onReset = {
+                            periodMode = PeriodMode.MONTH
+                            selectedCalendar = Calendar.getInstance()
+                        }
+                    )
                 }
             }
 

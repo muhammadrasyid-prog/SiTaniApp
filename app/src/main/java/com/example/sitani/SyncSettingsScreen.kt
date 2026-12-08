@@ -2,6 +2,7 @@ package com.example.sitani
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -14,6 +15,8 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -27,6 +30,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.sitani.data.SyncScheduler
 import com.example.sitani.data.SyncSettings
+import com.example.sitani.data.SyncTimeSlot
 import com.example.sitani.data.SyncViewModel
 import com.example.sitani.ui.theme.*
 import java.text.SimpleDateFormat
@@ -43,16 +47,14 @@ fun SyncSettingsScreen(
     val syncSettings = remember { SyncSettings(context) }
     
     var scheduleEnabled by remember { mutableStateOf(syncSettings.isScheduleEnabled) }
-    var morningHour by remember { mutableStateOf(syncSettings.morningHour) }
-    var morningMinute by remember { mutableStateOf(syncSettings.morningMinute) }
-    var eveningHour by remember { mutableStateOf(syncSettings.eveningHour) }
-    var eveningMinute by remember { mutableStateOf(syncSettings.eveningMinute) }
+    var timeSlots by remember { mutableStateOf(syncSettings.timeSlots) }
     var lastSyncTime by remember { mutableStateOf(syncSettings.lastSyncTime) }
     var lastSyncResult by remember { mutableStateOf(syncSettings.lastSyncResult) }
     var failedCount by remember { mutableStateOf(syncSettings.failedCount) }
+    var lastReceivedCount by remember { mutableStateOf(syncSettings.lastReceivedCount) }
+    var lastPhotoCount by remember { mutableStateOf(syncSettings.lastPhotoCount) }
 
-    var showMorningPicker by remember { mutableStateOf(false) }
-    var showEveningPicker by remember { mutableStateOf(false) }
+    var editingSlotIndex by remember { mutableStateOf<Int?>(null) }
     
     val isSyncing by syncViewModel.isSyncing.collectAsState()
     val syncMessage by syncViewModel.syncMessage.collectAsState()
@@ -64,60 +66,42 @@ fun SyncSettingsScreen(
         lastSyncTime = syncSettings.lastSyncTime
         lastSyncResult = syncSettings.lastSyncResult
         failedCount = syncSettings.failedCount
+        lastReceivedCount = syncSettings.lastReceivedCount
+        lastPhotoCount = syncSettings.lastPhotoCount
+        timeSlots = syncSettings.timeSlots
     }
 
-    if (showMorningPicker) {
+    if (editingSlotIndex != null) {
+        val index = editingSlotIndex!!
+        val currentSlot = timeSlots.getOrNull(index) ?: SyncTimeSlot(12, 0)
         val timePickerState = rememberTimePickerState(
-            initialHour = morningHour,
-            initialMinute = morningMinute,
+            initialHour = currentSlot.hour,
+            initialMinute = currentSlot.minute,
             is24Hour = true
         )
         AlertDialog(
-            onDismissRequest = { showMorningPicker = false },
-            title = { Text("Pilih Jam Pagi") },
+            onDismissRequest = { editingSlotIndex = null },
+            title = { Text("Pilih Jam Sinkronisasi") },
             text = { TimePicker(state = timePickerState) },
             confirmButton = {
                 TextButton(onClick = {
-                    morningHour = timePickerState.hour
-                    morningMinute = timePickerState.minute
-                    syncSettings.morningHour = morningHour
-                    syncSettings.morningMinute = morningMinute
+                    val updatedSlot = SyncTimeSlot(timePickerState.hour, timePickerState.minute)
+                    val newList = timeSlots.toMutableList()
+                    if (index < newList.size) {
+                        newList[index] = updatedSlot
+                    } else {
+                        newList.add(updatedSlot)
+                    }
+                    timeSlots = newList
+                    syncSettings.timeSlots = newList
                     if (scheduleEnabled) {
                         SyncScheduler.schedule(context)
                     }
-                    showMorningPicker = false
+                    editingSlotIndex = null
                 }) { Text("OK") }
             },
             dismissButton = {
-                TextButton(onClick = { showMorningPicker = false }) { Text("Batal") }
-            }
-        )
-    }
-
-    if (showEveningPicker) {
-        val timePickerState = rememberTimePickerState(
-            initialHour = eveningHour,
-            initialMinute = eveningMinute,
-            is24Hour = true
-        )
-        AlertDialog(
-            onDismissRequest = { showEveningPicker = false },
-            title = { Text("Pilih Jam Sore") },
-            text = { TimePicker(state = timePickerState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    eveningHour = timePickerState.hour
-                    eveningMinute = timePickerState.minute
-                    syncSettings.eveningHour = eveningHour
-                    syncSettings.eveningMinute = eveningMinute
-                    if (scheduleEnabled) {
-                        SyncScheduler.schedule(context)
-                    }
-                    showEveningPicker = false
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { showEveningPicker = false }) { Text("Batal") }
+                TextButton(onClick = { editingSlotIndex = null }) { Text("Batal") }
             }
         )
     }
@@ -279,7 +263,7 @@ fun SyncSettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "17",
+                                    text = "$lastReceivedCount",
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color(0xFF14231A),
@@ -309,7 +293,7 @@ fun SyncSettingsScreen(
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(
-                                    text = "0",
+                                    text = "$lastPhotoCount",
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     color = Color(0xFF14231A),
@@ -451,7 +435,7 @@ fun SyncSettingsScreen(
                                 lineHeight = 20.sp
                             )
                             Text(
-                                text = "Berjalan dua kali sehari",
+                                text = "Berjalan ${timeSlots.size} kali sehari",
                                 fontSize = 13.sp,
                                 color = Color(0xFF5B6659),
                                 lineHeight = 18.sp
@@ -477,95 +461,109 @@ fun SyncSettingsScreen(
                     }
 
                     if (scheduleEnabled) {
-                        HorizontalDivider(color = Color(0xFFE3E9E5))
+                        timeSlots.forEachIndexed { index, slot ->
+                            HorizontalDivider(color = Color(0xFFE3E9E5))
 
-                        // Row 2: Pagi
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
                             Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Schedule,
-                                    contentDescription = null,
-                                    tint = Color(0xFF5B6659),
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Text(
-                                    text = "Pagi",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF14231A),
-                                    lineHeight = 20.sp
-                                )
-                            }
-
-                            Surface(
-                                onClick = { showMorningPicker = true },
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFE4F1E8)
-                            ) {
-                                Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.Schedule,
+                                        contentDescription = null,
+                                        tint = Color(0xFF5B6659),
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                     Text(
-                                        text = String.format(Locale.getDefault(), "%02d.%02d", morningHour, morningMinute),
+                                        text = slot.getLabel(index, timeSlots.size),
                                         fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF2D7A4F),
+                                        fontWeight = FontWeight.Medium,
+                                        color = Color(0xFF14231A),
                                         lineHeight = 20.sp
                                     )
+                                }
+
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Surface(
+                                        onClick = { editingSlotIndex = index },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = Color(0xFFE4F1E8)
+                                    ) {
+                                        Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
+                                            Text(
+                                                text = slot.formatted(),
+                                                fontSize = 15.sp,
+                                                fontWeight = FontWeight.Bold,
+                                                color = Color(0xFF2D7A4F),
+                                                lineHeight = 20.sp
+                                            )
+                                        }
+                                    }
+
+                                    if (timeSlots.size > 1) {
+                                        IconButton(
+                                            onClick = {
+                                                val newList = timeSlots.toMutableList().apply { removeAt(index) }
+                                                timeSlots = newList
+                                                syncSettings.timeSlots = newList
+                                                SyncScheduler.schedule(context)
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Delete,
+                                                contentDescription = "Hapus Waktu",
+                                                tint = Color(0xFFBF3333),
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
 
-                        HorizontalDivider(color = Color(0xFFE3E9E5))
+                        if (timeSlots.size < 5) {
+                            HorizontalDivider(color = Color(0xFFE3E9E5))
 
-                        // Row 3: Sore
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
                             Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        val nextHour = (timeSlots.lastOrNull()?.hour ?: 12) + 4
+                                        val newSlot = SyncTimeSlot(nextHour % 24, 0)
+                                        val newList = timeSlots + newSlot
+                                        timeSlots = newList
+                                        syncSettings.timeSlots = newList
+                                        SyncScheduler.schedule(context)
+                                        editingSlotIndex = newList.lastIndex
+                                    }
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Icon(
-                                    imageVector = Icons.Outlined.Schedule,
+                                    imageVector = Icons.Outlined.Add,
                                     contentDescription = null,
-                                    tint = Color(0xFF5B6659),
+                                    tint = Color(0xFF2D7A4F),
                                     modifier = Modifier.size(20.dp)
                                 )
                                 Text(
-                                    text = "Sore",
-                                    fontSize = 15.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = Color(0xFF14231A),
-                                    lineHeight = 20.sp
+                                    text = "+ Tambah waktu sinkron",
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF2D7A4F)
                                 )
-                            }
-
-                            Surface(
-                                onClick = { showEveningPicker = true },
-                                shape = RoundedCornerShape(10.dp),
-                                color = Color(0xFFE4F1E8)
-                            ) {
-                                Box(modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) {
-                                    Text(
-                                        text = String.format(Locale.getDefault(), "%02d.%02d", eveningHour, eveningMinute),
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF2D7A4F),
-                                        lineHeight = 20.sp
-                                    )
-                                }
                             }
                         }
                     }

@@ -16,41 +16,42 @@ object SyncScheduler {
     fun schedule(context: Context) {
         val settings = SyncSettings(context)
 
-        if (!settings.isScheduleEnabled) {
+        if (!settings.isScheduleEnabled || settings.timeSlots.isEmpty()) {
             Log.d("Sync", "Jadwal sinkronisasi dimatikan, batalkan work")
             WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
             return
         }
 
         val now = Calendar.getInstance()
-        val morningToday = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, settings.morningHour)
-            set(Calendar.MINUTE, settings.morningMinute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-        val eveningToday = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, settings.eveningHour)
-            set(Calendar.MINUTE, settings.eveningMinute)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
+        var nextTime: Calendar? = null
 
-        val nextTime = when {
-            now.before(morningToday) -> morningToday
-            now.before(eveningToday) -> eveningToday
-            else -> {
-                Calendar.getInstance().apply {
-                    add(Calendar.DAY_OF_MONTH, 1)
-                    set(Calendar.HOUR_OF_DAY, settings.morningHour)
-                    set(Calendar.MINUTE, settings.morningMinute)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
-                }
+        val sortedSlots = settings.timeSlots.sortedWith(compareBy({ it.hour }, { it.minute }))
+
+        for (slot in sortedSlots) {
+            val slotCal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, slot.hour)
+                set(Calendar.MINUTE, slot.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (now.before(slotCal)) {
+                nextTime = slotCal
+                break
             }
         }
 
-        val delayMillis = nextTime.timeInMillis - now.timeInMillis
+        if (nextTime == null) {
+            val firstSlot = sortedSlots.first()
+            nextTime = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, firstSlot.hour)
+                set(Calendar.MINUTE, firstSlot.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+        }
+
+        val delayMillis = (nextTime.timeInMillis - now.timeInMillis).coerceAtLeast(1000L)
 
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)

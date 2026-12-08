@@ -67,6 +67,8 @@ class SyncViewModel(application: Application) : AndroidViewModel(application) {
                 if (result is SyncResult.Berhasil) {
                     syncSettings.lastSyncTime = System.currentTimeMillis()
                     syncSettings.failedCount = result.galatPerTabel.size
+                    syncSettings.lastReceivedCount = result.jumlahDiterima
+                    syncSettings.lastPhotoCount = result.fotoNaik + result.fotoTurun
                 } else if (result is SyncResult.Gagal || result is SyncResult.TidakAdaKoneksi) {
                     if (unsyncedCount.value > 0) {
                         syncSettings.failedCount = unsyncedCount.value

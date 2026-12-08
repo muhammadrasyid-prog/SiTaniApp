@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -315,30 +317,60 @@ fun SyncQueueScreen(
             )
         }
 
-        // Body Content Scrollable
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            if (items.isEmpty()) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 40.dp),
-                    contentAlignment = Alignment.Center
+        // Body Content Scrollable / Empty
+        if (items.isEmpty()) {
+            // S6 Antrean · Kosong
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = Color(0xFFE4F3E8),
+                    modifier = Modifier.size(96.dp)
                 ) {
-                    Text(
-                        text = "Tidak ada antrean sinkronisasi",
-                        fontSize = 15.sp,
-                        color = Color(0xFF5B6659)
-                    )
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Default.Check,
+                            contentDescription = null,
+                            tint = Color(0xFF2D7A4F),
+                            modifier = Modifier.size(44.dp)
+                        )
+                    }
                 }
-            } else {
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "Antrean kosong",
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFF14231A)
+                )
+
+                Spacer(modifier = Modifier.height(4.dp))
+
+                Text(
+                    text = "Semua data sudah terkirim ke server.",
+                    fontSize = 14.sp,
+                    color = Color(0xFF5B6659),
+                    textAlign = TextAlign.Center
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 20.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
                 // Group 1: GAGAL
                 if (failedItems.isNotEmpty()) {
                     Text(
@@ -424,24 +456,42 @@ fun SyncQueueScreen(
         }
 
         // Bottom Actions Bar
-        if (items.isNotEmpty()) {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = Color.White,
-                border = BorderStroke(1.dp, Color(0xFFE3E9E5))
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            border = BorderStroke(1.dp, Color(0xFFE3E9E5))
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    if (!selectionMode) {
-                        // Action Bar: Normal Mode
+                if (items.isEmpty()) {
+                    // S6 Antrean Kosong Bottom Action Button
+                    Button(
+                        onClick = onBack,
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2D7A4F)),
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(52.dp)
+                    ) {
+                        Text(
+                            text = "Kembali ke Sinkronisasi",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = Color(0xFFF5F3EA)
+                        )
+                    }
+                } else if (!selectionMode) {
+                    // Action Bar: Normal Mode
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OutlinedButton(
                             onClick = {
                                 selectionMode = true
-                                // default select failed items or first item
                                 selectedItemIds = if (failedItems.isNotEmpty()) failedItems.map { it.id }.toSet() else items.map { it.id }.toSet()
                             },
                             border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
@@ -469,11 +519,16 @@ fun SyncQueueScreen(
                                 Text("Coba kirim semua", fontSize = 16.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFFF5F3EA))
                             }
                         }
-                    } else {
-                        // Action Bar: Batch Selection Mode
-                        val selectedCount = selectedItemIds.size
-                        val selectedItems = items.filter { selectedItemIds.contains(it.id) }
+                    }
+                } else {
+                    // Action Bar: Batch Selection Mode
+                    val selectedCount = selectedItemIds.size
+                    val selectedItems = items.filter { selectedItemIds.contains(it.id) }
 
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OutlinedButton(
                             onClick = {
                                 if (selectedCount > 0) {

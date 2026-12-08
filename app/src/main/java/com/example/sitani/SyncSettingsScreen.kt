@@ -82,24 +82,41 @@ fun SyncSettingsScreen(
             )
             AlertDialog(
                 onDismissRequest = { editingSlotIndex = null },
+                shape = RoundedCornerShape(28.dp),
+                containerColor = Color.White,
                 title = {
-                    Column {
-                        Text(
-                            text = "Pilih Jam Sinkronisasi",
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFF14231A)
-                        )
-                        Text(
-                            text = String.format(Locale.getDefault(), "%02d : %02d", timePickerState.hour, timePickerState.minute),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = Color(0xFF2D7A4F),
-                            modifier = Modifier.padding(top = 4.dp)
+                    Text(
+                        text = "Pilih Jam Sinkronisasi",
+                        fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFF14231A)
+                    )
+                },
+                text = {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        TimePicker(
+                            state = timePickerState,
+                            colors = TimePickerDefaults.colors(
+                                clockDialColor = Color(0xFFF1F6F3),
+                                clockDialSelectedContentColor = Color(0xFFF5F3EA),
+                                clockDialUnselectedContentColor = Color(0xFF14231A),
+                                selectorColor = Color(0xFF2D7A4F),
+                                containerColor = Color.White,
+                                periodSelectorSelectedContainerColor = Color(0xFFE4F1E8),
+                                periodSelectorSelectedContentColor = Color(0xFF2D7A4F),
+                                periodSelectorUnselectedContainerColor = Color.White,
+                                periodSelectorUnselectedContentColor = Color(0xFF5B6659),
+                                timeSelectorSelectedContainerColor = Color(0xFFE4F1E8),
+                                timeSelectorSelectedContentColor = Color(0xFF2D7A4F),
+                                timeSelectorUnselectedContainerColor = Color(0xFFF1F6F3),
+                                timeSelectorUnselectedContentColor = Color(0xFF14231A)
+                            )
                         )
                     }
                 },
-                text = { TimePicker(state = timePickerState) },
                 confirmButton = {
                     TextButton(onClick = {
                         val updatedSlot = SyncTimeSlot(timePickerState.hour, timePickerState.minute)
@@ -116,10 +133,24 @@ fun SyncSettingsScreen(
                             SyncScheduler.schedule(context)
                         }
                         editingSlotIndex = null
-                    }) { Text("OK") }
+                    }) {
+                        Text(
+                            text = "OK",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF2D7A4F)
+                        )
+                    }
                 },
                 dismissButton = {
-                    TextButton(onClick = { editingSlotIndex = null }) { Text("Batal") }
+                    TextButton(onClick = { editingSlotIndex = null }) {
+                        Text(
+                            text = "Batal",
+                            fontSize = 15.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = Color(0xFF5B6659)
+                        )
+                    }
                 }
             )
         }

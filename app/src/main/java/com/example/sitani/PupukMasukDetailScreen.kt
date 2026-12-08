@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -61,8 +62,30 @@ fun PupukMasukDetailScreen(
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
+    var initialLoadFinished by remember { mutableStateOf(false) }
+
+    LaunchedEffect(list) {
+        if (list.isNotEmpty()) {
+            initialLoadFinished = true
+        } else {
+            delay(200L)
+            initialLoadFinished = true
+        }
+    }
+
     if (item == null) {
-        LaunchedEffect(Unit) { onBack() }
+        if (initialLoadFinished) {
+            LaunchedEffect(Unit) { onBack() }
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator(color = Color(0xFF2D7A4F))
+            }
+        }
         return
     }
 

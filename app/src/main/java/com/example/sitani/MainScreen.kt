@@ -69,6 +69,7 @@ private fun isChildRoute(route: String?): Boolean =
         isFormRoute(route, "panen") ||
         route?.startsWith("panen/detail/") == true ||
         isFormRoute(route, "lahan") ||
+        route?.startsWith("lahan/detail/") == true ||
         isFormRoute(route, "kepentingan") ||
         isFormRoute(route, "pupuk/masuk") ||
         isFormRoute(route, "pupuk/terpakai")
@@ -201,12 +202,26 @@ fun MainScreen(
                     profile = profile,
                     viewModel = perawatanViewModel,
                     onNavigateToAdd = { navController.navigate("lahan/form") },
-                    onNavigateToEdit = { id -> navController.navigate("lahan/form/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("lahan/detail/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
+                )
+            }
+
+            composable(
+                route = "lahan/detail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id").orEmpty()
+                val perawatanViewModel: PerawatanViewModel = viewModel()
+                PerawatanDetailScreen(
+                    itemId = id,
+                    viewModel = perawatanViewModel,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToEdit = { editId -> navController.navigate("lahan/form/$editId") }
                 )
             }
 

@@ -74,36 +74,55 @@ fun SyncSettingsScreen(
     if (editingSlotIndex != null) {
         val index = editingSlotIndex!!
         val currentSlot = timeSlots.getOrNull(index) ?: SyncTimeSlot(12, 0)
-        val timePickerState = rememberTimePickerState(
-            initialHour = currentSlot.hour,
-            initialMinute = currentSlot.minute,
-            is24Hour = true
-        )
-        AlertDialog(
-            onDismissRequest = { editingSlotIndex = null },
-            title = { Text("Pilih Jam Sinkronisasi") },
-            text = { TimePicker(state = timePickerState) },
-            confirmButton = {
-                TextButton(onClick = {
-                    val updatedSlot = SyncTimeSlot(timePickerState.hour, timePickerState.minute)
-                    val newList = timeSlots.toMutableList()
-                    if (index < newList.size) {
-                        newList[index] = updatedSlot
-                    } else {
-                        newList.add(updatedSlot)
+        key(index) {
+            val timePickerState = rememberTimePickerState(
+                initialHour = currentSlot.hour,
+                initialMinute = currentSlot.minute,
+                is24Hour = true
+            )
+            AlertDialog(
+                onDismissRequest = { editingSlotIndex = null },
+                title = {
+                    Column {
+                        Text(
+                            text = "Pilih Jam Sinkronisasi",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF14231A)
+                        )
+                        Text(
+                            text = String.format(Locale.getDefault(), "%02d : %02d", timePickerState.hour, timePickerState.minute),
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            color = Color(0xFF2D7A4F),
+                            modifier = Modifier.padding(top = 4.dp)
+                        )
                     }
-                    timeSlots = newList
-                    syncSettings.timeSlots = newList
-                    if (scheduleEnabled) {
-                        SyncScheduler.schedule(context)
-                    }
-                    editingSlotIndex = null
-                }) { Text("OK") }
-            },
-            dismissButton = {
-                TextButton(onClick = { editingSlotIndex = null }) { Text("Batal") }
-            }
-        )
+                },
+                text = { TimePicker(state = timePickerState) },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val updatedSlot = SyncTimeSlot(timePickerState.hour, timePickerState.minute)
+                        val newList = timeSlots.toMutableList()
+                        if (index < newList.size) {
+                            newList[index] = updatedSlot
+                        } else {
+                            newList.add(updatedSlot)
+                        }
+                        val sortedList = newList.sortedWith(compareBy({ it.hour }, { it.minute }))
+                        timeSlots = sortedList
+                        syncSettings.timeSlots = sortedList
+                        if (scheduleEnabled) {
+                            SyncScheduler.schedule(context)
+                        }
+                        editingSlotIndex = null
+                    }) { Text("OK") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { editingSlotIndex = null }) { Text("Batal") }
+                }
+            )
+        }
     }
 
     Column(
@@ -511,13 +530,17 @@ fun SyncSettingsScreen(
                                         }
                                     }
 
+                                    // Minimal 1 slot: Delete button only shown if size > 1
                                     if (timeSlots.size > 1) {
                                         IconButton(
                                             onClick = {
                                                 val newList = timeSlots.toMutableList().apply { removeAt(index) }
-                                                timeSlots = newList
-                                                syncSettings.timeSlots = newList
-                                                SyncScheduler.schedule(context)
+                                                val sortedList = newList.sortedWith(compareBy({ it.hour }, { it.minute }))
+                                                timeSlots = sortedList
+                                                syncSettings.timeSlots = sortedList
+                                                if (scheduleEnabled) {
+                                                    SyncScheduler.schedule(context)
+                                                }
                                             },
                                             modifier = Modifier.size(28.dp)
                                         ) {
@@ -533,20 +556,28 @@ fun SyncSettingsScreen(
                             }
                         }
 
-                        if (timeSlots.size < 5) {
+                        // Maksimal 3 slots: + Tambah waktu sinkron only shown if size < 3
+                        if (timeSlots.size < 3) {
                             HorizontalDivider(color = Color(0xFFE3E9E5))
 
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .clickable {
-                                        val nextHour = (timeSlots.lastOrNull()?.hour ?: 12) + 4
-                                        val newSlot = SyncTimeSlot(nextHour % 24, 0)
-                                        val newList = timeSlots + newSlot
+                                        val nextHour = when (timeSlots.size) {
+                                            1 -> (timeSlots[0].hour + 8) % 24
+                                            2 -> (timeSlots[1].hour + 4) % 24
+                                            else -> 12
+                                        }
+                                        val newSlot = SyncTimeSlot(nextHour, 0)
+                                        val newList = (timeSlots + newSlot).sortedWith(compareBy({ it.hour }, { it.minute }))
                                         timeSlots = newList
                                         syncSettings.timeSlots = newList
-                                        SyncScheduler.schedule(context)
-                                        editingSlotIndex = newList.lastIndex
+                                        if (scheduleEnabled) {
+                                            SyncScheduler.schedule(context)
+                                        }
+                                        val newIdx = newList.indexOf(newSlot)
+                                        editingSlotIndex = if (newIdx >= 0) newIdx else newList.lastIndex
                                     }
                                     .padding(horizontal = 16.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,

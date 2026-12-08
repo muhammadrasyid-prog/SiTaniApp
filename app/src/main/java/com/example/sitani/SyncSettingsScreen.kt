@@ -24,7 +24,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -97,24 +99,31 @@ fun SyncSettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center
                     ) {
-                        TimePicker(
-                            state = timePickerState,
-                            colors = TimePickerDefaults.colors(
-                                clockDialColor = Color(0xFFF1F6F3),
-                                clockDialSelectedContentColor = Color(0xFFF5F3EA),
-                                clockDialUnselectedContentColor = Color(0xFF14231A),
-                                selectorColor = Color(0xFF2D7A4F),
-                                containerColor = Color.White,
-                                periodSelectorSelectedContainerColor = Color(0xFFE4F1E8),
-                                periodSelectorSelectedContentColor = Color(0xFF2D7A4F),
-                                periodSelectorUnselectedContainerColor = Color.White,
-                                periodSelectorUnselectedContentColor = Color(0xFF5B6659),
-                                timeSelectorSelectedContainerColor = Color(0xFFE4F1E8),
-                                timeSelectorSelectedContentColor = Color(0xFF2D7A4F),
-                                timeSelectorUnselectedContainerColor = Color(0xFFF1F6F3),
-                                timeSelectorUnselectedContentColor = Color(0xFF14231A)
+                        CompositionLocalProvider(
+                            LocalDensity provides Density(
+                                density = LocalDensity.current.density,
+                                fontScale = (LocalDensity.current.fontScale * 0.80f).coerceAtMost(0.85f)
                             )
-                        )
+                        ) {
+                            TimePicker(
+                                state = timePickerState,
+                                colors = TimePickerDefaults.colors(
+                                    clockDialColor = Color(0xFFF1F6F3),
+                                    clockDialSelectedContentColor = Color(0xFFF5F3EA),
+                                    clockDialUnselectedContentColor = Color(0xFF14231A),
+                                    selectorColor = Color(0xFF2D7A4F),
+                                    containerColor = Color.White,
+                                    periodSelectorSelectedContainerColor = Color(0xFFE4F1E8),
+                                    periodSelectorSelectedContentColor = Color(0xFF2D7A4F),
+                                    periodSelectorUnselectedContainerColor = Color.White,
+                                    periodSelectorUnselectedContentColor = Color(0xFF5B6659),
+                                    timeSelectorSelectedContainerColor = Color(0xFFE4F1E8),
+                                    timeSelectorSelectedContentColor = Color(0xFF2D7A4F),
+                                    timeSelectorUnselectedContainerColor = Color(0xFFF1F6F3),
+                                    timeSelectorUnselectedContentColor = Color(0xFF14231A)
+                                )
+                            )
+                        }
                     }
                 },
                 confirmButton = {

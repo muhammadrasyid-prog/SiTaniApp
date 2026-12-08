@@ -1,0 +1,63 @@
+\section{Playbook Presentasi Backend \& QA Terpadu}
+
+\subsection{20 Kumpulan Prediksi Pertanyaan \& Jawaban Teknis Penguji (Khusus Backend)}
+
+\textbf{Q1: Mengapa menggunakan Supabase dan bukan backend *custom* (seperti Node.js/Express atau Laravel)?}
+\newline\textbf{Jawab:} Aplikasi *Offline-First* sangat bergantung pada kecepatan dan keandalan endpoint Sinkronisasi REST. Supabase menyediakan PostgreSQL v15, PostgREST API yang *auto-generated* dari skema, Auth terintegrasi, dan Storage S3 dalam satu layanan. Ini memangkas waktu *development* API manual dan sangat meminimalisir peluang \textit{bug/human-error} pada kode *backend*.
+
+\textbf{Q2: Bagaimana keamanan data di Supabase jika seseorang mendapatkan kunci API Publik (Anon Key) dari aplikasi Android?}
+\newline\textbf{Jawab:} Kunci Anonim (*Anon Key*) sama sekali tidak memiliki hak akses data secara default. Hak akses sepenuhnya dikendalikan oleh **Row Level Security (RLS)** PostgreSQL. Tanpa menyertakan token JWT *authenticated* yang sah di dalam header permintaan, PostgreSQL akan memblokir dan mengembalikan baris kosong (\texttt{[]}) pada setiap operasi SELECT/INSERT.
+
+\textbf{Q3: Bagaimana Edge Function \texttt{manage-users} mengamankan kunci \textit{Service Role} (*God-Mode*)?}
+\newline\textbf{Jawab:} Kunci \textit{Service Role} tidak pernah dimasukkan ke dalam kode Android. Kunci ini disimpan secara terenkripsi sebagai variabel lingkungan rahasia (*Environment Secret*) di *runtime* Deno Supabase. Hanya Edge Function yang mengeksekusi kunci tersebut secara internal.
+
+\textbf{Q4: Mengapa menggunakan tipe data \texttt{NUMERIC(15,2)} untuk nominal Rupiah dan tidak memakai \texttt{FLOAT} atau \texttt{REAL}?}
+\newline\textbf{Jawab:} Tipe \texttt{FLOAT} menggunakan standar presisi titik-kambang biner (IEEE 754) yang tidak bisa merepresentasikan nilai desimal uang secara eksak, sehingga sering memicu \textit{rounding error} (misal: 1000 menjadi 999.999). Tipe \texttt{NUMERIC} atau \texttt{DECIMAL} di PostgreSQL menjamin perhitungan presisi tetap (*fixed-point arithmetic*) yang menjadi standar mutlak di industri *fintech*.
+
+\textbf{Q5: Bagaimana mencegah peretasan melalui unggahan file palsu (*malware*) ke Storage?}
+\newline\textbf{Jawab:} Supabase Storage Bucket kami konfigurasi dengan **MIME Type Constraints**. Server hanya akan menerima *payload* yang secara binari valid sebagai \texttt{image/jpeg} atau \texttt{image/png}. Jika peretas mencoba mengunggah *script* \texttt{.sh} atau \texttt{.html}, server akan otomatis membuangnya dan membalas dengan \texttt{HTTP 400 Bad Request}.
+
+\textbf{Q6: Bagaimana cara sinkronisasi mobile (PostgREST) mendeteksi baris mana yang sudah ada dan mana yang baru tanpa melakukan \textit{query} panjang?}
+\newline\textbf{Jawab:} Kami memanfaatkan mekanisme \textbf{Upsert} (*Insert or Update*). Klien Android cukup mengirimkan payload JSON beserta ID transaksi. PostgREST akan mengeksekusi operasi \texttt{INSERT ... ON CONFLICT (id) DO UPDATE} pada level PostgreSQL. Jadi database langsung menyisipkan jika ID belum ada, dan memutakhirkan jika ID sudah tercatat.
+
+\textbf{Q7: Apa kelemahan terbesar pendekatan Soft-Delete (\texttt{deleted\_at}), dan bagaimana mengatasinya?}
+\newline\textbf{Jawab:} Kelemahannya adalah data menumpuk memakan kapasitas hardisk server, dan memperlambat \textit{query* \texttt{SELECT}} karena harus mem-*filter* baris mati terus menerus. Solusinya, kami membuat \textbf{Partial Index} (\texttt{CREATE INDEX ... WHERE deleted\_at IS NULL}) di PostgreSQL, sehingga *query engine* sama sekali tidak membaca data yang terhapus saat klien meminta daftar transaksi aktif.
+
+\textbf{Q8: Bagaimana \textit{trigger} `handle\_new\_user` bisa menyisipkan nama ke tabel profil secara instan saat pendaftaran?}
+\newline\textbf{Jawab:} Di Supabase Auth, nama user bisa dikirimkan ke dalam \texttt{raw\_user\_meta\_data} saat pembuatan akun. Trigger PL/pgSQL kami bereaksi sesaat sesudah (\texttt{AFTER INSERT}) baris \texttt{auth.users} dibuat, kemudian mengekstrak atribut JSON \texttt{NEW.raw\_user\_meta\_data->>'nama'} untuk dimasukkan ke \texttt{public.profiles}.
+
+\textbf{Q9: Mengapa PostgreSQL di Supabase menggunakan \texttt{PgBouncer}?}
+\newline\textbf{Jawab:} PostgreSQL memiliki arsitektur \textit{process-per-connection} yang memakan memori RAM server yang besar jika puluhan aplikasi HP Android terkoneksi secara langsung. PgBouncer adalah \textit{middleware pooler} yang membuat hanya sedikit koneksi aktif ke PostgreSQL, tetapi membagikannya ke ratusan permintaan *client* dalam format *Transaction Pooling Mode*.
+
+\textbf{Q10: Mengapa UUID v4 dikalkulasi langsung di HP Android klien dan bukan memakai \texttt{DEFAULT gen\_random\_uuid()} di database?}
+\newline\textbf{Jawab:} Jika ID dibuat oleh server, maka aplikasi Android yang sedang berstatus **Offline** tidak akan tahu apa ID dari transaksi yang baru ia buat. Dengan UUID dibuat di klien, aplikasi bisa langsung melampirkan foto ke ID tersebut, menyimpannya di SQLite, lalu membuangnya utuh-utuh ke server saat sinyal pulih.
+
+\textbf{Q11: Bagaimana jika sebuah token JWT dicuri oleh orang tak bertanggung jawab?}
+\newline\textbf{Jawab:} Token JWT didesain memiliki \textbf{masa kedaluwarsa singkat} (misal 1 jam) melalui kolom \texttt{exp}. Jika token dicuri, peretas hanya bisa menggunakannya maksimal selama 1 jam. Saat sesi kedaluwarsa, klien yang asli (\textit{app}) menggunakan *Refresh Token* tersembunyi untuk mendapatkan JWT baru, sementara *Refresh Token* memiliki kebijakan rotasi dan pencabutan otomatis (jika terdeteksi dipakai dari 2 IP berbeda).
+
+\textbf{Q12: Apakah penggunaan \texttt{TIMESTAMPTZ} bermasalah jika HP pengguna disetel ke zona waktu negara lain secara iseng?}
+\newline\textbf{Jawab:} Tidak. \texttt{TIMESTAMPTZ} (Timestamp with Time Zone) di PostgreSQL akan menyimpan epoch UTC (absolut). Jika HP pengguna dikirim ke zona waktu yang salah, waktu aslinya di backend tetaplah urutan kejadian universal (UTC), dan saat ditarik (*pull*) kembali oleh HP pengurus lain yang zona waktunya benar (misal WIB), waktu akan disajikan kembali secara konsisten dengan zona waktu HP tersebut.
+
+\textbf{Q13: Bagaimana memastikan timestamp \texttt{updated\_at} di database cloud tidak pernah salah atau terlewat saat *update*?}
+\newline\textbf{Jawab:} Alih-alih memercayai klien Android untuk jujur mengirim \texttt{updated\_at}, kami membuat **Database Trigger PL/pgSQL** `BEFORE UPDATE`. Apapun yang diubah oleh siapapun pada baris tersebut, PostgreSQL akan secara paksa menimpa kolom \texttt{updated\_at} menjadi \texttt{NOW()} tanpa bisa dimanipulasi dari sisi *client*.
+
+\textbf{Q14: Kenapa Storage Files disimpan di Bucket terpisah, bukan di-serialize ke JSON/Base64 lalu ditumpuk ke dalam PostgreSQL?}
+\newline\textbf{Jawab:} Menyimpan foto biner berukuran MB dalam bentuk \textit{Base64 String} di kolom tabel relasional (seperti TEXT atau BYTEA) adalah *anti-pattern* yang sangat merusak kinerja database. Hal ini membuat tabel bengkak, *buffer cache* RAM penuh dengan sampah gambar, dan memperlambat pencarian indeks (\textit{Index Scan}). Object Storage merespons file biner dengan jauh lebih *scalable*.
+
+\textbf{Q15: Apakah backend bisa menahan \textit{spamming} sinkronisasi dari klien yang jahat?}
+\newline\textbf{Jawab:} PostgREST dilengkapi dengan integrasi proteksi *Rate Limiting*. Jika banyak *request* dikirim dari satu IP atau akun dalam waktu singkat secara brutal, *gateway* Supabase akan memotong lalu lintas dan mengembalikan kode status \texttt{HTTP 429 Too Many Requests}. Klien Android sudah dirancang untuk mem-*parsing* galat 429 ini menjadi pesan santun di antarmuka pengurus.
+
+\textbf{Q16: Bagaimana mekanisme *Backup Database* pada infrastruktur ini jika terjadi *Disaster/Server Down*?}
+\newline\textbf{Jawab:} Secara instan, Supabase menyediakan *Automated Daily Snapshot Backups*. Dan untuk arsitektur skala produksi, fitur \textit{Point-in-Time Recovery (PITR)} memastikan kita dapat memutarbalikkan waktu (*rollback*) database hingga ke hitungan fraksi detik jika ternyata ada data krusial yang tanpa sengaja dirusak oleh salah satu superadmin.
+
+\textbf{Q17: Kapan tepatnya peran *Superadmin* (Kelola User) benar-benar dibutuhkan di sisi backend, bukannya bisa semua orang daftar sendiri?}
+\newline\textbf{Jawab:} Pada sistem Enterprise internal yayasan seperti SITANI, membiarkan registrasi publik (*Sign-Up*) terbuka berarti siapapun yang menemukan URL Supabase bisa mendaftarkan email palsu dan mendapat status \textit{authenticated}. Kami menonaktifkan fitur *Sign-Up* publik di GoTrue Auth secara *hard-coded*. Hanya \textit{Edge Function manage-users} bertenaga *Service Role Key* yang berhak membuat akun baru untuk pengurus yang diakui yayasan.
+
+\textbf{Q18: Mengapa RLS Policy Transaksi menggunakan \texttt{auth.uid() IS NOT NULL} alih-alih mengecek ID di setiap kolom?}
+\newline\textbf{Jawab:} Karena kebijakan \textit{Shared Data} (Semua data milik bersama Yayasan). Asalkan \textit{Subject} dari token JWT tersebut benar-benar bernilai (\texttt{NOT NULL}), ia disahkan sebagai staf organisasi dan berhak mengakses semua transaksi. Penggunaan kolom spesifik \texttt{created\_by} dalam policy RLS hanya diwajibkan bila skenario mewajibkan "user A hanya bisa membaca data A".
+
+\textbf{Q19: Bagaimana performa Kueri Agregasi Saldo Dasbor bila dihitung di Backend?}
+\newline\textbf{Jawab:} Arsitektur \textit{Offline-First} aplikasi ini justru dengan sengaja \textbf{menghindari kueri agregasi berjalan di backend}. Klien (HP Android) mengunduh replika baris (Pull) dari PostgREST, dan \textbf{semua kalkulasi} penjumlahan \texttt{total\_harga - total\_biaya} sepenuhnya dilakukan di chip prosesor HP Android pengurus (lewat SQLite + Kotlin Flow). Ini mengurangi beban server hingga mencapai \textit{Zero Compute Backend Load} pada saat perenderan Dasbor.
+
+\textbf{Q20: Mengapa Edge Functions di Supabase dieksekusi menggunakan Deno daripada Node.js tradisional?}
+\newline\textbf{Jawab:} Supabase Edge Functions dibangun di atas \textbf{Deno Deploy} yang menyediakan waktu [*Cold Start*] sangat instan (\textless 10 milidetik). Berbeda dengan *Cold Start* AWS Lambda (Node.js) yang bisa memakan waktu hingga beberapa detik. Selain itu, Deno tidak memerlukan konfigurasi berat seperti \texttt{package.json} atau instalasi \texttt{node\_modules}, memangkas bobot \textit{deployment} drastis.

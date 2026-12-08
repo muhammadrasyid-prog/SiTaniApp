@@ -1,0 +1,27 @@
+\section{Pengelompokan Jetpack Compose UI \& Resource}
+Karena SITANI menggunakan \textbf{Jetpack Compose}, kita tidak menggunakan \texttt{res/layout/*.xml}. Semua desain, dimensi, dan palet warna diatur murni menggunakan kode Kotlin.
+
+\subsection{1. Design Token \& Tema (\texttt{ui/theme/})}
+\begin{itemize}
+    \item \textbf{\texttt{Color.kt}:} Menyimpan palet warna absolut (misal: \texttt{BrandPrimary = Color(0xFF2D7A4F)}).
+    \item \textbf{\texttt{Theme.kt} \& \texttt{Type.kt}:} Menggantikan fungsi \texttt{styles.xml}. Menentukan font Inter dan tema dasar Material 3 tanpa *Dynamic Color* statis agar identitas yayasan terjaga konsisten di semua tipe HP.
+\end{itemize}
+
+\subsection{2. Layout Induk \& Insets (\texttt{ui/layout/})}
+\begin{itemize}
+    \item \textbf{\texttt{SitaniTopBar.kt}:} Mengandung \texttt{AdaptiveStatusBarEffect}. Secara otomatis mengubah ikon baterai dan jam OS Android menjadi warna putih terang jika halaman sedang memakai header hijau tua (seperti di Dasbor).
+    \item \textbf{\texttt{SitaniBottomNav.kt}:} Deretan 5 tab menu navigasi (Dasbor, Panen, Pupuk, Kegiatan, Profil).
+\end{itemize}
+
+\subsection{3. Komponen Reusable UI (\texttt{ui/components/})}
+\begin{itemize}
+    \item \textbf{\texttt{MoneyField.kt}:} Menggantikan *EditText*. Secara visual (*VisualTransformation*) menyisipkan titik ribuan (\texttt{Rp 1.000.000}) saat diketik, tapi string data mentahnya tetap utuh (\texttt{1000000}) di ViewModel.
+    \item \textbf{\texttt{PhotoPickerField.kt}:} Komponen canggih yang mengawinkan Compose dengan *Contract* \texttt{ActivityResultContracts.PickVisualMedia} \& \texttt{TakePicture}. Mampu memilih, memotret, dan menampilkan *thumbnail* 3 gambar dari \textit{encoded string} \texttt{path1|path2|path3}.
+    \item \textbf{\texttt{AutocompleteFormField.kt}:} Kolom teks cerdas yang menampilkan daftar *dropdown/suggestion* pop-up dari transaksi lawas (seperti usulan nama komoditas atau nama pembeli).
+\end{itemize}
+
+\subsection{4. Sistem Interaksi (\texttt{ui/motion/})}
+\begin{itemize}
+    \item \textbf{\texttt{MotionSystem.kt}:} Menyediakan *Custom Modifier* \texttt{Modifier.sitaniPressable}. Jika kartu ditekan, kartu akan memantul mengecil ke skala 97\% (elastis pakai animasi *Spring*) dan mengeluarkan getaran sentuh ringan (*Haptic Feedback*).
+    \item \textbf{\texttt{AnimatedNumberCounter}:} Menerima state angka terbaru, lalu memutarnya ke atas (*slide in/out*) angka-demi-angka layaknya odometer.
+\end{itemize}

@@ -1,0 +1,11 @@
+\section{Soft-Delete \& Konsistensi Sinkronisasi}
+
+\subsection{Mengapa Data Tidak Dihapus Fisik dari PostgreSQL?}
+Jika baris data dihapus secara fisik dari database cloud (\texttt{DELETE FROM}), peranti mobile lain yang melakukan sinkronisasi tidak dapat mengetahui baris mana yang telah dihapus.
+
+\subsection{Mekanisme Soft-Delete di Backend}
+\begin{enumerate}[leftmargin=*]
+    \item Kolom \texttt{deleted\_at TIMESTAMPTZ} dibiarkan NULL saat transaksi aktif.
+    \item Saat pengguna menghapus transaksi, \texttt{deleted\_at} diisi timestamp UTC saat itu (misal \texttt{2026-12-15 10:00:00+00}).
+    \item Aplikasi mobile pengurus lainnya yang melakukan \textit{pull} akan menerima baris dengan \texttt{deleted\_at} terisi dan menyembunyikannya dari UI lokal secara konsisten.
+\end{enumerate}

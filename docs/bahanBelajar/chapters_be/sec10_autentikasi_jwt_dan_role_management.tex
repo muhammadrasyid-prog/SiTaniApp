@@ -1,0 +1,16 @@
+\section{Autentikasi JWT \& Role Management}
+
+\subsection{Struktur Token JWT Supabase}
+Token JWT yang dikirim oleh aplikasi Android mengandung payload standar:
+\begin{itemize}[leftmargin=*]
+    \item \texttt{sub}: ID Unik User (\texttt{auth.users.id}).
+    \item \texttt{role}: Role autentikasi (default \texttt{"authenticated"}).
+    \item \texttt{exp}: Timestamp tanggal kedaluwarsa token.
+\end{itemize}
+
+\subsection{Pembedaan Role \texttt{admin} vs \texttt{superadmin}}
+Role aplikasi disimpan di tabel \texttt{public.profiles}:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Admin:} Pengurus biasa yang mencatat transaksi harian.
+    \item \textbf{Superadmin:} Memiliki hak akses penuh, termasuk mengelola user pengurus melalui Edge Function \texttt{manage-users}.
+\end{itemize}

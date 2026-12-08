@@ -1,0 +1,1527 @@
+Panduan Lengkap Kode Proyek SipOlah Mobile (Bahan
+Belajar Tanya-Jawab Dosen)
+Dokumen ini disusun sebagai panduan belajar untuk memahami seluruh kode pada proyek SipOlah Mobile
+(aplikasi Android untuk admin bank sampah Dusun Sumberarum) dengan bahasa yang sederhana, runtut, dan
+sesuai persis dengan isi kode di repository saat ini.
+
+Daftar Isi
+1. Gambaran Umum & Cara Kerja Aplikasi
+2. Struktur File Proyek
+3. Kamus Istilah Teknis (Bahasa Santai)
+4. Alur Kerja Fitur Utama (End-to-End)
+5. Penjelasan Seluruh File Kotlin (Per Modul)
+5.1 Entry Point, Manifest & Dependency Injection
+5.2 Domain Model (Enum)
+5.3 Database Lokal (Room: Entity, DAO, Model, Seeder, Prefs)
+5.4 Jaringan & REST API (Retrofit, OkHttp, DTO)
+5.5 Repository (Penghubung Data Lokal & Server)
+5.6 Utility & Helper
+5.7 UI Dasar & Common
+5.8 UI Fitur: Splash & Login
+5.9 UI Fitur: Beranda
+5.10 UI Fitur: Kumpul, Antrian Baru, dan Pilah
+5.11 UI Fitur: Olah Sampah
+5.12 UI Fitur: Pengaturan
+5.13 Pengujian Otomatis (Unit Test & Instrumented Test)
+6. Pengelompokan File XML Layout & Resource
+7. Simulasi Tanya-Jawab dengan Dosen
+
+1. Gambaran Umum & Cara Kerja Aplikasi
+SipOlah Mobile ( com.example.sipolahmobile ) adalah aplikasi Android native berbahasa Kotlin yang dibuat
+untuk membantu petugas/admin bank sampah Dusun Sumberarum mengelola:
+1. Login & sesi admin
+2. Dashboard Beranda (status buka/tutup, ringkasan statistik per hari/minggu/bulan, daftar tugas yang
+menunggu ditindaklanjuti)
+3. Kumpul Sampah (mencatat antrian warga yang datang menyetor, memilah & menimbang sampah,
+menghitung biaya otomatis, menandai lunas, atau membatalkan antrian)
+
+4. Olah Sampah (memantau stok material hasil pilahan, membuat batch pengolahan dengan PIC, menandai
+batch selesai, mencatat hasil olahan, dan mempublikasikan hasil)
+5. Pengaturan (status operasional buka/tutup, master jenis sampah & tarif, master jenis olahan & komposisi
+bahan, daftar PIC pengolah, ubah password, dan keluar akun)
+
+Teknologi & Pola Arsitektur yang Dipakai
+Bahasa & Platform: Kotlin, Android minSdk = 24 , targetSdk = 37 , compileSdk = 37 , Java 11, Gradle
+Kotlin DSL ( .kts ).
+UI Toolkit: XML Layout + ViewBinding (bukan Jetpack Compose).
+Navigasi Layar: Satu Activity per layar (bukan Single Activity + Navigation Component), berpindah layar
+memakai Intent dan putExtra() .
+Pola Arsitektur: MVVM (Model - View - ViewModel) + Repository dengan manual Dependency Injection
+lewat kelas AppContainer .
+Penyimpanan Data (Hybrid API + Room):
+Sudah terhubung ke REST API ( https://backendpad23-production.up.railway.app/api/v1/ via Retrofit
+& OkHttp) sekaligus disimpan sebagai cache lokal di Room:
+Login, profil admin ( auth/me ), ganti password, logout ( AuthRepository )
+Status operasional buka/tutup ( SettingRepository )
+Master data: Jenis Sampah, Jenis Olahan & Komposisi, PIC Pengolah, dan daftar Warga
+( MasterRepository )
+Berjalan di database lokal Room ( sipolah.db , versi 2):
+Transaksi Kumpul: buat antrian, pilah sampah, tandai lunas, batalkan antrian ( DepositRepository )
+Transaksi Olah: hitung stok material, buat batch, selesai olah, catat hasil, publikasikan
+( ProcessingRepository )
+Statistik & ringkasan Beranda ( DashboardRepository )
+Alur Arsitektur MVVM + Hybrid Data
+
+→
+
+Layar (UI)
+Activity / Dialog / BottomSheet
+
+aksi & observe
+
+→
+
+ViewModel
+LiveData / StateFlow
+
+panggil fungsi
+
+Repository
+Logika sumber data
+
+Room (sipolah.db)
+
+REST API (Retrofit)
+
+SharedPreferences
+
+Query lokal & transaksi
+
+Auth & Master Data
+
+SessionManager (token)
+
+2. Struktur File Proyek
+Berikut susunan folder dan file penting di dalam proyek SipOlah-Mobile :
+
+SipOlah-Mobile/
+├── AGENTS.md
+# Aturan kerja & keputusan arsitektur proyek
+├── build.gradle.kts
+# Konfigurasi plugin Gradle level root
+├── settings.gradle.kts
+# Nama proyek & modul (:app)
+├── gradle/
+│
+└── libs.versions.toml
+# Katalog versi library (Room, Retrofit, Material, dll.)
+├── docs/
+# Dokumen PRD, design token, laporan tes, & screenshot UI
+└── app/
+├── build.gradle.kts
+# Konfigurasi SDK, API_BASE_URL, ViewBinding, dependencies
+├── schemas/.../SipOlahDatabase/
+# Ekspor skema JSON Room versi 1 dan 2
+└── src/
+├── main/
+│
+├── AndroidManifest.xml
+# Daftar permission & seluruh Activity aplikasi
+│
+├── java/com/example/sipolahmobile/
+│
+│
+├── SipOlahApp.kt
+# Class Application (menyimpan AppContainer)
+│
+│
+├── MainActivity.kt
+# Activity bawaan/debug untuk membuka ComponentCatalog
+│
+│
+├── di/
+│
+│
+│
+└── AppContainer.kt
+# Wadah seluruh dependency (DB, API, Repo)
+│
+│
+├── domain/model/
+│
+│
+│
+└── Enums.kt
+# Enum status deposit, batch, hasil, tab, periode
+│
+│
+├── data/
+│
+│
+│
+├── local/
+│
+│
+│
+│
+├── SipOlahDatabase.kt
+# Definisi database Room (12 tabel)
+│
+│
+│
+│
+├── Converters.kt
+# Konverter enum <-> String untuk Room
+│
+│
+│
+│
+├── DatabaseSeeder.kt
+# Pengisi nilai awal tabel app_setting
+│
+│
+│
+│
+├── entity/Entities.kt
+# 12 Entity (tabel Room)
+│
+│
+│
+│
+├── dao/
+│
+│
+│
+│
+│
+├── Daos.kt
+# DAO Admin, Setting, Master, Deposit, Stock, Batch
+│
+│
+│
+│
+│
+└── DashboardDao.kt
+# DAO kueri statistik & antrian Beranda
+│
+│
+│
+│
+├── model/
+│
+│
+│
+│
+│
+├── DepositModels.kt
+# Model proyeksi UI untuk nota & daftar setoran
+│
+│
+│
+│
+│
+└── BatchModels.kt
+# Model proyeksi UI untuk stok, batch, & bahan
+│
+│
+│
+│
+└── prefs/
+│
+│
+│
+│
+└── SessionManager.kt
+# Pengelola sesi login & token di SharedPreferences
+│
+│
+│
+├── remote/
+│
+│
+│
+│
+├── ApiClient.kt
+# Pembuat instance OkHttp + Retrofit
+│
+│
+│
+│
+├── AuthInterceptor.kt
+# Penyelip header Accept & Bearer Token
+│
+│
+│
+│
+├── SipOlahApiService.kt
+# Daftar endpoint REST API
+│
+│
+│
+│
+└── dto/
+│
+│
+│
+│
+├── ApiEnvelope.kt
+# Wrapper respon API & parser pesan error
+│
+│
+│
+├── AuthDto.kt
+# Request/Response login, admin, ubah password
+│
+│
+│
+└── MasterDto.kt
+# Request/Response status & master data
+│
+│
+│
+└── repository/
+│
+│
+│
+├── Repositories.kt
+# AuthRepository, SettingRepository, MasterRepository
+│
+│
+│
+├── DashboardRepository.kt
+# Statistik & hitungan pending Beranda
+│
+│
+│
+├── DepositRepository.kt
+# Antrian, pilah, nota, bayar, batal antrian
+│
+│
+│
+└── ProcessingRepository.kt
+# Stok, buat batch, selesai, catat hasil, publikasi
+│
+│
+├── ui/
+│
+│
+│
+├── base/BaseTabActivity.kt
+# Induk 4 Activity tab utama (BottomNav + guard
+login)
+│
+│
+│
+├── common/Event.kt
+# Pembungkus event sekali jalan (Snackbar/navigasi)
+│
+│
+│
+└── feature/
+│
+│
+│
+├── ComponentCatalogActivity.kt
+│
+│
+│
+├── splash/SplashActivity.kt
+│
+│
+│
+├── login/LoginActivity.kt
+│
+│
+│
+├── beranda/
+│
+│
+│
+│
+├── BerandaActivity.kt
+│
+│
+│
+│
+└── BerandaViewModel.kt
+│
+│
+│
+├── kumpul/
+│
+│
+│
+│
+├── KumpulActivity.kt
+│
+│
+│
+│
+├── KumpulViewModel.kt
+│
+│
+│
+│
+├── DepositAdapter.kt
+│
+│
+│
+│
+├── LoadMoreAdapter.kt
+│
+│
+│
+│
+├── LihatNotaDialogFragment.kt
+
+│
+│
+│
+│
+├── NotaLineAdapter.kt
+│
+│
+│
+│
+├── TandaiLunasDialogFragment.kt
+│
+│
+│
+│
+└── ConfirmDialogFragment.kt
+│
+│
+│
+├── antrian/
+│
+│
+│
+│
+├── AntrianBaruActivity.kt
+│
+│
+│
+│
+├── AntrianBaruViewModel.kt
+│
+│
+│
+│
+├── QueueSavedDialogFragment.kt
+│
+│
+│
+│
+└── ResidentSuggestionAdapter.kt
+│
+│
+│
+├── pilah/
+│
+│
+│
+│
+├── PilahActivity.kt
+│
+│
+│
+│
+└── PilahViewModel.kt
+│
+│
+│
+├── olah/
+│
+│
+│
+│
+├── OlahActivity.kt
+│
+│
+│
+│
+├── OlahViewModel.kt
+│
+│
+│
+│
+├── BatchAdapter.kt
+│
+│
+│
+│
+├── StockHeaderAdapter.kt
+│
+│
+│
+│
+├── BuatBatchSheetFragment.kt
+│
+│
+│
+│
+├── BuatBatchViewModel.kt
+│
+│
+│
+│
+├── CatatHasilSheetFragment.kt
+│
+│
+│
+│
+├── CatatHasilViewModel.kt
+│
+│
+│
+│
+└── OlahConfirmDialogFragment.kt
+│
+│
+│
+└── pengaturan/
+│
+│
+│
+├── PengaturanActivity.kt
+│
+│
+│
+├── ChangePasswordDialogFragment.kt
+│
+│
+│
+├── PicDialogFragment.kt
+│
+│
+│
+├── ProcessingTypeSheetFragment.kt
+│
+│
+│
+└── WasteTypeSheetFragment.kt
+│
+│
+└── util/
+│
+│
+├── AntrianFormValidator.kt
+│
+│
+├── Clock.kt
+│
+│
+├── NetworkUtils.kt
+│
+│
+├── PeriodRange.kt
+│
+│
+├── RupiahTextWatcher.kt
+│
+│
+├── StockMath.kt
+│
+│
+├── ThreeDecimalInputFilter.kt
+│
+│
+├── Utils.kt
+│
+│
+└── ViewExtensions.kt
+│
+└── res/
+# Layout XML, warna, style, font Inter, ikon vector
+├── test/java/com/example/sipolahmobile/
+# Unit test lokal (JVM tanpa emulator)
+└── androidTest/java/com/example/sipolahmobile/# Instrumented test (menguji SQLite Room nyata)
+
+3. Kamus Istilah Teknis (Bahasa Santai)
+Kalau dosen menyebut istilah-istilah ini, berikut arti sederhananya:
+Istilah
+
+Arti Sederhana
+
+Contoh di Proyek Ini
+
+Activity
+
+Satu layar penuh di Android.
+
+BerandaActivity , KumpulActivity ,
+LoginActivity .
+
+DialogFragment /
+
+Pop-up kecil (tengah layar) atau
+
+TandaiLunasDialogFragment ,
+
+BottomSheet
+
+panel geser dari bawah layar tanpa
+
+BuatBatchSheetFragment .
+
+pindah Activity.
+ViewBinding
+
+Cara aman mengambil komponen
+
+Aktif di app/build.gradle.kts ( viewBinding =
+
+XML (misal binding.btnLogin )
+
+true ).
+
+tanpa findViewById manual dan
+bebas salah tipe/null.
+
+Istilah
+
+Arti Sederhana
+
+Contoh di Proyek Ini
+
+Intent
+
+"Surat jalan" untuk berpindah ke
+
+Intent(this,
+
+Activity lain atau mengirim data
+
+PilahActivity::class.java).putExtra(...) .
+
+antar Activity.
+MVVM
+
+Pembagian tugas: View
+
+BerandaActivity + BerandaViewModel +
+
+(Activity/XML tampilkan UI),
+
+DashboardRepository .
+
+ViewModel (simpan state & logika
+UI tahan rotasi), Model/Repository
+(urus data).
+SavedStateHandle
+
+Memori kecil milik ViewModel agar
+
+Dipakai di BerandaViewModel , KumpulViewModel ,
+
+pilihan tab/input tidak hilang walau
+
+OlahViewModel , BuatBatchViewModel ,
+
+HP dirotasi atau sistem mematikan
+
+CatatHasilViewModel .
+
+proses sementara.
+LiveData &
+
+Aliran data reaktif. Begitu isi tabel di
+
+DAO mengembalikan Flow<List<...>> , lalu
+
+StateFlow / Flow
+
+Room berubah, layar langsung ikut
+
+ViewModel mengubahnya ke LiveData
+
+ter-update otomatis tanpa perlu
+
+( asLiveData() ) atau StateFlow .
+
+refresh manual.
+Coroutines
+
+Cara menjalankan kerja berat (akses
+
+( suspend ,
+
+database atau internet) di latar
+
+viewModelScope )
+
+belakang ( Dispatchers.IO ) supaya
+
+Fungsi suspend fun di DAO dan Repository.
+
+UI tidak macet (freeze).
+Room
+
+Pembungkus database SQLite resmi
+
+SipOlahDatabase , Entities.kt , Daos.kt .
+
+dari Google. Memakai Entity (bentuk
+tabel), DAO (query SQL), dan
+Database (pengelola koneksi).
+Transaction
+
+Membungkus beberapa perintah
+
+DepositRepository.finishSorting() dan
+
+( @Transaction /
+
+database menjadi satu paket
+
+ProcessingRepository.createBatch() .
+
+withTransaction )
+
+"berhasil semua atau batal semua".
+Mencegah data setengah tersimpan
+kalau terjadi error.
+
+ListAdapter +
+
+Adapter RecyclerView pintar yang
+
+DepositAdapter , BatchAdapter ,
+
+DiffUtil
+
+hanya memperbarui baris yang
+
+StockCellAdapter .
+
+benar-benar berubah, jadi lebih
+cepat dan hemat memori daripada
+notifyDataSetChanged() .
+
+ConcatAdapter
+
+Retrofit & OkHttp
+
+Penggabung beberapa adapter
+
+Di KumpulActivity (daftar setoran + tombol Muat
+
+menjadi satu RecyclerView yang
+
+Lebih Banyak); di OlahActivity (kartu stok + daftar
+
+menyatu saat di-scroll.
+
+batch + empty state).
+
+Library untuk memanggil REST API
+
+ApiClient , SipOlahApiService ,
+
+server lewat HTTP dan otomatis
+
+AuthInterceptor .
+
+mengubah JSON menjadi objek
+Kotlin menggunakan Gson.
+
+Istilah
+
+Arti Sederhana
+
+Contoh di Proyek Ini
+
+DTO (Data Transfer
+
+Kelas Kotlin khusus yang bentuk
+
+LoginRequest , JenisSampahDto ,
+
+Object)
+
+field-nya meniru persis format JSON
+
+ApiResponse<T> .
+
+dari backend.
+SharedPreferences
+
+Penyimpanan key-value ringan milik
+
+SessionManager ( sipolah_session ).
+
+Android. Di sini khusus untuk status
+login, username, dan token API.
+Event Wrapper
+
+Pembungkus pesan sekali tampil
+
+( Event<T> )
+
+(misal Snackbar) agar saat layar
+
+ui/common/Event.kt .
+
+diputar, Snackbar tidak muncul dua
+kali.
+BigDecimal
+
+Tipe angka presisi tinggi untuk
+
+MoneyCalculator dan StockMath .
+
+menghitung uang & berat desimal
+agar terhindar dari galat pembulatan
+Double (misal 0.1 + 0.2 =
+0.30000000000000004 ).
+
+4. Alur Kerja Fitur Utama (End-to-End)
+4.1 Alur Startup, Login, dan Penjagaan Sesi
+Alur Startup, Login, dan Guard Sesi
+1. SplashActivity (Launcher)
+Tunggu minimal 1.5 detik + seedReady.await()
+
+↓ Cek SessionManager.isLoggedIn()
+Belum Login (false)
+
+Sudah Login (true)
+
+Masuk ke LoginActivity → POST auth/login → Simpan token &
+
+Masuk ke BerandaActivity (BaseTabActivity) → Cek ulang di
+
+profil
+
+onStart()
+
+4.2 Alur Pengumpulan Sampah ( Kumpul -> Antrian Baru -> Pilah -> Bayar )
+Alur Transaksi Kumpul Sampah
+3. PilahActivity
+
+2. AntrianBaruActivity
+1. KumpulActivity
+Ketuk (+) Tambah Setoran
+
+→
+
+Isi Nama & WA →
+createQueue()
+Status: MENUNGGU_PILAH
+
+→
+
+Pilih jenis & berat →
+finishSorting()
+Status:
+MENUNGGU_BAYAR
+
+4. Tandai Lunas
+
+→
+
+Konfirmasi dialog →
+markPaid()
+Status: SELESAI
+
+4.3 Alur Pengolahan Sampah ( Olah )
+Alur Pengolahan Sampah (Olah)
+Stok Material
+Dihitung otomatis
+dari Room
+
+Buat Batch
+
+→
+
+Kode BTH-xxx
+Status: DIOLAH
+
+Catat Hasil
+
+Tandai Selesai
+
+→
+
+Status: SELESAI
+BELUM_DICATAT
+
+→
+
+Isi kg & Rp
+ResultState:
+DICATAT
+
+Publikasikan
+
+→
+
+ResultState:
+DIPUBLIKASIKAN
+
+4.4 Alur Beranda & Pengaturan (Sinkronisasi API)
+Alur Sinkronisasi Beranda
+BerandaActivity.onResume()
+Refresh profil, status-operasional,
+
+→
+
+Jika Offline / Gagal
+Tampilkan bannerOffline & pakai cache
+
+syncAllMaster()
+
+Room
+
+Jika Online
+
+/
+
+Update cache Room →
+DashboardRepository alirkan stats &
+pending
+
+5. Penjelasan Seluruh File Kotlin (Per Modul)
+5.1 Entry Point, Manifest & Dependency Injection
+1. app/src/main/java/com/example/sipolahmobile/SipOlahApp.kt
+Turunan android.app.Application yang didaftarkan di AndroidManifest.xml
+( android:name=".SipOlahApp" ).
+Tugasnya membuat satu instance AppContainer saat aplikasi pertama kali hidup ( onCreate ), supaya
+seluruh Activity dan Dialog bisa mengambil repository yang sama.
+1. app/src/main/java/com/example/sipolahmobile/di/AppContainer.kt
+Wadah manual Dependency Injection (pengganti library seperti Hilt/Dagger agar kode lebih sederhana).
+Menyediakan:
+database ( SipOlahDatabase ), sessionManager , apiService ( lazy ), clock ( SystemClock() ), dan
+seedReady ( CompletableDeferred<Boolean> ).
+
+Semua Repository ( authRepository , settingRepository , dashboardRepository , masterRepository ,
+depositRepository , processingRepository ).
+Di blok init , menjalankan coroutine di Dispatchers.IO untuk memanggil
+DatabaseSeeder.seedIfEmpty(database) lalu menandai seedReady.complete(true) .
+
+1. app/src/main/java/com/example/sipolahmobile/MainActivity.kt
+Activity template bawaan proyek yang masih dipertahankan sebagai pintu akses debug: mengetuk
+tvWelcome akan membuka ComponentCatalogActivity . (Entry point utama aplikasi di
+AndroidManifest.xml adalah SplashActivity ).
+
+1. app/src/main/java/com/example/sipolahmobile/ui/feature/ComponentCatalogActivity.kt
+
+Layar khusus debug/katalog komponen UI (Fokus 0.3) untuk melihat tampilan seluruh tombol, kartu,
+input, dan empty state pada activity_component_catalog.xml .
+
+5.2 Domain Model (Enum)
+app/src/main/java/com/example/sipolahmobile/domain/model/Enums.kt Berisi 5 enum class yang menjadi
+
+standar status di seluruh aplikasi:
+DepositStatus : MENUNGGU_PILAH , MENUNGGU_BAYAR , SELESAI — siklus hidup setoran warga.
+BatchStatus : DIOLAH , SELESAI — status proses batch pengolahan.
+ResultState : BELUM_DICATAT , DICATAT , DIPUBLIKASIKAN — status pencatatan hasil dari batch yang sudah
+
+selesai.
+OlahTab : SEDANG_DIOLAH , RIWAYAT , HASIL — 3 tab pada layar Olah.
+Period : HARI , MINGGU , BULAN — filter rentang waktu statistik pada Beranda.
+
+5.3 Database Lokal (Room: Entity, DAO, Model, Seeder, Prefs)
+1. app/src/main/java/com/example/sipolahmobile/data/local/SipOlahDatabase.kt
+Kelas abstrak turunan RoomDatabase dengan nama file database "sipolah.db" , versi 2, exportSchema =
+true , dan fallbackToDestructiveMigration() .
+Memasang @TypeConverters(Converters::class) serta mendaftarkan 12 Entity dan menyediakan 10
+DAO.
+Memakai pola Singleton ( @Volatile private var INSTANCE ) + synchronized(this) agar tidak pernah
+terbuka dua koneksi database sekaligus.
+1. app/src/main/java/com/example/sipolahmobile/data/local/Converters.kt
+Berisi @TypeConverter untuk mengubah enum ( DepositStatus , BatchStatus , ResultState ) menjadi
+String saat disimpan ke SQLite, dan mengubahnya kembali menjadi enum saat dibaca.
+
+1. app/src/main/java/com/example/sipolahmobile/data/local/DatabaseSeeder.kt
+Mengisi nilai default pada tabel app_setting : jika kunci "is_open" belum ada, diisi "true" (status awal
+Buka).
+1. app/src/main/java/com/example/sipolahmobile/data/local/entity/Entities.kt
+Mendefinisikan 12 tabel SQLite di Room:
+AdminUserEntity ( admin_user ): data profil admin hasil login ( username unik).
+AppSettingEntity ( app_setting ): pasangan key-value konfigurasi aplikasi (misal is_open ).
+ResidentEntity ( resident ): data warga penyetor ( whatsapp unik).
+WasteTypeEntity ( waste_type ): master jenis sampah, satuan, tarif per satuan, dan flag is_active .
+DepositEntity ( deposit ): nota setoran warga ( code unik misal SPL-24017 , resident_id , status ,
+queued_at , sorted_at , paid_at , total_cost ). Terhubung Foreign Key RESTRICT ke resident .
+DepositItemEntity ( deposit_item ): rincian baris sampah per setoran ( deposit_id , waste_type_id ,
+weight_kg , tariff_snapshot , line_value ). Kombinasi (deposit_id, waste_type_id) unik; jika
+deposit dihapus, item ikut terhapus ( CASCADE ).
+
+StockAdjustmentEntity ( stock_adjustment ): penyesuaian stok manual ( waste_type_id , delta_kg ,
+note ).
+ProcessingTypeEntity ( processing_type ): master produk olahan (misal Kompos, Paving Plastik) beserta
+
+satuan, nilai per unit, dan deskripsi.
+ProcessingCompositionEntity ( processing_composition ): tabel relasi many-to-many antara
+processing_type dan waste_type (menentukan jenis sampah apa saja yang menjadi bahan produk
+
+olahan).
+PicEntity ( pic ): daftar petugas penanggung jawab pengolahan ( whatsapp unik).
+BatchEntity ( batch ): catatan batch pengolahan ( code unik misal BTH-009 , processing_type_id ,
+pic_id , status , started_at , finished_at , result_state , result_weight_kg , result_value ,
+result_recorded_at , published_at ).
+BatchMaterialEntity ( batch_material ): rincian bahan baku (jenis sampah & berat kg) yang dipakai
+
+suatu batch.
+Catatan penting untuk tanya-jawab: Kolom tariff_snapshot di deposit_item menyimpan harga tarif pada
+saat sampah dipilah, sehingga kalau nanti admin mengubah tarif di Pengaturan, nilai nota lama tidak ikut berubah!
+Selain itu, stok material dan angka statistik tidak disimpan sebagai kolom statis, melainkan dihitung lewat query
+agar selalu akurat.
+
+1. app/src/main/java/com/example/sipolahmobile/data/local/dao/Daos.kt
+Berisi 9 DAO + 1 kelas relasi DepositWithResident :
+AdminUserDao : ambil/ganti profil admin ( replaceProfile memakai @Transaction hapus lalu insert).
+AppSettingDao : amati ( observeValue -> Flow<String?> ), baca, dan tulis setting.
+WasteTypeDao : ambil jenis sampah aktif ( Flow & suspend ), hitung jumlah aktif, upsert batch dari server,
+
+nonaktifkan item yang sudah tidak ada di server ( deactivateMissing ), serta update tarif.
+ProcessingTypeDao : CRUD lokal jenis olahan dan komposisi bahan ( processing_composition ).
+PicDao : baca, hitung, upsert, dan sinkronisasi data PIC pengolah.
+ResidentDao : cari warga berdasarkan nama ( LIKE ... LIMIT 5 ), cek nomor WhatsApp, upsert data
+
+warga dari server.
+DepositDao :
+getDepositListItemsFlow : query join deposit + resident + total berat SUM(deposit_item.weight_kg) ,
+
+filter status opsional, diurutkan terbaru, dibatasi LIMIT :limit .
+observeStatusCounts : hitung jumlah nota per status untuk badge tab.
+updateFinishSorting : mengubah status ke MENUNGGU_BAYAR hanya jika status sekarang masih
+MENUNGGU_PILAH (mencegah dobel proses).
+deleteWaitingDeposit : menghapus nota hanya jika berstatus MENUNGGU_PILAH (untuk fitur Batalkan
+
+Antrian).
+getHeader & getLines : mengambil header dan daftar rincian nota.
+StockDao : insertAdjustments .
+BatchDao :
+getStockItemsFlow / getStockItems : menghitung stok real-time tiap jenis sampah aktif dengan rumus:
+SUM(deposit_item dari deposit MENUNGGU_BAYAR/SELESAI) + SUM(stock_adjustment) - SUM(batch_material) .
+getBatchListItemsFlow : daftar batch beserta nama olahan, nama PIC, dan total kg bahan.
+
+getActiveWasteTypesForProcessingType : mengambil bahan baku aktif yang sesuai komposisi jenis
+
+olahan.
+updateMarkFinished , updateSaveResult , updatePublish : update bersyarat (hanya berhasil jika status
+
+sebelumnya sesuai).
+1. app/src/main/java/com/example/sipolahmobile/data/local/dao/DashboardDao.kt
+Menyediakan 7 query Flow untuk Beranda:
+Terkumpul kg ( observeCollectedKg ), Nilai Rp ( observeValueRp ), Hasil Olah kg ( observeResultKg ) —
+ketiganya difilter berdasarkan timestamp >= :start .
+Batch Aktif ( observeActiveBatches ) — snapshot jumlah batch DIOLAH saat ini.
+Hitungan tugas menunggu ( observePendingSort , observePendingPay , observePendingRecord ).
+1. app/src/main/java/com/example/sipolahmobile/data/local/model/DepositModels.kt & BatchModels.kt
+Bukan tabel database, melainkan model proyeksi (POJO) untuk menampung hasil query SELECT ...
+JOIN dari DAO sebelum dikirim ke UI:
+DepositModels.kt : DepositListItem , StatusCount , DepositHeader , DepositLine .
+BatchModels.kt : StockItem , BatchListItem , IngredientOption .
+
+1. app/src/main/java/com/example/sipolahmobile/data/local/prefs/SessionManager.kt
+Mengelola SharedPreferences bernama "sipolah_session" .
+Menyimpan 3 kunci: is_logged_in (Boolean), username (String), dan auth_token (String).
+Menyediakan isLoggedIn() , setLoggedIn() , getAuthToken() , loggedInUsername() , dan clear()
+(dipakai saat logout atau token 401).
+
+5.4 Jaringan & REST API (Retrofit, OkHttp, DTO)
+1. app/src/main/java/com/example/sipolahmobile/data/remote/ApiClient.kt
+Membangun OkHttpClient (timeout connect/read/write 15 detik, memasang AuthInterceptor dan
+HttpLoggingInterceptor level BODY saat debug) serta Retrofit dengan BuildConfig.API_BASE_URL
+dan GsonConverterFactory .
+1. app/src/main/java/com/example/sipolahmobile/data/remote/AuthInterceptor.kt
+Interceptor OkHttp yang otomatis menambahkan header Accept: application/json pada setiap
+request, dan Authorization: Bearer <token> jika token di SessionManager tersedia.
+1. app/src/main/java/com/example/sipolahmobile/data/remote/SipOlahApiService.kt
+Interface Retrofit berisi daftar endpoint REST API:
+Auth: POST auth/login , GET auth/me , POST auth/logout , PATCH auth/me/password .
+Status Operasional: GET status-operasional , PATCH status-operasional .
+Jenis Sampah: GET jenis-sampah (paginated), POST jenis-sampah , PUT jenis-sampah/{id} .
+Jenis Olahan & Komposisi: GET/POST/PUT jenis-olahan , GET/POST/DELETE jenisolahan/{id}/komposisi .
+
+PIC Pengolah: GET pic-pengolah , POST pic-pengolah .
+Warga: GET warga , POST warga .
+
+1. app/src/main/java/com/example/sipolahmobile/data/remote/dto/ApiEnvelope.kt
+ApiResponse<T> & ApiErrorResponse : pembungkus JSON standar ( status , message , data , errors ).
+ApiErrorParser.parseMessage() : membaca errorBody() JSON dari server dan mengambil pesan error
+
+validasi lapangan pertama ( errors ), atau message , atau pesan cadangan.
+1. app/src/main/java/com/example/sipolahmobile/data/remote/dto/AuthDto.kt
+Berisi LoginRequest , AdminDto , LoginDataDto , dan ChangePasswordRequest dengan @SerializedName
+sesuai penamaan field JSON backend (misal device_name , id_admin , password_lama ).
+1. app/src/main/java/com/example/sipolahmobile/data/remote/dto/MasterDto.kt
+Berisi DTO paginasi ( LaravelPageDto<T> , MetaDto , ApiListResponse<T> ) serta DTO request/response
+untuk StatusOperasional , JenisSampah , JenisOlahan , Komposisi , PicPengolah , dan Warga .
+
+5.5 Repository (Penghubung Data Lokal & Server)
+1. app/src/main/java/com/example/sipolahmobile/data/repository/Repositories.kt
+Berisi 3 kelas repository yang terhubung ke API sekaligus Room:
+AuthRepository :
+login() : memanggil apiService.login() , jika sukses menyimpan token ke SessionManager dan profil
+
+admin ke AdminUserDao .
+refreshProfile() : memanggil auth/me ; jika server membalas HTTP 401 , otomatis memanggil
+sessionManager.clear() ; jika offline, tetap memakai cache Room.
+changePassword() : mengecek koneksi via NetworkUtils.isOnline() , lalu memanggil PATCH
+auth/me/password .
+logout() : memanggil auth/logout (pakai runCatching agar tetap lanjut meski offline) lalu menghapus
+
+sesi di SessionManager .
+SettingRepository :
+isOpenFlow() : mengamati key "is_open" dari Room sebagai Flow<Boolean> .
+syncStatus() : mengambil status dari server dan menyimpannya ke Room (mengembalikan true jika
+
+berhasil terhubung, false jika gagal).
+setOpen() : butuh internet; mengirim PATCH status-operasional ( "buka" / "tutup" ) lalu memperbarui
+
+Room.
+MasterRepository :
+syncAllMaster() : memanggil syncWasteTypes() , syncProcessingTypes() , syncPic() , dan
+syncResidents() secara berurutan (loop halaman page = 1..lastPage/totalPage , lalu upsert ke Room
+
+dan bersihkan item yang sudah hilang; jika offline, tetap pakai cache Room).
+addWasteType() , updateTariff() , addProcessingType() , updateProcessingType() ,
+getCompositionIds() , addPic() : melakukan validasi lokal (duplikat nama/nomor WA), cek internet,
+
+kirim ke API, lalu sinkronkan hasilnya ke Room.
+1. app/src/main/java/com/example/sipolahmobile/data/repository/DashboardRepository.kt
+Mendefinisikan model DashboardStats dan PendingCounts ( total = sort + pay + record ).
+observeStats(period) : menghitung batas waktu awal lewat PeriodRange.startOf(period,
+clock.now()) , lalu menggabungkan ( combine ) 4 Flow dari DashboardDao menjadi satu
+
+Flow<DashboardStats> .
+observePending() : menggabungkan 3 Flow hitungan pending ( sort , pay , record ).
+
+1. app/src/main/java/com/example/sipolahmobile/data/repository/DepositRepository.kt
+Mengelola seluruh alur Kumpul Sampah di Room dengan Dispatchers.IO :
+getDepositListFlow() , getBadgeCountsFlow() , getActiveWasteTypesFlow() , searchResidents() ,
+findResidentByWhatsapp() , getDepositHeader() , getDepositDetail() .
+markPaid(id) : mengubah status ke SELESAI dengan paid_at sekarang.
+cancelWaitingDeposit(id) : menghapus antrian yang masih MENUNGGU_PILAH .
+createQueue(name, whatsappRaw) : berjalan di database.withTransaction . Validasi nama & WA -> jika
+
+WA sudah ada dengan nama berbeda, mengembalikan QueueResult.Conflict(existing.name) ; jika
+sama, reuse warga lama; jika belum ada, buat ResidentEntity baru -> buat kode berurutan ( SPL-24017
+dan seterusnya) -> simpan DepositEntity berstatus MENUNGGU_PILAH .
+finishSorting(depositId, lines) : berjalan di database.withTransaction . Cek status harus
+MENUNGGU_PILAH , cek baris tidak kosong, cek tidak ada jenis sampah ganda, cek berat > 0 dan <=
+99999 -> hitung nilai per baris dengan MoneyCalculator.lineValue() dan tariffSnapshot -> simpan
+DepositItemEntity -> update deposit ke MENUNGGU_BAYAR . Jika updatedRows != 1 , melempar exception
+
+agar transaksi otomatis di-rollback.
+1. app/src/main/java/com/example/sipolahmobile/data/repository/ProcessingRepository.kt
+Mengelola seluruh alur Olah Sampah di Room:
+getStockFlow() : mengambil stok dari BatchDao dan memastikan nilainya tidak negatif ( maxOf(0.0,
+stockKg) ).
+getIngredientOptions(typeId) : mengambil bahan aktif sesuai komposisi olahan dan memasangkannya
+
+dengan stok terkini.
+createBatch(typeId, picId, materials) : berjalan di database.withTransaction . Mengecek lagi stok
+
+tiap bahan memakai StockMath.exceeds() ; jika ada yang melebihi stok, mengembalikan
+CreateBatchResult.StockExceeded ; jika aman, membuat kode BTH-009 , BTH-010 , dst., menyimpan
+BatchEntity ( DIOLAH , BELUM_DICATAT ) dan BatchMaterialEntity .
+markFinished(id) , saveResult(id, weightKg, valueRp) , publish(id) : menjalankan transisi status satu
+
+arah di Room dan mengembalikan ProcessBatchResult.AlreadyProcessed jika baris tidak ter-update.
+
+5.6 Utility & Helper
+1. util/AntrianFormValidator.kt : Validasi nama warga (minimal 2 karakter setelah trim) dan delegasi validasi
+WA ke WhatsappValidator .
+2. util/Clock.kt : Interface Clock dan implementasi SystemClock agar waktu now() bisa dipalsukan (mock)
+saat unit/instrumented test.
+3. util/NetworkUtils.kt : Mengecek apakah perangkat sedang memiliki koneksi internet aktif lewat
+ConnectivityManager ( NET_CAPABILITY_INTERNET ).
+4. util/PeriodRange.kt : Menghitung timestamp awal hari ini ( 00:00:00.000 ), awal minggu ini (Senin
+00:00:00.000 ), atau awal bulan ini (tanggal 1 00:00:00.000 ) menggunakan Calendar (kompatibel dengan
+minSdk = 24 , tanpa java.time ).
+
+5. util/RupiahTextWatcher.kt : TextWatcher yang otomatis memformat ketikan angka menjadi
+"Rp1.500.000" (maksimal 9 digit) dan menyediakan RupiahTextWatcher.parse() untuk mengambil nilai
+Long -nya kembali.
+
+6. util/StockMath.kt : Membandingkan berat dan stok dengan pembulatan BigDecimal skala 3 desimal
+( HALF_UP ) agar terhindar dari ketidakakuratan Double .
+7. util/ThreeDecimalInputFilter.kt : InputFilter untuk EditText yang hanya mengizinkan angka dengan
+maksimal 3 angka di belakang koma ( . atau , ).
+8. util/Utils.kt : Berisi kumpulan object helper:
+PasswordHasher : generator salt 16-byte + hash SHA-256 + verifikasi konstan waktu
+
+( MessageDigest.isEqual ).
+WhatsappValidator : validasi nomor HP Indonesia ( ^08[1-9][0-9]{7,10}$ ), normalisasi ke awalan "62" ,
+
+dan format tampilan "08..." .
+RupiahFormat : format Long menjadi "Rp..." dengan pemisah ribuan Indonesia ( Locale("id",
+"ID") ).
+WeightFormat : format Double menjadi "7 kg" (jika bulat) atau "7.4 kg" (1 desimal bertitik).
+DateFormatId : format tanggal Indonesia ( dd MMMM yyyy dan format pendek dd MMM yyyy ).
+Initials : mengambil 2 huruf pertama kapital dari kata pertama nama (misal "Admin Sumberarum" ->
+"AD" ).
+MoneyCalculator : mengalikan berat x tarif memakai BigDecimal dan RoundingMode.HALF_UP .
+WeightInput : parsing teks berat (mendukung koma/titik) ke Double / BigDecimal dan validasi ( > 0 , <=
+99999 , maksimal 3 desimal).
+
+9. util/ViewExtensions.kt : Extension function applyTopSystemBarInset() dan
+applyBottomNavigationBarInset() agar konten layar tidak tertutup status bar atau navigation bar Android.
+
+5.7 UI Dasar & Common
+1. ui/base/BaseTabActivity.kt
+Kelas induk ( abstract class ) untuk ke-4 layar tab utama ( BerandaActivity , KumpulActivity ,
+OlahActivity , PengaturanActivity ).
+
+Membungkus layout anak di dalam activity_base_tab.xml ( contentContainer +
+BottomNavigationView ).
+
+Mengatur inset status bar dan navigation bar serta memberi margin bawah pada contentContainer
+setinggi bottomNav .
+Guard login di onStart() : jika sessionManager.isLoggedIn() bernilai false , langsung diarahkan ke
+LoginActivity dengan FLAG_ACTIVITY_NEW_TASK or FLAG_ACTIVITY_CLEAR_TASK .
+
+Berpindah tab memakai Intent.FLAG_ACTIVITY_REORDER_TO_FRONT agar Activity tab tidak terus dibuat
+ulang dan menumpuk di back stack.
+1. ui/common/Event.kt
+Kelas generic Event<out T> dengan flag hasBeenHandled dan fungsi getContentIfNotHandled() .
+Mencegah pesan Snackbar atau perintah navigasi terulang saat rotasi layar.
+
+5.8 UI Fitur: Splash & Login
+1. ui/feature/splash/SplashActivity.kt
+Launcher Activity ( android.intent.action.MAIN ).
+Memakai lifecycleScope.launch : menunggu minimal 1.500 ms sekaligus menunggu
+app.container.seedReady.await() , lalu mengecek sessionManager.isLoggedIn() untuk masuk ke
+BerandaActivity atau LoginActivity .
+
+1. ui/feature/login/LoginActivity.kt
+Layar login tanpa bottom nav.
+Memvalidasi tombol Masuk aktif hanya bila username (setelah trim) dan password tidak kosong.
+Saat diklik, memanggil authRepository.login(u, p) di coroutine; jika berhasil pindah ke
+BerandaActivity dan membersihkan back stack; jika gagal mengosongkan password dan menampilkan
+
+pesan error.
+
+5.9 UI Fitur: Beranda
+1. ui/feature/beranda/BerandaActivity.kt
+Mewarisi BaseTabActivity<ActivityBerandaBinding> ( currentTabId = R.id.nav_beranda ).
+Saat onResume() , memanggil viewModel.onResume() , lalu di lifecycleScope menyegarkan profil
+( refreshProfile ), status operasional ( syncStatus ), menentukan status offline
+( viewModel.setOffline(!connected) ), dan jika online menyinkronkan semua master data
+( syncAllMaster() ).
+Menampilkan: header sapaan & inisial avatar (diklik menuju PengaturanActivity ), kartu status
+Buka/Tutup dengan link Atur, filter chip periode ( Hari Ini / Minggu Ini / Bulan Ini ), kartu statistik
+2x2, kotak Perlu Ditindaklanjuti (hilang jika total 0; tiap baris mengarahkan ke tab target di
+KumpulActivity atau OlahActivity ), serta banner peringatan saat gagal konek ke server
+
+( bannerOffline ).
+1. ui/feature/beranda/BerandaViewModel.kt
+Menggunakan interface BerandaDataSource + RepositoryBerandaDataSource agar mudah diuji dengan
+data palsu (Fake) di unit test.
+Mengamati adminProfile , isOpen , selectedPeriod (disimpan di SavedStateHandle ), stats
+( combine(periodFlow, refreshTrigger).flatMapLatest ), pending , dan isOffline .
+
+5.10 UI Fitur: Kumpul, Antrian Baru, dan Pilah
+1. ui/feature/kumpul/KumpulActivity.kt & KumpulViewModel.kt
+Layar daftar setoran warga dengan 4 tab: Menunggu Pilah (default), Menunggu Bayar, Selesai, dan Semua
+(tanpa badge angka).
+Memakai ConcatAdapter(depositAdapter, loadMoreAdapter) untuk daftar + tombol "Muat Lebih Banyak"
+(pagination kelipatan 10 di ViewModel).
+Mendukung intent extra EXTRA_TARGET_TAB dan EXTRA_SNACKBAR_MESSAGE (misal setelah selesai antrian
+atau selesai pilah).
+
+Aksi per status kartu: MENUNGGU_PILAH -> Lanjut Pilah ( PilahActivity ) atau Batalkan
+( ConfirmDialogFragment -> cancelDeposit ); MENUNGGU_BAYAR -> Lihat Nota ( LihatNotaDialogFragment )
+atau Tandai Lunas ( TandaiLunasDialogFragment -> onConfirmMarkPaid ); SELESAI -> Lihat Nota.
+1. ui/feature/kumpul/DepositAdapter.kt & LoadMoreAdapter.kt
+DepositAdapter memakai ListAdapter + DiffUtil untuk merender item_deposit.xml sesuai status
+
+( MENUNGGU_PILAH , MENUNGGU_BAYAR , SELESAI ).
+LoadMoreAdapter menampilkan 1 item tombol muat data berikutnya ( item_load_more.xml ).
+
+1. ui/feature/kumpul/LihatNotaDialogFragment.kt & NotaLineAdapter.kt
+Dialog detail nota ( dialog_nota_detail.xml ) yang memanggil
+depositRepository.getDepositDetail(depositId) dan menampilkan rincian tiap jenis sampah lewat
+NotaLineAdapter + total biaya.
+
+1. ui/feature/kumpul/TandaiLunasDialogFragment.kt & ConfirmDialogFragment.kt
+TandaiLunasDialogFragment : dialog konfirmasi pelunasan dengan ringkasan kode nota, nama warga,
+
+dan total biaya; memanggil onConfirmMarkPaid() pada KumpulActivity .
+ConfirmDialogFragment : DialogFragment AlertDialog reusable untuk konfirmasi (dipakai saat batalkan
+antrian dan konfirmasi "Buang perubahan?" saat keluar dari form).
+
+1. ui/feature/antrian/AntrianBaruActivity.kt , AntrianBaruViewModel.kt , ResidentSuggestionAdapter.kt ,
+& QueueSavedDialogFragment.kt
+Form tambah antrian baru tanpa bottom nav.
+Fitur saran warga otomatis ( AutoCompleteTextView + ResidentSuggestionAdapter dengan debounce
+150 ms) dan deteksi konflik nomor WhatsApp (debounce 300 ms): jika nomor WA sudah terdaftar atas
+nama berbeda, tampil error + tombol "Gunakan data warga terdaftar" ( btnUseExisting ).
+Menangani tombol Back ( OnBackPressedCallback ): jika isDirty true (sudah ada isian dan belum
+tersimpan), tampil ConfirmDialogFragment konfirmasi buang perubahan.
+Setelah tersimpan, tampil QueueSavedDialogFragment yang memberi 2 pilihan: kembali ke tab Menunggu
+Pilah di KumpulActivity atau langsung ke PilahActivity .
+1. ui/feature/pilah/PilahActivity.kt & PilahViewModel.kt
+Layar pemilahan sampah untuk satu depositId ( EXTRA_DEPOSIT_ID ) tanpa bottom nav.
+Jika nota tidak ditemukan atau statusnya bukan MENUNGGU_PILAH , memancarkan isNotFoundOrProcessed
+dan menutup layar.
+Menampilkan kartu profil warga + baris input dinamis ( containerRows berisi item_pilah_row.xml ):
+Dropdown jenis sampah di setiap baris unik ( getAvailableTypesForRow() menyembunyikan jenis yang
+sudah dipilih baris lain).
+Tombol tambah baris ( canAddRow ) otomatis mati jika semua jenis sampah aktif sudah terpakai.
+Kalkulasi nilai baris ( lineValue ) dan totalCost terjadi real-time saat berat diketik atau jenis/tarif
+berubah.
+Tombol hapus baris muncul jika jumlah baris > 1 .
+Tombol Back juga dilindungi konfirmasi buang perubahan jika isDirty.value == true .
+Saat selesai simpan ( finishSorting ), diarahkan ke KumpulActivity tab MENUNGGU_BAYAR dengan
+Snackbar sukses.
+
+5.11 UI Fitur: Olah Sampah
+1. ui/feature/olah/OlahActivity.kt & OlahViewModel.kt
+Mewarisi BaseTabActivity<ActivityOlahBinding> ( currentTabId = R.id.nav_olah ).
+Memiliki 3 tab ( OlahTab : SEDANG_DIOLAH , RIWAYAT , HASIL ):
+Di tab SEDANG_DIOLAH , memakai ConcatAdapter(stockHeaderAdapter, batchAdapter,
+emptyBatchAdapter) dan menampilkan FAB Buat Batch.
+
+Di tab RIWAYAT dan HASIL , FAB disembunyikan dan rvOlah memakai batchAdapter dengan mode
+HISTORY atau RESULT (keduanya mengamati finishedBatches yaitu batch berstatus SELESAI ).
+
+Menerima hasil aksi dari dialog & bottom sheet lewat
+supportFragmentManager.setFragmentResultListener(...) .
+
+Di dalam OlahActivity juga terdapat inner class EmptyBatchAdapter untuk menampilkan empty state di
+bawah kartu stok saat tab Sedang Diolah kosong.
+1. ui/feature/olah/StockHeaderAdapter.kt & BatchAdapter.kt
+StockHeaderAdapter : 1 kartu header berisi RecyclerView grid 2 kolom ( StockCellAdapter ) yang
+
+menampilkan stok setiap jenis sampah.
+BatchAdapter : ListAdapter dengan 3 mode tampilan ( BatchAdapterMode.ACTIVE , HISTORY , RESULT ),
+
+menyesuaikan chip status ( DIOLAH , SELESAI , DICATAT , DIPUBLIKASIKAN ), teks strip riwayat, strip hasil
+olahan, serta tombol aksi (Tandai Selesai, Catat Hasil, Publikasikan).
+1. ui/feature/olah/BuatBatchSheetFragment.kt & BuatBatchViewModel.kt
+BottomSheetDialogFragment untuk membuat batch baru.
+
+Memilih Jenis Olahan (otomatis memuat daftar bahan baku sesuai komposisi beserta stok tersedia),
+memilih PIC Pengolah, lalu mengisi berat tiap bahan (memakai ThreeDecimalInputFilter ).
+BuatBatchViewModel memakai BuatBatchDataSource + SavedStateHandle agar input tidak hilang saat
+
+rotasi, memvalidasi urutan error (jenis olahan -> PIC -> error baris -> komposisi kosong -> minimal satu
+bahan > 0), dan jika saat simpan ternyata stok sudah berkurang ( StockExceeded ), otomatis
+menyegarkan stok terbaru dan menandai baris yang melebihi stok.
+1. ui/feature/olah/CatatHasilSheetFragment.kt & CatatHasilViewModel.kt
+BottomSheetDialogFragment untuk mencatat hasil akhir dari batch yang sudah SELESAI
+
+( BELUM_DICATAT ).
+Input berat hasil ( ThreeDecimalInputFilter , wajib > 0 , maks 99999 , maks 3 desimal) dan nilai jual hasil
+( RupiahTextWatcher , wajib > 0 ).
+Mengembalikan hasil ke OlahActivity lewat Fragment Result API ( REQUEST_KEY ).
+1. ui/feature/olah/OlahConfirmDialogFragment.kt
+DialogFragment berbasis MaterialAlertDialogBuilder yang reusable untuk konfirmasi Tandai Selesai
+
+( REQUEST_KEY_FINISH ) dan Publikasikan ( REQUEST_KEY_PUBLISH ).
+
+5.12 UI Fitur: Pengaturan
+1. ui/feature/pengaturan/PengaturanActivity.kt
+Mewarisi BaseTabActivity<ActivityPengaturanBinding> ( currentTabId = R.id.nav_pengaturan ).
+
+Saat dibuka, menyegarkan profil, menyinkronkan status operasional, dan jika terhubung ke server
+menjalankan masterRepo.syncAllMaster() . Jika gagal konek, menampilkan bannerOffline .
+Berisi: kartu profil admin, saklar status operasional Buka/Tutup ( swStatus yang memanggil
+settingRepo.setOpen() dan mengembalikan posisi switch jika gagal), 4 baris menu dengan hitungan live
+
+dari Room, serta tombol Keluar dari Akun dengan dialog konfirmasi yang memanggil
+authRepo.logout() lalu ke LoginActivity .
+1. ui/feature/pengaturan/WasteTypeSheetFragment.kt
+BottomSheetDialogFragment untuk melihat daftar jenis sampah aktif ( WasteTypeAdapter ), menambah
+
+jenis sampah baru (satuan "kg" ), dan mengubah tarif jenis sampah yang ada (memanggil
+MasterRepository ).
+
+1. ui/feature/pengaturan/ProcessingTypeSheetFragment.kt
+BottomSheetDialogFragment untuk melihat, menambah, dan mengedit jenis olahan (nama, nilai per unit,
+
+deskripsi, chip unit kg / buah / liter , serta checkbox dinamis komposisi jenis sampah).
+1. ui/feature/pengaturan/PicDialogFragment.kt
+DialogFragment untuk melihat daftar PIC pengolah ( PicAdapter ) dan menambah PIC baru (validasi
+
+nama & nomor WA via WhatsappValidator ).
+1. ui/feature/pengaturan/ChangePasswordDialogFragment.kt
+DialogFragment untuk ubah password: validasi password lama wajib diisi, password baru minimal 8
+
+karakter, harus berbeda dari password lama, dan konfirmasi cocok, lalu memanggil
+authRepo.changePassword() .
+
+5.13 Pengujian Otomatis (Unit Test & Instrumented Test)
+Proyek ini sudah dilengkapi pengujian otomatis di dua folder:
+Unit Test Lokal ( app/src/test/java/... ) — berjalan cepat di JVM tanpa emulator:
+ExampleUnitTest.kt : tes dasar bawaan template.
+AntrianFormValidatorTest.kt : menguji validasi panjang nama dan format nomor WhatsApp.
+WhatsappValidatorTest.kt : menguji validasi, normalisasi 62... , dan format tampilan 08... .
+PeriodRangeTest.kt : menguji batas awal HARI , MINGGU (termasuk kasus Minggu malam vs Senin pagi),
+
+dan BULAN (akhir tahun/awal tahun).
+PilahCalculationTest.kt : menguji perhitungan uang MoneyCalculator serta parsing/validasi berat
+WeightInput .
+StockMathTest.kt : menguji perbandingan stok StockMath.exceeds termasuk kasus presisi floating-
+
+point.
+BerandaViewModelTest.kt : menguji BerandaViewModel memakai FakeDataSource (filter periode,
+onResume , pending , isOffline ).
+BuatBatchViewModelTest.kt : menguji urutan validasi, reset berat saat ganti jenis olahan, komposisi
+
+kosong, dan event sukses.
+CatatHasilViewModelTest.kt : menguji validasi berat/nilai Rupiah, behavior saat focus lost, sukses
+
+simpan, dan AlreadyProcessed .
+
+Instrumented Test ( app/src/androidTest/java/... ) — berjalan di perangkat/emulator Android
+menggunakan Room.inMemoryDatabaseBuilder :
+ExampleInstrumentedTest.kt : cek packageName aplikasi.
+DashboardRepositoryTest.kt : menguji query statistik observeStats per periode ( HARI vs BULAN ) dan
+
+memastikan setoran belum dipilah tidak ikut terhitung.
+DashboardRepositoryPendingTest.kt : menguji hitungan tugas observePending ( sort , pay , record ,
+
+dan total ).
+ProcessingRepositoryMarkFinishedTest.kt : menguji transisi DIOLAH -> SELESAI , pengisian finishedAt ,
+
+dan penolakan klik ulang.
+ProcessingRepositorySaveResultPublishTest.kt : menguji aturan state mesin saveResult (hanya boleh
+
+dari SELESAI + BELUM_DICATAT ) dan publish (hanya boleh dari DICATAT ).
+
+6. Pengelompokan File XML Layout & Resource
+Seluruh UI memakai XML + token warna ( sip_* ), dimensi ( sip_* ), dan style ( Widget.SipOlah.* ,
+TextAppearance.SipOlah.* ) agar tampilan konsisten dan tidak ada nilai warna/teks yang di-hardcode di layout
+
+layar.
+
+6.1 Resource Global ( res/values/ , res/menu/ , res/font/ , res/color/ , res/drawable/ )
+values/colors.xml : Palet warna SipOlah (hijau utama #1F6B3F
+
+sip_primary , latar gradien #F4FAF6 –
+
+#5F9C78 , warna status peringatan/error/publikasi).
+values/dimens.xml , strings.xml , styles.xml , themes.xml : Seluruh teks UI berbahasa Indonesia, ukuran
+
+jarak/radius, tipografi Inter ( font/inter*.ttf ), serta tema Theme.SipOlah (turunan
+Theme.Material3.Light.NoActionBar ).
+menu/menu_bottom_nav.xml : 4 item navigasi bawah ( nav_beranda , nav_kumpul , nav_olah ,
+nav_pengaturan ).
+color/selector_period_chip_*.xml : Warna latar dan teks chip filter periode saat aktif vs tidak aktif.
+drawable/ : Ikon vektor ( ic_*.xml ) serta latar custom berbentuk kapsul, kartu status buka/tutup, chip
+
+status, badge tab, garis putus-putus, dan banner peringatan ( bg_*.xml ).
+
+6.2 Layout Layar Utama & Fitur ( res/layout/activity_*.xml )
+Kerangka & Auth: activity_base_tab.xml (wadah BottomNavigationView ), activity_splash.xml ,
+activity_login.xml , activity_main.xml , activity_component_catalog.xml ,
+activity_placeholder_tab.xml .
+
+Tab Utama: activity_beranda.xml , activity_kumpul.xml , activity_olah.xml , activity_pengaturan.xml .
+Layar Transaksi (tanpa bottom nav): activity_antrian_baru.xml , activity_pilah.xml .
+
+6.3 Layout Komponen Reusable ( view_*.xml ), Item List ( item_*.xml ), Dialog & Sheet
+( dialog_*.xml , sheet_*.xml )
+Komponen Reusable ( view_*.xml ):
+view_page_header.xml (dipakai di semua layar utama & transaksi)
+
+view_resident_card.xml & view_total_biaya.xml (dipakai di PilahActivity )
+view_tab_badge.xml (tab kustom ber-badge angka di KumpulActivity )
+view_empty_state.xml (tampilan saat daftar kosong di Kumpul & Olah)
+
+Item Daftar ( item_*.xml ):
+Kumpul & Antrian: item_deposit.xml , item_deposit_card.xml , item_load_more.xml ,
+item_nota_line.xml , item_resident_suggestion.xml , item_pilah_row.xml
+Olah: item_stock_card.xml , item_stock_cell.xml , item_batch.xml , item_batch_material.xml
+Pengaturan: item_settings_menu.xml , item_waste_type.xml , item_processing_type.xml , item_pic.xml
+Dialog & Bottom Sheet:
+dialog_queue_saved.xml , dialog_nota_detail.xml , dialog_mark_paid.xml , dialog_confirm.xml
+dialog_pic.xml , dialog_change_password.xml
+sheet_create_batch.xml , sheet_record_result.xml , sheet_waste_type.xml ,
+sheet_processing_type.xml
+
+7. Simulasi Tanya-Jawab dengan Dosen
+Berikut contoh pertanyaan yang sering muncul saat presentasi/sidang kode aplikasi Android beserta cara
+menjawabnya dengan sederhana dan sesuai fakta di kode proyek ini:
+
+1. "Kenapa proyek ini pakai XML + ViewBinding, bukan Jetpack Compose atau Fragment?"
+Jawaban: Sesuai ketentuan pengembangan proyek ini, seluruh UI dibangun menggunakan XML View System
+dengan ViewBinding, dan navigasi memakai pola Satu Activity per layar. Untuk 4 menu utama (Beranda, Kumpul,
+Olah, Pengaturan), saya membuat satu parent class bernama BaseTabActivity yang menampung
+BottomNavigationView dan pengecekan login, lalu keempat Activity tersebut mewarisinya ( inherit ).
+
+Perpindahan antar tab memakai Intent dengan flag FLAG_ACTIVITY_REORDER_TO_FRONT agar Activity tidak
+dibuat ulang terus-menerus.
+
+2. "Coba jelaskan alur datanya! Bagaimana Activity bisa tahu kalau data di database
+berubah?"
+Jawaban: Aplikasi ini memakai pola MVVM + Repository. Di lapisan database, DAO Room mengembalikan tipe
+Flow (seperti di DepositDao , BatchDao , DashboardDao ). Repository meneruskannya ke ViewModel , lalu
+ViewModel mengubahnya menjadi LiveData ( asLiveData() ) atau StateFlow . Activity hanya mengamati
+
+( observe / collectLatest ) aliran tersebut. Jadi begitu ada insert/update di Room—misalnya nota selesai
+dipilah—daftar di KumpulActivity dan angka di BerandaActivity langsung berubah otomatis tanpa perlu
+reload manual.
+
+3. "Mana fitur yang sudah terhubung ke backend REST API dan mana yang masih lokal?"
+Jawaban:
+- Yang sudah terhubung ke REST API (memakai Retrofit + OkHttp + AuthInterceptor dengan Bearer token)
+adalah modul Auth (login, profil /auth/me , ubah password, logout), Status Operasional Buka/Tutup, dan
+seluruh Master Data (Jenis Sampah, Jenis Olahan & Komposisi, PIC Pengolah, serta daftar Warga). Hasil dari API
+tersebut tetap disimpan (cache) ke Room supaya aplikasi tetap bisa dibuka saat offline dan memunculkan banner
+peringatan offline bila koneksi gagal.
+- Sementara modul transaksi operasional (Kumpul/Antrian/Pilah, Olah/Batch/Stok, dan Statistik Beranda)
+berjalan di database lokal Room ( sipolah.db ).
+
+4. "Bagaimana cara mencegah data rusak kalau proses simpan gagal di tengah jalan?
+Misalnya saat simpan pilah atau buat batch?"
+Jawaban: Pada DepositRepository.createQueue() , DepositRepository.finishSorting() , dan
+ProcessingRepository.createBatch() , seluruh langkah database dibungkus di dalam
+database.withTransaction { ... } . Artinya jika ada satu langkah gagal atau melempar exception (contohnya
+
+status nota tiba-tiba sudah berubah), seluruh perubahan di transaksi tersebut otomatis dibatalkan (rollback),
+sehingga tidak akan ada nota yang berubah status tanpa rincian itemnya.
+
+5. "Bagaimana aplikasi menghitung stok material sampah di layar Olah?"
+Jawaban: Stok tidak disimpan dalam kolom terpisah karena rawan tidak sinkron. Stok dihitung langsung lewat
+query SQL di BatchDao.getStockItemsFlow() dengan rumus:
+Total berat dari setoran yang sudah dipilah ( MENUNGGU_BAYAR + SELESAI ) + penyesuaian stok
+( stock_adjustment ) − total bahan yang sudah dipakai batch ( batch_material ).
+Lalu untuk mencegah bug ketidaktelitian angka desimal Double , pengecekan apakah input melebihi stok
+dilakukan menggunakan BigDecimal skala 3 desimal di StockMath.exceeds() .
+
+6. "Kenapa di deposit_item ada kolom tariff_snapshot ? Kenapa tidak langsung join ke tabel
+waste_type
+
+saja?"
+
+Jawaban: Karena tarif jenis sampah bisa diubah kapan saja oleh admin lewat menu Pengaturan. Dengan
+menyimpan tariff_snapshot di deposit_item saat proses pilah selesai, nilai tagihan nota lama yang sudah
+dipilah atau sudah lunas akan tetap terkunci dan tidak ikut berubah ketika tarif terbaru diperbarui.
+
+7. "Apa yang terjadi kalau HP diputar (rotasi layar) saat mengisi form atau melihat tab
+tertentu?"
+Jawaban: Data sementara seperti tab aktif ( BerandaViewModel , KumpulViewModel , OlahViewModel ) dan input
+form ( BuatBatchViewModel , CatatHasilViewModel ) disimpan di ViewModel dan SavedStateHandle , sehingga
+nilainya bertahan saat konfigurasi berubah/rotasi. Sedangkan pesan sekali muncul seperti Snackbar dibungkus
+class Event<T> ( ui/common/Event.kt ) atau MutableSharedFlow(replay = 0) agar tidak muncul ulang setelah
+rotasi.
+
+8. "Kenapa untuk tanggal tidak memakai LocalDate / java.time ?"
+Jawaban: Karena minSdk aplikasi ini adalah 24 (Android 7.0), sedangkan java.time baru tersedia secara native
+mulai API 26. Jadi di PeriodRange.kt dan DateFormatId di Utils.kt digunakan Calendar dan
+SimpleDateFormat dengan Locale("id", "ID") .
+
+9. "Bagaimana menjaga keamanan autentikasi dan sesi user?"
+Jawaban: Token Bearer dan status login disimpan lewat satu pintu di SessionManager ( SharedPreferences
+mode PRIVATE ). Setiap request API otomatis disisipi token oleh AuthInterceptor . Jika suatu saat server
+mengembalikan kode 401 Unauthorized saat refreshProfile() , sesi langsung dihapus
+( sessionManager.clear() ). Selain itu, setiap layar tab mewarisi BaseTabActivity yang selalu mengecek
+sessionManager.isLoggedIn() di onStart() dan melempar user kembali ke LoginActivity jika belum login.
+
+10. "Bagaimana cara Anda memastikan logika hitung-hitungan dan query Room tidak
+salah?"
+Jawaban: Sudah dibuat pengujian otomatis di dua level:
+- Unit Test ( src/test ) untuk menguji rumus uang ( MoneyCalculator ), pembulatan stok ( StockMath ), rentang
+tanggal ( PeriodRange ), validasi WA/form, serta logika BerandaViewModel , BuatBatchViewModel , dan
+CatatHasilViewModel memakai FakeDataSource .
+
+- Instrumented Test ( src/androidTest ) menggunakan database Room in-memory nyata untuk memastikan
+query statistik DashboardRepository dan transisi status ProcessingRepository berjalan sesuai aturan.
+
+Tips Singkat Sebelum Menghadap Dosen:
+Hafalkan 4 kata kunci utama alur proyek ini:
+1. UI: XML + ViewBinding + 1 Activity per layar ( BaseTabActivity untuk 4 tab).
+2. Arsitektur: MVVM + Repository + AppContainer (DI manual).
+3. Data: Hybrid (Auth & Master sync ke REST API Retrofit + cache ke Room; Transaksi Kumpul/Olah/Dashboard di
+Room pakai Flow & withTransaction ).
+4. Keamanan & Akurasi: SessionManager + AuthInterceptor , BigDecimal untuk uang/stok,
+SavedStateHandle + Event<T> untuk rotasi layar.
+
+

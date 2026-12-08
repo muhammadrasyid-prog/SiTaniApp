@@ -5,13 +5,13 @@ import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Environment
 import android.util.Log
-import com.example.sitani.SupabaseProvider
-import com.example.sitani.ui.components.encodePhotoPaths
-import com.example.sitani.ui.components.parsePhotoPaths
-import io.github.jan.supabase.auth.auth
-import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.storage.storage
-import kotlinx.coroutines.sync.Mutex
+import com.example.sitani.SupabaseProvider // Klien singleton Supabase untuk koneksi backend
+import com.example.sitani.ui.components.encodePhotoPaths // Mengubah daftar path foto menjadi JSON string
+import com.example.sitani.ui.components.parsePhotoPaths // Memecah JSON string path foto menjadi daftar
+import io.github.jan.supabase.auth.auth // Layanan autentikasi untuk mengecek sesi pengguna aktif
+import io.github.jan.supabase.postgrest.postgrest // Klien REST untuk push dan pull data tabel Supabase
+import io.github.jan.supabase.storage.storage // Klien bucket penyimpanan foto bukti ke Supabase Storage
+import kotlinx.coroutines.sync.Mutex // Pengunci agar proses sinkronisasi tidak berjalan bersamaan
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import java.io.File
@@ -143,16 +143,18 @@ class SyncRepository(private val context: Context) {
         }.getOrDefault(System.currentTimeMillis())
     }
 
+    // Menjalankan sinkronisasi dua arah (Push data lokal + foto, lalu Pull server) dengan Mutex agar tidak ada 2 sync berjalan bersamaan
     suspend fun syncAll(): SyncResult = syncMutex.withLock {
         if (!isNetworkAvailable()) {
             return@withLock SyncResult.TidakAdaKoneksi
         }
 
-        val currentUser = SupabaseProvider.client.auth.currentUserOrNull()
+        val currentUser = SupabaseProvider.client.auth.currentUserOrNull() // Cek token JWT user aktif di Supabase Auth (dibutuhkan oleh RLS server)
         if (currentUser == null) {
             return@withLock SyncResult.BelumLogin
         }
 
+        // Daftar pasangan nama tabel Supabase dan fungsi sinkronisasinya masing-masing
         val jobs: List<Pair<String, suspend () -> TableSyncStats>> = listOf(
             "penjualan_panen" to { syncPenjualanPanen(currentUser.id) },
             "perawatan_lahan" to { syncPerawatanLahan(currentUser.id) },
@@ -162,16 +164,16 @@ class SyncRepository(private val context: Context) {
             "profiles" to { syncProfiles() }
         )
 
-        var totalTerkirim = 0
-        var totalDiterima = 0
-        var totalFotoNaik = 0
-        var totalFotoTurun = 0
-        val galatPerTabel = mutableMapOf<String, String>()
-        val gagalPerItem = mutableMapOf<String, String>()
+        var totalTerkirim = 0 // Akumulasi baris lokal yang berhasil diunggah
+        var totalDiterima = 0 // Akumulasi baris server yang berhasil diunduh
+        var totalFotoNaik = 0 // Akumulasi foto yang diunggah ke Supabase Storage
+        var totalFotoTurun = 0 // Akumulasi foto yang diunduh ke penyimpanan lokal
+        val galatPerTabel = mutableMapOf<String, String>() // Menyimpan pesan error per nama tabel
+        val gagalPerItem = mutableMapOf<String, String>() // Menyimpan ID baris yang gagal dikirim
 
-        for ((namaTabel, aksi) in jobs) {
+        for ((namaTabel, aksi) in jobs) { // Iterasi tiap tabel; kegagalan 1 tabel tidak menghentikan tabel lain
             runCatching {
-                val stats = aksi()
+                val stats = aksi() // stats = statistik hasil sync untuk 1 tabel
                 totalTerkirim += stats.terkirim
                 totalDiterima += stats.diterima
                 totalFotoNaik += stats.fotoNaik
@@ -180,7 +182,7 @@ class SyncRepository(private val context: Context) {
                     gagalPerItem.putAll(stats.gagalIds)
                     galatPerTabel[namaTabel] = "${stats.gagalIds.size} data gagal dikirim"
                 }
-            }.onFailure { e ->
+            }.onFailure { e -> // e = exception jika seluruh tabel gagal diproses
                 Log.e("Sync", "Gagal sinkronisasi $namaTabel", e)
                 galatPerTabel[namaTabel] = e.localizedMessage ?: e.javaClass.simpleName
             }
@@ -196,6 +198,7 @@ class SyncRepository(private val context: Context) {
         )
     }
 
+    // Helper generik: D = tipe DTO remote Supabase, E = tipe Entity lokal Room
     private suspend inline fun <reified D : Any, E> syncSatuTabel(
         tableName: String,
         getUnsynced: suspend () -> List<E>,

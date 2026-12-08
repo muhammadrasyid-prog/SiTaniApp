@@ -1,0 +1,24 @@
+\section{Manajemen Foto Bukti \& Storage}
+
+\subsection{Penyimpanan Foto Bukti}
+Foto bukti nota atau kegiatan transaksi diambil dari Kamera perangkat atau Galeri menggunakan \texttt{PhotoPickerField.kt}.
+
+\subsection{Struktur Path File}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Lokal HP (\texttt{buktiFotoLokal}):} File disimpan di direktori privat HP (\texttt{Pictures/}).
+    \item \textbf{Cloud Storage (\texttt{buktiFotoUrl}):} File diunggah ke Supabase Storage Bucket \texttt{"bukti"} dengan konvensi nama:
+    \texttt{\{nama\_tabel\}/\{entity\_id\}\_\{index\}\_\{timestamp\}.jpg}.
+\end{itemize}
+
+\subsection{Multi-Photo Encoding \& Decoding}
+Aplikasi mendukung hingga 3 foto bukti per transaksi. Beberapa path digabungkan menjadi satu string terenkode menggunakan karakter pemisah \texttt{|}:
+\begin{verbatim}
+fun encodePhotoPaths(paths: List<String>): String? =
+    paths.take(3).joinToString("|").ifBlank { null }
+
+fun parsePhotoPaths(encoded: String?): List<String> =
+    encoded?.split("|")?.filter { it.isNotBlank() } ?: emptyList()
+\end{verbatim}
+
+\subsection{Resiliensi Pengunduhan Foto}
+Saat melakukan \textit{pull}, jika foto gagal diunduh (misalnya karena koneksi terputus pertengahan), data teks transaksi tetap berhasil disimpan di Room, dan unduhan foto akan dicoba ulang secara otomatis pada siklus sinkronisasi berikutnya.

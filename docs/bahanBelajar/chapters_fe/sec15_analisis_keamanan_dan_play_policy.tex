@@ -1,0 +1,14 @@
+\section{Analisis Keamanan, Intent Security, \& Play Policy}
+
+\subsection{Prinsip Minimalisasi Kunci API}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Publishable API Key Only:} Aplikasi Android hanya menyimpan Supabase Publishable/Anon Key. Key ditaruh di \texttt{local.properties} dan diinjeksi via \texttt{BuildConfig}.
+    \item \textbf{Row Level Security (RLS):} Keamanan akses database PostgreSQL sepenuhnya bergantung pada token autentikasi JWT pengguna dan RLS Policy server.
+\end{itemize}
+
+\subsection{Keamanan Berkas \& Intent Security}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{exported = false}:} Aktivitas \texttt{MainActivity} tidak mengekspos komponen internal secara bebas ke aplikasi luar.
+    \item \textbf{Private Storage:} Berkas gambar dan berkas CSV disimpan di direktori privat (\texttt{cacheDir} dan \texttt{Pictures}) yang terisolasi dari aplikasi lain.
+    \item \textbf{Scoped Access FileProvider:} Pengaksesan berkas oleh aplikasi eksternal wajib melalui `FileProvider` dengan izin baca sementara.
+\end{itemize}

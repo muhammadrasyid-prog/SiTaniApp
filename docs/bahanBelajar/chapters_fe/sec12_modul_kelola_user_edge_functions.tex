@@ -1,0 +1,59 @@
+\section{Bedah Kode Modul Kelola User \& Edge Functions Client}
+
+\subsection{Bedah Kode Klien Modul User: \texttt{UserManagementRepository.kt}}
+Mendaftarkan user pengurus baru atau mereset password membutuhkan pemicuan Supabase Edge Function `manage-users`.
+
+\begin{verbatim}
+class UserManagementRepository {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        coerceInputValues = true
+    }
+
+    private suspend inline fun <reified T : Any> invoke(request: T): RawResponse {
+        val requestBody = json.encodeToString(request)
+        val response: HttpResponse = SupabaseProvider.client.functions.invoke(
+            function = "manage-users"
+        ) {
+            setBody(TextContent(requestBody, ContentType.Application.Json))
+        }
+        val rawBody = response.bodyAsText()
+        if (!response.status.isSuccess()) {
+            val err = extractError(rawBody)
+            throw ManageUsersException(err ?: "Terjadi kesalahan. Coba lagi.")
+        }
+        return RawResponse(response.status.value, rawBody)
+    }
+
+    suspend fun createUser(nama: String, email: String, password: String, role: String) {
+        val raw = invoke(CreateRequest("create", nama, email, password, role))
+        parseActionResponse(raw)
+    }
+
+    suspend fun resetPassword(userId: String, password: String) {
+        val raw = invoke(ResetPasswordRequest("reset_password", userId, password))
+        parseActionResponse(raw)
+    }
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{functions.invoke("manage-users")}: Mengirimkan HTTP POST Request ter-encode JSON ke serverless runtime Supabase Edge Function.
+    \item \texttt{CreateRequest("create", ...)}: Payload JSON yang berisi perintah aksi administrasi user.
+    \item \texttt{extractError(rawBody)}: Membongkar pesan galat JSON jika server mengembalikan status non-200 HTTP.
+\end{itemize}
+
+\subsection{Bedah Otorisasi Layar Superadmin: \texttt{MainScreen.kt}}
+\begin{verbatim}
+composable("menu/kelola-user") {
+    if (profile?.isSuperadmin == true) {
+        UserManagementScreen(profile = profile, onBack = { navController.popBackStack() })
+    } else {
+        LaunchedEffect(Unit) { navController.popBackStack() }
+    }
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+Otorisasi navigasi di mana rute `"menu/kelola-user"` memverifikasi apakah `profile.isSuperadmin == true`. Jika pengurus biasa memanggil rute ini, layar langsung di-pop keluar kembali ke halaman sebelumnya.

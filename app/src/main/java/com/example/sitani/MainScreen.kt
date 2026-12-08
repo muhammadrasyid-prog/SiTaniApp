@@ -42,12 +42,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.navigation.NavType
-import androidx.navigation.navArgument
-import com.example.sitani.data.PenjualanViewModel
-import com.example.sitani.data.KepentinganUmumViewModel
-import com.example.sitani.data.PerawatanViewModel
+import androidx.lifecycle.viewmodel.compose.viewModel // Menyediakan instance ViewModel terikat lifecycle
+import androidx.navigation.NavType // Menentukan tipe parameter rute navigasi
+import androidx.navigation.navArgument // Mendeklarasikan argumen rute seperti ID item form
+import com.example.sitani.data.PenjualanViewModel // State modul Penjualan Panen
+import com.example.sitani.data.KepentinganUmumViewModel // State modul Kepentingan Umum
+import com.example.sitani.data.PerawatanViewModel // State modul Perawatan Lahan
 import com.example.sitani.data.PupukMasukViewModel
 import com.example.sitani.data.PupukTerpakaiViewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -78,6 +78,7 @@ private fun isChildRoute(route: String?): Boolean =
         isFormRoute(route, "pupuk/masuk") ||
         isFormRoute(route, "pupuk/terpakai")
 
+// Wadah navigasi utama Jetpack Compose (Single Activity + NavHost tanpa XML) setelah login
 @Composable
 fun MainScreen(
     profile: com.example.sitani.data.Profile? = null,

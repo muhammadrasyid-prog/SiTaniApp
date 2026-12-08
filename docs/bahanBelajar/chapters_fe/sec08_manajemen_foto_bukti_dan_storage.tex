@@ -1,0 +1,72 @@
+\section{Bedah Kode Manajemen Foto Bukti \& Storage Engine}
+
+\subsection{Bedah Kode Encoding Multi-Foto (\texttt{PhotoPickerField.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/components/PhotoPickerField.kt}
+
+Aplikasi SITANI mengizinkan pengurus yayasan untuk melampirkan hingga 3 buah foto bukti per transaksi (misal: 1 foto nota pupuk dan 2 foto fisik karung pupuk). Agar tidak memecah skema database menjadi tabel anak, path (lokasi file lokal di memori HP) maupun URL cloud dari beberapa foto tersebut digabungkan menjadi satu buah string (*encoded string*) menggunakan karakter pemisah (\textit{delimiter}) berupa \textit{pipe} (\texttt{|}).
+
+\begin{verbatim}
+fun encodePhotoPaths(paths: List<String>): String? {
+    val clean = paths.map { it.trim() }.filter { it.isNotBlank() }
+    if (clean.isEmpty()) return null
+    return clean.take(3).joinToString("|")
+}
+
+fun parsePhotoPaths(encoded: String?): List<String> {
+    if (encoded.isNullOrBlank()) return emptyList()
+    return encoded.split("|")
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .distinct()
+}
+\end{verbatim}
+
+\textbf{Penjelasan Baris-demi-Baris Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{encodePhotoPaths()}:}
+    Fungsi utilitas ini menerima kumpulan daftar string (`List<String>`). Ia membersihkan spasi yang tidak disengaja dengan `trim()`, menghilangkan string yang kosong dengan `isNotBlank()`. Lalu, fungsi ini secara paksa memotong hanya maksimal 3 foto pertama menggunakan `take(3)`. Terakhir, daftar tersebut dilebur menjadi satu string dengan pemisah `|` menggunakan `joinToString("|")`.
+    \item \textbf{\texttt{parsePhotoPaths()}:}
+    Fungsi kebalikan dari enkoder. Ia memecah string tunggal dari database Room menjadi kumpulan string berdasarkan karakter `|` (`split("|")`). String dibersihkan dan fungsi `distinct()` memastikan tidak ada path duplikat (url/lokasi file yang sama persis) yang kembali masuk ke dalam daftar UI.
+\end{itemize}
+
+\subsection{Bedah Pemanggilan UI \texttt{PhotoPickerField}}
+Pada composable form input (contoh: di \texttt{app/src/main/java/com/example/sitani/PenjualanScreen.kt}):
+\begin{verbatim}
+PhotoPickerField(
+    photoPath = buktiFotoLokal,
+    onPhotoChanged = { buktiFotoLokal = it },
+    label = "Foto bukti",
+    showLabel = true,
+    modifier = Modifier.fillMaxWidth()
+)
+\end{verbatim}
+\textbf{Penjelasan Integrasi Berkas:}
+Form \texttt{PenjualanFormScreen} menyimpan string state \texttt{buktiFotoLokal} yang menampung path lokal file dari memori HP. Saat pengurus berhasil memotret foto baru menggunakan kamera, \texttt{PhotoPickerField} akan memanggil lambda \texttt{onPhotoChanged} dengan mem-passing *encoded string* path lokal baru. Variabel \texttt{buktiFotoLokal} kemudian dimasukkan ke `PenjualanFormSnapshot` dan dipantau apakah ada perubahan di layar.
+
+\subsection{Bedah Eksekusi Upload API di Sync Engine}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/SyncRepository.kt}
+
+\begin{verbatim}
+val bytes = File(path).readBytes()
+val storagePath = "$tableName/${entityId}_${index}_${System.currentTimeMillis()}.jpg"
+storageBucket.upload(storagePath, bytes) {
+    upsert = true
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{storageBucket}: Ini adalah referensi langsung ke Bucket Supabase Storage yang telah dinamai \texttt{"bukti"} (diambil via pemanggilan `SupabaseProvider.client.storage["bukti"]`).
+    \item \texttt{storagePath}: Konvensi penamaan folder *storage object* di cloud. Contoh penamaannya akan menghasilkan bentuk seperti ini: `penjualan_panen/550e8400-e29b-41d4-a716-446655440000_0_1679001234567.jpg`. Ini menjamin keunikan nama berkas tanpa ada bentrokan dengan unggahan sebelumnya.
+    \item \texttt{upsert = true}: Parameter ini memerintahkan layanan Supabase Storage untuk langsung menimpa atau menindih file lama secara mulus jika nama file tujuan ternyata sudah ada.
+\end{itemize}
+
+\subsection{Bedah Eksekusi Download API di Sync Engine}
+Saat proses *Pull* dari cloud ke lokal HP:
+\begin{verbatim}
+val targetFile = File(picturesDir, "download_${remote.id}_${index}_${System.currentTimeMillis()}.jpg")
+val bytes = storageBucket.downloadAuthenticated(url)
+targetFile.writeBytes(bytes)
+\end{verbatim}
+\textbf{Penjelasan Kode:}
+Sistem membuat berkas lokal \texttt{targetFile} di memori cache direktori privat Android (`picturesDir`). Fungsi `downloadAuthenticated()` dari Supabase SDK dipanggil untuk mengunduh stream array byte dari cloud. Byte tersebut kemudian langsung ditulis secara fisik ke dalam penyimpanan HP via `targetFile.writeBytes(bytes)`. Kumpulan path lokal baru yang diunduh lalu di-encode kembali via `encodePhotoPaths()` dan disimpan ke Room lokal via fungsi `updateBuktiFotoLokalOnly`.

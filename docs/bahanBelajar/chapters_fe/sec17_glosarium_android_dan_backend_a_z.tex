@@ -1,0 +1,20 @@
+\section{Glosarium Istilah Teknis Frontend A--Z}
+
+\begin{description}[leftmargin=*]
+    \item[AtomicInteger] Kelas Java/Kotlin thread-safe untuk mengelola angka integer tanpa risiko \textit{race condition}.
+    \item[BOM (Byte Order Mark)] Karakter khusus (\texttt{\textbackslash uFEFF}) di awal berkas teks/CSV agar aplikasi spreadsheet (Excel/Sheets) mengenali pengodean UTF-8 secara otomatis.
+    \item[Composable] Fungsi bertanda \texttt{@Composable} di Jetpack Compose yang mendefinisikan elemen antarmuka pengguna secara deklaratif.
+    \item[DAO (Data Access Object)] Antarmuka Room yang berisi kueri SQL (\texttt{@Query}, \texttt{@Upsert}) untuk manipulasi database.
+    \item[Dirty Check] Teknik membandingkan state form saat ini dengan state awal untuk mendeteksi apakah terdapat perubahan yang belum disimpan.
+    \item[DTO (Data Transfer Object)] Kelas data serialisasi yang menyesuaikan format JSON REST API Supabase.
+    \item[KSP (Kotlin Symbol Processing)] Alat kompilasi pengganti kapt yang memproses anotasi Room secara jauh lebih cepat.
+    \item[Last-Write-Wins (LWW)] Strategi penyelesaian konflik di mana data dengan timestamp \texttt{updated\_at} paling baru yang akan disimpan.
+    \item[Mutex (Mutual Exclusion)] Pengunci konkuransi coroutine yang menjamin hanya satu proses sinkronisasi yang berjalan dalam satu waktu.
+    \item[Offline-First] Arsitektur software yang menjadikan database lokal sebagai sumber utama UI, dan menganggap server sebagai target sinkronisasi sekunder.
+    \item[Recomposition] Proses di mana Jetpack Compose mengeksekusi ulang fungsi composable untuk memperbarui tampilan saat State berubah.
+    \item[Single Source of Truth] Prinsip di mana UI hanya membaca data dari satu sumber resmi (Room DB lokal).
+    \item[Soft-Delete] Teknik menandai data terhapus menggunakan timestamp \texttt{deleted\_at} tanpa menghapus baris fisik dari database.
+    \item[StateFlow] Aliran data reaktif Kotlin yang menyimpan state terbaru dan memancarkannya ke UI Compose.
+    \item[UDF (Unidirectional Data Flow)] Pola di mana state mengalir turun dari ViewModel ke UI, dan event mengalir naik dari UI ke ViewModel.
+    \item[WorkManager] Library Android Jetpack untuk mengelola pekerjaan latar belakang yang dapat diandalkan (\textit{deferrable background tasks}).
+\end{description}

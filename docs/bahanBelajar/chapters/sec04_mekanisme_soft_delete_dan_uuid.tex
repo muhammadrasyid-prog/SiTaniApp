@@ -1,0 +1,19 @@
+\section{Mekanisme Soft-Delete \& PK UUID}
+
+\subsection{Mengapa Menggunakan UUID v4?}
+Pada aplikasi terdistribusi di mana beberapa pengurus menginput data secara offline di HP masing-masing:
+\begin{itemize}[leftmargin=*]
+    \item Jika menggunakan \texttt{AUTOINCREMENT INTEGER}, HP A dan HP B sama-sama akan membuat ID \texttt{1}, \texttt{2}, \texttt{3} saat offline. Ketika online, akan terjadi bentrok Primary Key di server.
+    \item Dengan \textbf{UUID v4 acak} (\texttt{UUID.randomUUID().toString()}), setiap baris dijamin unik secara universal tanpa perlu berkonsultasi ke server terlebih dahulu.
+\end{itemize}
+
+\subsection{Prinsip Soft-Delete (\texttt{deleted\_at})}
+Penghapusan data di aplikasi \textbf{tidak pernah menggunakan \texttt{DELETE FROM}} secara langsung pada SQLite lokal maupun Postgres remote.
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Langkah Hapus Lokal:} Ketika pengguna menekan tombol \textit{Hapus}, aplikasi mengisi \texttt{deletedAt = System.currentTimeMillis()} dan mengatur \texttt{isSynced = false}.
+    \item \textbf{Penyaringan UI:} Kueri DAO menyaring data aktif menggunakan klausa \texttt{WHERE deletedAt IS NULL}. Data terhapus langsung hilang dari UI.
+    \item \textbf{Sinkronisasi Hapus:} Saat sync berjalan, baris dengan \texttt{deletedAt} terisi dikirim ke Supabase. HP pengurus lain yang melakukan \textit{pull} akan menerima timestamp \texttt{deletedAt} tersebut dan memperbarui database lokalnya.
+\end{enumerate}
+
+\subsection{Mencegah Data Loss}
+Pendekatan ini menjamin bahwa penghapusan data tersebar ke seluruh perangkat pengurus tanpa risiko menghapus data yang tidak sengaja terlewat saat sinkronisasi.

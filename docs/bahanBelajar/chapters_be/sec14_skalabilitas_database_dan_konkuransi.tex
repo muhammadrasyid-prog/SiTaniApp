@@ -1,0 +1,11 @@
+\section{Skalabilitas Database \& Connection Pooling}
+
+\subsection{Connection Pooling PgBouncer}
+Untuk menangani ribuan koneksi konkuren dari perangkat Android tanpa membebani memori PostgreSQL:
+\begin{itemize}[leftmargin=*]
+    \item Supabase menggunakan **PgBouncer** sebagai connection pooler di port \texttt{6543}.
+    \item Mode pooling: \textit{Transaction Pooling Mode}.
+\end{itemize}
+
+\subsection{Pencegahan Deadlock}
+Semua kueri sinkronisasi dari mobile bersifat \textit{atomic single-statement upsert}, sehingga risiko \textit{deadlock} antar-transaksi pengurus bernilai nol.

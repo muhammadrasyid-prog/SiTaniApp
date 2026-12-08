@@ -1,0 +1,35 @@
+\section{Alur Kerja Fitur Utama (End-to-End)}
+
+\subsection{Alur Autentikasi (Login \& Sesi)}
+\begin{enumerate}
+    \item Buka aplikasi. \texttt{SessionManager} mengecek apakah \textit{JWT Token} ada di memori HP.
+    \item Jika tidak ada, masuk \texttt{LoginScreen}. User input Email \& Password.
+    \item Android memanggil \texttt{AuthRepository.login()} ke API Supabase.
+    \item Supabase membalas token JWT valid. Token disimpan ke `SharedPreferences`. User masuk Dasbor.
+    \item Jika aplikasi *idle* 7 hari (\texttt{ProcessLifecycleOwner}), token dicabut dan ditendang kembali ke Login.
+\end{enumerate}
+
+\subsection{Alur Input Transaksi (Offline)}
+\begin{enumerate}
+    \item Di \texttt{PenjualanFormScreen}, user mengisi form, mengambil 3 foto nota (disimpan di /Pictures HP).
+    \item User menekan *Simpan*. Sistem membuat UUID v4 baru secara lokal.
+    \item ViewModel menyisipkan data (\texttt{INSERT}) ke Room Database. Kolom \texttt{isSynced} bernilai \texttt{0} (false). Kolom \texttt{buktiFotoLokal} berisi lokasi *path* foto fisik.
+    \item UI kembali ke layar list. \texttt{StateFlow} membaca data dari Room, List UI langsung muncul tanpa menunggu server.
+\end{enumerate}
+
+\subsection{Alur Sinkronisasi Data \& Foto (Push \& Pull)}
+\begin{enumerate}
+    \item \texttt{WorkManager} (terjadwal) atau tombol "Sinkron" (manual) ditekan.
+    \item \texttt{SyncRepository} mengunci \texttt{Mutex}. Mengecek ketersediaan internet \& token JWT.
+    \item \textbf{Tahap PUSH:} Menarik baris \texttt{isSynced == 0} dari Room. File foto fisik lokal di-upload ke Supabase Storage. URL *cloud*-nya disimpan. Data JSON di-Upsert ke PostgREST. Jika berhasil, \texttt{isSynced} diubah menjadi \texttt{1}.
+    \item \textbf{Tahap PULL:} Menarik (*download*) seluruh baris terbaru dari Supabase. Membandingkan \texttt{updated\_at}. Jika data cloud lebih baru, data di Room ditimpa (*Last-Write-Wins*). Jika ada URL foto baru, didownload secara *background* ke memori HP.
+\end{enumerate}
+
+\subsection{Alur Tambah Akun Pengurus Baru (Superadmin)}
+\begin{enumerate}
+    \item User dengan `role = 'superadmin'` masuk ke tab \texttt{Kelola User}.
+    \item Mengisi email, password, dan nama pengurus baru.
+    \item Menekan simpan. Klien tidak mengirim ke PostgREST, melainkan menembak URL **Edge Function \texttt{manage-users}**.
+    \item Deno Function memverifikasi JWT sang penelpon. Jika sah Superadmin, Deno menggunakan Kunci \textit{Service Role} untuk mendaftarkan akun rahasia tersebut ke GoTrue Auth Supabase.
+    \item *Database Trigger* PostgreSQL menangkap *event* pembuatan ini, mengekstrak nama, dan memasukkannya ke tabel publik \texttt{profiles}. Deno mengembalikan respon *Success*.
+\end{enumerate}

@@ -1,0 +1,14 @@
+\section{Strategi Testing \& Kualitas Kode}
+
+\subsection{Pengujian Unit (\texttt{SitaniUnitTest.kt})}
+Pengujian unit dijalankan secara otomatis untuk memastikan fungsi-fungsi logika bisnis inti berjalan 100\% benar:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{photoPaths\_parsesLegacySingleAndMultiUpToThree}:} Memastikan parsing string path foto tunggal maupun terenkode multi-foto (hingga 3 foto) berfungsi akurat.
+    \item \textbf{\texttt{syncMutex\_serializesConcurrentSyncRuns}:} Menguji bahwa dua coroutine yang memanggil sync secara bersamaan akan dieksekusi secara serial (satu per satu) oleh \texttt{Mutex}.
+    \item \textbf{\texttt{appDatabase\_hasExplicitMigration2To3}:} Memastikan objek migrasi skema Room versi 2 ke 3 terdefinisi dengan benar.
+    \item \textbf{\texttt{formatRingkasanSatuan\_groupsByUnitWithoutMixing}:} Memastikan agregasi stok pupuk mengelompokkan satuan sejenis tanpa mencampur satuan yang berbeda.
+    \item \textbf{\texttt{sessionGuard\_tracksFormAndSyncActivity}:} Memastikan counter \texttt{SessionGuard} secara tepat memblokir penutupan sesi saat form/sync aktif.
+    \item \textbf{\texttt{moneyFormatter\_formatsIndonesianCurrencyCorrectly}:} Memastikan format Rupiah penuh (\texttt{1.250.000}) dan ringkas (\texttt{1,25 M}) terformat presisi.
+    \item \textbf{\texttt{csvEscape\_escapesDelimitersNewlinesAndFormulaInjection}:} Memastikan proteksi formula injection dan pemisah CSV bekerja 100\% aman.
+\end{enumerate}

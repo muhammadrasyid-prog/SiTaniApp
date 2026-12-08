@@ -1,0 +1,16 @@
+\section{Jadwal Sync \& Android WorkManager}
+
+\subsection{Jadwal Sinkronisasi Terjadwal}
+Aplikasi menyediakan pengaturan sinkronisasi otomatis terjadwal yang dapat dikonfigurasi pengurus di layar \texttt{SyncSettingsScreen.kt}.
+\begin{itemize}[leftmargin=*]
+    \item Default jadwal: 2 kali sehari (contoh jam \texttt{07.00} pagi dan \texttt{17.00} sore).
+    \item Pengurus dapat menambah hingga 3 slot waktu (\texttt{SyncTimeSlot}).
+\end{itemize}
+
+\subsection{Komponen \texttt{SyncScheduler} \& \texttt{SyncWorker}}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{SyncSettings.kt}:} Menyimpan daftar slot waktu dan preferensi status jadwal di \texttt{SharedPreferences}.
+    \item \textbf{\texttt{SyncScheduler.kt}:} Menghitung selisih milidetik antara waktu saat ini dengan jam sync berikutnya, lalu menjadwalkan \texttt{OneTimeWorkRequestBuilder<SyncWorker>()} menggunakan \texttt{WorkManager.enqueueUniqueWork()}.
+    \item \textbf{Constraint Network:} Pekerjaan diatur dengan syarat \texttt{NetworkType.CONNECTED}.
+    \item \textbf{\texttt{SyncWorker.kt}:} Kelas \texttt{CoroutineWorker} yang mengeksekusi \texttt{syncRepository.syncAll()} di latar belakang dan menghitung ulang jadwal berikutnya saat selesai.
+\end{enumerate}

@@ -1,0 +1,28 @@
+\section{Manajemen Stok Pupuk \& Validasi Real-Time}
+
+\subsection{Problem Domain Satuan Pupuk}
+Pupuk organik (seperti kotoran sapi/kambing) dibeli oleh yayasan dalam satuan fleksibel seperti \textbf{Karung}, \textbf{Kol/Colt}, atau \textbf{Kg}. Menimpa atau memaksakan konversi otomatis antar satuan (misal 1 Kol = X Kg) tidak akurat dan tidak sesuai dengan kondisi nyata di lapangan.
+
+\subsection{Aturan Agregasi Stok}
+Stok pupuk dihitung secara dinamis menggunakan kueri agregasi SQL pada Room DB:
+\begin{verbatim}
+SELECT
+    namaPupuk,
+    satuan,
+    (SUM(masuk) - SUM(terpakai)) AS stok
+FROM (...)
+GROUP BY LOWER(TRIM(namaPupuk)), LOWER(TRIM(satuan))
+\end{verbatim}
+Hasilnya dikelompokkan secara independen per kombinasi nama dan satuan (contoh: \textit{"Kotoran Sapi: 30 karung + 2 kol"}).
+
+\subsection{Validasi Real-Time Mencegah Stok Minus}
+Pada form \texttt{PupukTerpakaiFormScreen.kt}:
+\begin{enumerate}[leftmargin=*]
+    \item Saat pengurus memilih nama pupuk dan satuan, ViewModel menghitung \texttt{stokTersedia}.
+    \item Jika kuantitas yang diinput melebihi \texttt{stokTersedia}:
+    \begin{itemize}
+        \item Tombol \textit{Simpan} diubah menjadi non-aktif (\texttt{enabled = false}).
+        \item Ditampilkan pesan peringatan merah: \textit{"Melebihi stok. Maksimal X [satuan]"}.
+    \end{itemize}
+    \item Saat mengedit transaksi lama, kuantitas pemakaian data itu sendiri ditambahkan kembali ke kalkulasi \texttt{stokTersedia} agar validasi tetap akurat.
+\end{enumerate}

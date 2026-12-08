@@ -1,0 +1,109 @@
+\usepackage{iftex}
+\ifXeTeX
+    \usepackage{fontspec}
+    \IfFontExistsTF{TeX Gyre Termes}{%
+        \setmainfont{TeX Gyre Termes}%
+    }{%
+        \setmainfont{Liberation Serif}%
+    }
+    \setsansfont{Liberation Sans}
+    \usepackage{amsmath,amssymb}
+    \IfFontExistsTF{Droid Sans Fallback}{%
+        \newfontfamily\fwfont{Droid Sans Fallback}[Scale=0.85]%
+    }{%
+        \IfFontExistsTF{Noto Sans CJK TC}{%
+            \newfontfamily\fwfont{Noto Sans CJK TC}[Scale=0.85]%
+        }{%
+            \newcommand{\fwfont}{}%
+        }%
+    }
+    \newfontfamily\cyrfont{Liberation Serif}
+    \newcommand{\fw}[1]{{\fwfont #1}}\newcommand{\cyr}[1]{{\cyrfont #1}}
+\else
+    \newcommand{\fw}[1]{#1}\newcommand{\cyr}[1]{#1}
+    \usepackage[T1]{fontenc}
+    \usepackage[utf8]{inputenc}
+    \usepackage{lmodern}
+    \usepackage{amsmath,amssymb}
+\fi
+
+\IfFileExists{bahasai.ldf}{\usepackage[indonesian]{babel}}{\usepackage[english]{babel}}
+
+\usepackage[a4paper,top=23mm,bottom=18mm,left=13mm,right=13mm,columnsep=7.1mm,headheight=11mm,headsep=3mm,footskip=7mm]{geometry}
+
+\usepackage{graphicx,xcolor,booktabs,multirow,makecell,tabularx,array,enumitem,microtype,tikz,fancyhdr,titlesec,caption,stfloats,balance}
+\usetikzlibrary{arrows.meta,positioning,fit,calc,backgrounds}
+\usepackage[hidelinks]{hyperref}
+
+% ---- Menghilangkan header dan footer ----
+\pagestyle{empty}
+\fancypagestyle{plain}{
+    \fancyhf{}
+    \renewcommand{\headrulewidth}{0pt}
+    \renewcommand{\footrulewidth}{0pt}
+}
+
+\definecolor{biru}{HTML}{2A78D6}
+\definecolor{oranye}{HTML}{EB6834}
+\definecolor{abu}{HTML}{9A9993}
+\definecolor{birumuda}{HTML}{E8F1FC}
+\definecolor{oranyemuda}{HTML}{FDEEE6}
+\definecolor{abumuda}{HTML}{F2F2F0}
+
+% ---- spasi dan pemenggalan (teks rata kanan-kiri) ----
+\setlength{\parindent}{4mm}
+\setlength{\parskip}{0pt}
+\lefthyphenmin=3
+\righthyphenmin=3
+\hyphenpenalty=600
+\emergencystretch=2em
+\frenchspacing
+\setlist{nosep,leftmargin=*,labelindent=2mm}
+
+% ---- heading: tingkat 1 (I.), 2 (A.), 3 (1)) ----
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\thesubsubsection}{\arabic{subsubsection})}
+
+\titleformat{\section}{\fontsize{9}{11}\selectfont\bfseries\MakeUppercase}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\fontsize{9}{11}\selectfont\bfseries\itshape\MakeUppercase}{\thesubsection.}{0.6em}{}
+\titleformat{\subsubsection}{\fontsize{9}{11}\selectfont\itshape\MakeUppercase}{\thesubsubsection}{0.5em}{}
+
+\titlespacing*{\section}{0pt}{7pt plus 2pt}{3pt}
+\titlespacing*{\subsection}{0pt}{5pt plus 2pt}{2pt}
+\titlespacing*{\subsubsection}{0pt}{4pt plus 1pt}{1pt}
+
+% ---- keterangan gambar dan tabel ----
+\DeclareCaptionLabelFormat{tabelromawi}{\textsc{Tabel #2}}
+\DeclareCaptionTextFormat{kapitalkecil}{\textsc{#1}}
+
+\captionsetup[table]{labelformat=tabelromawi,labelsep=newline,textformat=kapitalkecil,font={footnotesize},justification=centering,skip=3pt}
+\captionsetup[figure]{name=Gambar,labelfont=bf,labelsep=period,font={footnotesize},justification=justified,singlelinecheck=true,skip=3pt}
+
+\renewcommand{\thetable}{\Roman{table}}
+
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt}
+\setlength{\intextsep}{6pt plus 2pt}
+\setlength{\dbltextfloatsep}{8pt plus 2pt minus 2pt}
+
+\renewcommand{\arraystretch}{1.08}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\tabfont}{\fontsize{7.6}{9}\selectfont}
+
+\makeatletter
+\newcommand{\inputtab}[1]{\@@input #1 }
+\makeatother
+
+% ---- Box Konsep untuk Ensiklopedia Belajar ----
+\newenvironment{conceptbox}[1][Konsep Kunci]{%
+    \par\vspace{1.5ex}\noindent
+    \begingroup\color{biru}\rule{\linewidth}{1.2pt}\par\endgroup
+    \vspace{0.4ex}
+    \noindent{\sffamily\bfseries\color{biru} #1}\par
+    \vspace{0.4ex}\small
+}{%
+    \par\vspace{0.6ex}
+    \begingroup\color{biru}\rule{\linewidth}{0.8pt}\par\endgroup
+    \vspace{1.5ex}
+}

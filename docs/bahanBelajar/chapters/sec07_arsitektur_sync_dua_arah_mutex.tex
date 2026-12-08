@@ -1,0 +1,29 @@
+\section{Arsitektur Sync Dua Arah \& Mutex Lock}
+
+\subsection{Isolasi Konkuransi Mutex}
+Seluruh proses sinkronisasi dibungkus oleh pengunci \texttt{syncMutex}:
+\begin{verbatim}
+companion object { internal val syncMutex = Mutex() }
+suspend fun syncAll(): SyncResult = syncMutex.withLock { ... }
+\end{verbatim}
+Hal ini menjamin bahwa trigger manual dari tombol UI, trigger otomatis saat app dibuka, dan trigger WorkManager tidak pernah berjalan bertabrakan.
+
+\subsection{Algoritma Tahap Push (Lokal ke Cloud)}
+Untuk setiap tabel transaksi:
+\begin{enumerate}[leftmargin=*]
+    \item Ambil baris lokal dengan \texttt{isSynced == false}.
+    \item Jika ada foto bukti lokal baru, unggah berkas fisik ke Supabase Storage terlebih dahulu. Simpan URL storage ke \texttt{buktiFotoUrl}.
+    \item Lakukan \texttt{upsert()} baris DTO ke Supabase REST API.
+    \item Panggil \texttt{markSyncedIfUnchanged(id, sentUpdatedAt)}. Jika \texttt{updatedAt} di Room belum berubah sejak sync dimulai, set \texttt{isSynced = true}.
+\end{enumerate}
+
+\subsection{Algoritma Tahap Pull (Cloud ke Lokal)}
+\begin{enumerate}[leftmargin=*]
+    \item Minta seluruh baris data terbaru dari Supabase.
+    \item Bandingkan dengan data lokal:
+    \begin{itemize}
+        \item Jika belum ada di Room: Masukkan sebagai data baru.
+        \item Jika sudah ada di Room dan \texttt{isSynced == true}: Jika \texttt{updatedAt} server lebih baru dari \texttt{updatedAt} lokal, perbarui data lokal (\textit{Last-Write-Wins}).
+    \end{itemize}
+    \item Jika server memiliki \texttt{buktiFotoUrl} yang belum diunduh ke HP, unduh berkas gambar dan perbarui \texttt{buktiFotoLokal}.
+\end{enumerate}

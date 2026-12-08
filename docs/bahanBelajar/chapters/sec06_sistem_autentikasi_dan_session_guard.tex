@@ -1,0 +1,28 @@
+\section{Sistem Autentikasi \& Session Guard}
+
+\subsection{Autentikasi Supabase Auth}
+Autentikasi menggunakan Supabase Auth (Email + Password).
+\begin{itemize}[leftmargin=*]
+    \item Pendaftaran publik mandiri dimatikan. Akun pengurus dibuat oleh Superadmin via dashboard Supabase atau modul Kelola User.
+    \item Sesi login disimpan secara terenkripsi di \texttt{SharedPreferences} lokal HP (\texttt{autoSaveToStorage = true}).
+\end{itemize}
+
+\subsection{Manajemen Sesi Offline \& Idle Timeout}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Offline Mode:} Pengurus dapat membuka aplikasi dan tetap terautentikasi meskipun HP sedang tidak memiliki jaringan internet.
+    \item \textbf{Idle Timeout:} Variabel \texttt{SESSION\_IDLE\_LIMIT\_DAYS = 7} di \texttt{SessionManager.kt}. Jika aplikasi ditinggalkan di background lebih dari 7 hari, saat app dibuka kembali, \texttt{SessionManager} memicu event logout otomatis.
+\end{itemize}
+
+\subsection{Mekanisme Proteksi \texttt{SessionGuard}}
+Untuk mencegah pengguna ter-logout paksa saat sedang menginput transaksi panjang atau saat proses sinkronisasi latar belakang berjalan:
+\begin{verbatim}
+object SessionGuard {
+    private val forms = AtomicInteger(0)
+    private val syncs = AtomicInteger(0)
+    val busy: StateFlow<Boolean> // true jika form/sync aktif
+
+    fun formEntered() { forms.incrementAndGet(); refresh() }
+    fun formExited() { forms.decrementAndGet(); refresh() }
+}
+\end{verbatim}
+Fungsi \texttt{performSignOut} menunda penutupan sesi sampai \texttt{SessionGuard.busy} bernilai \texttt{false}.

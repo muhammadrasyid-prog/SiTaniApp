@@ -1,0 +1,16 @@
+\section{Analisis Keamanan \& Play Policy}
+
+\subsection{Prinsip Minimalisasi Hak Akses}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Publishable API Key Only:} Aplikasi Android hanya menyimpan Supabase Publishable/Anon Key. \textbf{Dilarang keras} memasukkan Service Role Key di client Android.
+    \item \textbf{Row Level Security (RLS):} Seluruh keamanan tabel PostgreSQL diatur di server Supabase via RLS policy: hanya user terautentikasi (\texttt{authenticated}) yang diizinkan melakukan kueri SELECT/INSERT/UPDATE.
+\end{itemize}
+
+\subsection{Keamanan Component \& Intent Security}
+\begin{itemize}[leftmargin=*]
+    \item Activity \texttt{MainActivity} tidak mengekspos komponen internal secara bebas (\texttt{exported = false} kecuali untuk launcher).
+    \item Berkas internal disimpan di privat app storage (\texttt{context.filesDir} / \texttt{cacheDir}) dan hanya diekspos melalui \texttt{FileProvider} sementara.
+\end{itemize}
+
+\subsection{Privasi Data \& Data Safety}
+Aplikasi tidak mengumpulkan data pribadi pelacak iklan (*third-party trackers*). Seluruh data transaksi merupakan aset privat milik Yayasan Arrofi'i.

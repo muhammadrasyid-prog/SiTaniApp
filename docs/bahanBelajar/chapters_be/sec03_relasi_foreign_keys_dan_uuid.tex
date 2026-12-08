@@ -1,0 +1,31 @@
+\section{Bedah Relasi Foreign Keys \& Integritas Data Multi-Sistem}
+
+\subsection{Relasi Antar Skema (\texttt{public} $\rightarrow$ \texttt{auth})}
+Tidak seperti database monolitik biasa, Supabase menggunakan beberapa skema (\textit{schema namespace}) di PostgreSQL. Data transaksi aplikasi berada di skema \texttt{public}, sedangkan sistem login terisolasi di skema \texttt{auth}.
+
+Setiap tabel transaksi mewajibkan field pencatat:
+\begin{verbatim}
+created_by UUID NOT NULL REFERENCES auth.users(id)
+\end{verbatim}
+
+\textbf{Mengapa Relasi Lintas Skema Ini Penting?}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Integritas Jejak Audit (\textit{Audit Trail}):} Mencegah pencatatan transaksi anonim. Database akan menolak secara paksa jika \texttt{created\_by} diisi dengan UUID yang tidak tercatat di sistem login (\textit{foreign key constraint violation}).
+    \item \textbf{Verifikasi Filter RLS:} Kolom \texttt{created\_by} ini kelak dapat digunakan oleh Row Level Security jika yayasan menginginkan aturan ketat: "Pengurus A hanya boleh membaca dan mengubah transaksi A".
+\end{enumerate}
+
+\subsection{Filosofi Primary Key UUID v4 vs Auto-Increment}
+Pilihan Primary Key (PK) adalah tulang punggung dari arsitektur \textit{Offline-First}.
+
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Kelemahan \texttt{AUTOINCREMENT / BIGSERIAL}:}
+    Jika HP-A offline dan mencatat panen, HP-A mungkin mengira ID terbarunya adalah `1`. Jika HP-B juga offline dan mencatat pengeluaran, ia juga akan memakai ID `1`. Saat koneksi jaringan pulih, keduanya mencoba melakukan \textit{insert} ke server secara bersamaan. Terjadilah \textbf{Collision (Bentrok Primary Key)}.
+    \item \textbf{Kekuatan \texttt{UUID v4}:}
+    UUID adalah string 128-bit yang digenerate murni dari mesin angka acak pseudorandom. Klien Android (\texttt{java.util.UUID.randomUUID()}) langsung membuat PK yang sah saat HP sedang *offline* di kebun. Secara matematis kosmik, probabilitas terjadinya UUID yang sama di dua HP yang berbeda bernilai nyaris nol mutlak.
+\end{itemize}
+
+\subsection{Definisi Default Function \texttt{gen\_random\_uuid()}}
+\begin{verbatim}
+id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+\end{verbatim}
+Meski klien Android wajib dan selalu mengirimkan UUID, kami menetapkan fungsi bawaan PostgreSQL \texttt{gen\_random\_uuid()} (dari ekstensi kriptografi \texttt{pgcrypto}) sebagai \textit{default fallback}. Jika di kemudian hari SITANI membuat portal aplikasi web/admin yang menyisipkan data tanpa mengirimkan parameter ID, *database* akan secara proaktif mengisi kekosongan tersebut dengan UUID valid.

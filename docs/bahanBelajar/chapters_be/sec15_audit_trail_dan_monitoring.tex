@@ -1,0 +1,11 @@
+\section{Audit Trail \& Monitoring Log Backend}
+
+\subsection{Fasilitas Telemetri Supabase}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{API Logs:} Mencatat seluruh HTTP Request yang masuk ke Postgrest (Status Code, Latency, IP).
+    \item \textbf{Auth Logs:} Mencatat peristiwa login, refresh token, dan kegagalan autentikasi.
+    \item \textbf{Edge Function Logs:} Menampilkan keluaran \texttt{console.log} dan galat dari skrip \texttt{manage-users}.
+\end{itemize}
+
+\subsection{Kolom Audit Internal}
+Setiap baris data mencatat identitas pembuat (\texttt{created\_by}) dan riwayat pembaruan (\texttt{created\_at}, \texttt{updated\_at}).

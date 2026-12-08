@@ -1,0 +1,34 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\input{preamble}
+
+\raggedbottom
+\begin{document}
+\twocolumn[{%
+{\fontsize{9}{11}\selectfont
+\noindent\textbf{PETUNJUK BELAJAR \& PENGANTAR UMUM --- }Dokumen ini disusun secara mendalam (\textit{comprehensive study guide}) sebagai bahan persiapan live presentasi, demo aplikasi, dan sesi tanya-jawab dosen penguji untuk proyek \textbf{SITANI Mobile} (Sistem Informasi Pengelolaan Lahan Pertanian - Yayasan Arrofi'i). Setiap bagian dirancang untuk memberikan pemahaman arsitektural, teknis kode Kotlin/Compose/Room/Supabase, hingga strategi menjawab pertanyaan penguji secara percaya diri.\par}
+
+\vspace{2mm}
+\noindent\textbf{KATA KUNCI PEMBELAJARAN --- }Offline-First Architecture, Jetpack Compose, Room SQLite, Supabase Auth/Postgrest/Storage/Functions, Dual-Way Sync Engine, Mutex Concurrency, Soft-Delete, UUID PK, WorkManager, RLS Security, CSV Formula Injection Protection.
+\vspace{4mm}
+}]
+
+\input{chapters/sec01_pendahuluan_dan_domain}
+\input{chapters/sec02_arsitektur_mvvm_offline_first}
+\input{chapters/sec03_model_data_dan_erd_room}
+\input{chapters/sec04_mekanisme_soft_delete_dan_uuid}
+\input{chapters/sec05_manajemen_stok_pupuk_tanpa_konversi}
+\input{chapters/sec06_sistem_autentikasi_dan_session_guard}
+\input{chapters/sec07_arsitektur_sync_dua_arah_mutex}
+\input{chapters/sec08_manajemen_foto_bukti_dan_storage}
+\input{chapters/sec09_jadwal_sync_dan_workmanager}
+\input{chapters/sec10_jetpack_compose_ui_dan_design_system}
+\input{chapters/sec11_komponen_form_dan_input_kustom}
+\input{chapters/sec12_modul_kelola_user_edge_functions}
+\input{chapters/sec13_modul_export_csv_dan_keamanan}
+\input{chapters/sec14_strategi_testing_dan_kualitas_kode}
+\input{chapters/sec15_analisis_keamanan_dan_play_policy}
+\input{chapters/sec16_pitch_deck_playbook_dan_qa}
+\input{chapters/sec17_glosarium_android_dan_backend_a_z}
+\input{chapters/sec18_lembar_contekan_mental_dan_rumus}
+
+\end{document}

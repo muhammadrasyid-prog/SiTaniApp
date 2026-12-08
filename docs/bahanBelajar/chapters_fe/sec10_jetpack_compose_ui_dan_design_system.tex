@@ -1,0 +1,94 @@
+\section{Bedah Kode Jetpack Compose UI, Insets, \& Motion System}
+
+\subsection{Bedah Kode Design System \& Palette (\texttt{ui/theme/Color.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/theme/Color.kt}
+
+Aplikasi menggunakan skema warna yang diadaptasi dari Figma Design System. Warna dikhususkan memiliki \textit{contrast-ratio} tinggi agar tulisan tetap jelas terbaca oleh pengurus saat aplikasi dibuka di bawah sinar matahari lapangan.
+
+\begin{verbatim}
+val BrandPrimary = Color(0xFF2D7A4F)  // Hijau Utama (Tombol Utama, FAB, Accent)
+val BrandDark = Color(0xFF0F2A1B)     // Hijau Tua (Hero Card, TopBar, Header Dasbor)
+val BrandStrong = Color(0xFF1F5C38)   // Hijau Kuat (Teks Sukses, Icon Aktif)
+val SurfaceWhite = Color(0xFFFFFFFF)  // Background Kartu (Card Container)
+val SurfacePage = Color(0xFFF4F6F2)   // Background Halaman (Scaffold)
+val TextPrimary = Color(0xFF101828)   // Teks Judul Utama
+val TextSecondary = Color(0xFF6B7280) // Teks Keterangan & Subtitle
+val DangerStrong = Color(0xFFDC2626)  // Merah Kuat (Tombol Hapus, Pesan Galat)
+val WarningStrong = Color(0xFFB45309) // Jingga Kuat (Label Belum Sinkron, Indikator)
+\end{verbatim}
+Tema standar Material 3 diterapkan via \texttt{Theme.kt}, namun pengaturan *Dynamic Color* dimatikan secara statis.
+
+\subsection{Bedah Kode System Bar Insets (\texttt{SitaniTopBar.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/layout/SitaniTopBar.kt}
+
+Secara bawaan (*default*), ikon di ujung atas HP (seperti ikon jam, baterai, sinyal) berwarna gelap. Jika latar belakang layar aplikasi ternyata juga berwarna gelap (misal: di layar Login atau Dasbor yang menggunakan \texttt{BrandDark}), ikon sistem tersebut tidak akan terbaca dan tenggelam.
+
+\begin{verbatim}
+@Composable
+fun AdaptiveStatusBarEffect(isDarkHeader: Boolean) {
+    val view = LocalView.current
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as Activity).window
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = !isDarkHeader
+        }
+    }
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode \& Pemanggilan Berkas:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{WindowCompat.getInsetsController}: Memanggil API kontrol window sistem OS Android.
+    \item \texttt{isAppearanceLightStatusBars = !isDarkHeader}: Jika parameter boolean \texttt{isDarkHeader} adalah `true`, maka `isAppearanceLightStatusBars` disetel ke `false`. Android akan secara ajaib mengubah warna seluruh ikon status bar sistem (jam, baterai) menjadi warna **putih cerah** (karena warna status barnya gelap).
+    \item \textbf{Dipanggil Oleh:}
+    Fungsi utilitas ini dipanggil oleh UI \texttt{LoginScreen.kt} (`AdaptiveStatusBarEffect(isDarkHeader = true)`) dan \texttt{MainScreen.kt} (`AdaptiveStatusBarEffect(isDarkHeader = currentRoute == "dasbor")`). Layar transaksi lainnya menggunakan header terang (putih), sehingga ikon sistem dikembalikan otomatis ke warna gelap kustom.
+\end{itemize}
+
+\subsection{Bedah Kode Efek Interaksi Motion (\texttt{MotionSystem.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/motion/MotionSystem.kt}
+
+Agar kartu atau tombol tidak kaku seperti batu saat ditekan, kita membuat *Custom Modifier* Kotlin agar elemen UI menyusut (*scale-down*) secara elastis seperti memencet bantalan karet sungguhan, disertai getaran sentuh.
+
+\begin{verbatim}
+fun Modifier.sitaniPressable(
+    pressedScale: Float = 0.97f,
+    hapticType: SitaniHapticType = SitaniHapticType.Light,
+    onClick: () -> Unit
+): Modifier = composed {
+    var isPressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) pressedScale else 1f,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 400f)
+    )
+    val haptic = LocalHapticFeedback.current
+
+    this
+        .graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+        }
+        .pointerInput(Unit) {
+            detectTapGestures(
+                onPress = {
+                    isPressed = true
+                    if (hapticType == SitaniHapticType.Light) {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    }
+                    tryAwaitRelease()
+                    isPressed = false
+                },
+                onTap = { onClick() }
+            )
+        }
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode \& Pemanggilan Berkas:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{animateFloatAsState(...) \& spring(...)}: Memerintahkan mesin Compose Animation untuk mengubah nilai skala target dari ukuran normal `1f` (100\%) menjadi `0.97f` (97\%) saat `isPressed == true`, menggunakan kurva fisika pegas (`dampingRatio=0.7`, memantul lembut).
+    \item \texttt{graphicsLayer \{ scaleX = scale; scaleY = scale \}}: API grafis akselerasi GPU yang mengubah ukuran tampilan Composable secara fisik tanpa mengubah tata letak layout aslinya (*bounds constraint* tidak berubah).
+    \item \texttt{pointerInput \{ detectTapGestures (...) \}}: Menyadap ketukan jari pada layar. Saat jari mendarat (`onPress`), memicu State `isPressed = true`, dan saat jari diangkat (`tryAwaitRelease()`), mengembalikan `isPressed = false`.
+    \item \textbf{Dipanggil Oleh:}
+    Custom modifier interaktif ini dipanggil pada kartu transaksi \texttt{UserCardRow} di \texttt{UserManagementScreen.kt}, dan tombol beralih tab di \texttt{PupukScreen.kt}.
+\end{itemize}

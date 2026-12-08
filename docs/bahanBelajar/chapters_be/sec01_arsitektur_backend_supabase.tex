@@ -1,0 +1,23 @@
+\section{Arsitektur Cloud Backend Supabase \& Komponen Infrastruktur}
+
+\subsection{Konteks Penggunaan Backend Backend-as-a-Service (BaaS)}
+Untuk aplikasi \textbf{Offline-First} seperti SITANI, backend tidak bertanggung jawab mengolah logika UI atau merender HTML. Backend hanya bertugas sebagai \textbf{pusat penyinkron data (Data Sync Hub)} dan \textbf{pusat verifikasi identitas (Source of Truth untuk Keamanan)}.
+
+Kami memilih \textbf{Supabase} karena langsung mengekspos PostgreSQL menjadi REST API yang cocok untuk operasi sinkronisasi dua arah secara instan.
+
+\subsection{Lima Pilar Infrastruktur Inti Supabase}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{PostgreSQL Database:} Database relasional tangguh (v15+) yang menampung 6 tabel utama transaksi yayasan.
+    \item \textbf{PostgREST API Engine:} Middleware otomatis (\textit{gateway}) yang mengubah skema PostgreSQL (tabel, view, fungsi) langsung menjadi endpoint HTTP RESTful secara seketika (\textit{on-the-fly}). Tidak perlu repot menulis kode \texttt{Controller} secara manual.
+    \item \textbf{GoTrue Auth Engine:} Layanan mikrosevis autentikasi terpusat berbasis JWT (JSON Web Token). Mengurus pendaftaran, login, dan pemutakhiran token sesi secara independen.
+    \item \textbf{Supabase Storage:} Object Storage (kompatibel dengan protokol S3) untuk mengarsipkan file statis/biner, khususnya foto bukti nota/kegiatan pertanian.
+    \item \textbf{Deno Edge Functions:} Serverless runtime yang mengeksekusi kode TypeScript secara mandiri (terpisah dari database) untuk menjalankan operasi berskala \textit{God-Mode} seperti kelola user superadmin.
+\end{enumerate}
+
+\subsection{Alur Komunikasi Klien Android dengan Backend Cloud}
+Klien Android berkomunikasi langsung dengan Postgrest REST API:
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Format Payload:} Aplikasi mengirim data sinkronisasi dalam format JSON (\textit{Data Transfer Object}).
+    \item \textbf{Header Otorisasi:} Setiap permintaan HTTP (GET/POST/UPSERT) harus menyertakan header \texttt{Authorization: Bearer <JWT\_TOKEN>} dan header \texttt{apikey}.
+    \item \textbf{Data Privacy:} Meskipun endpoint API publik dapat ditebak orang luar, data tidak akan bocor karena layer keamanan internal PostgreSQL (Row Level Security) akan memotong dan menolak kueri berdasarkan otorisasi token.
+\end{itemize}

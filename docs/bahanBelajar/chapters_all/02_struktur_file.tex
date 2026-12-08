@@ -1,0 +1,40 @@
+\section{Struktur File Proyek}
+Berikut adalah susunan folder dan file krusial (gabungan Frontend \& Backend) di dalam repositori \texttt{SITANI}:
+
+\begin{verbatim}
+sitaniApp/
+|-- build.gradle.kts                # Konfigurasi Gradle root
+|-- app/src/main/
+|   |-- AndroidManifest.xml         # Daftar permission (Kamera, Internet) & FileProvider
+|   `-- java/com/example/sitani/
+|       |-- MainActivity.kt         # Entry point aplikasi tunggal (ComponentActivity)
+|       |-- AppRoot.kt              # Root NavHost (Router navigasi antar layar)
+|       |-- SessionManager.kt       # Pengelola status login, JWT token, & auto-logout
+|       |
+|       |-- data/                   # Lapisan Data (Lokal & Cloud)
+|       |   |-- AppDatabase.kt      # Definisi Room DB (Tabel & Migrasi)
+|       |   |-- Daos.kt             # Akses SQL lokal (PenjualanDao, PerawatanDao, dll)
+|       |   |-- Entities.kt         # Model Skema Tabel SQLite Room
+|       |   |-- Dtos.kt             # Model Data Transfer JSON untuk Supabase (REST API)
+|       |   |-- AuthRepository.kt   # Mengelola Login/Logout ke Supabase GoTrue
+|       |   |-- SyncRepository.kt   # Mesin utama Sinkronisasi Data & Foto
+|       |   `-- SyncWorker.kt       # Pekerja background sinkronisasi (WorkManager)
+|       |
+|       |-- ui/                     # Lapisan Jetpack Compose (Tampilan)
+|       |   |-- theme/Color.kt      # Token warna desain (BrandPrimary, DangerStrong)
+|       |   |-- components/         # Komponen UI Reusable (SitaniTopBar, MoneyField)
+|       |   |-- motion/             # Animasi interaktif (sitaniPressable, NumberCounter)
+|       |   `-- layout/             # Wadah aplikasi (SitaniBottomNav)
+|       |
+|       |-- DasborScreen.kt         # Layar Dasbor (UI)
+|       |-- DasborViewModel.kt      # Logika perhitungan agregasi saldo & stok pupuk
+|       |-- PenjualanScreen.kt      # Layar daftar transaksi panen & Form Input
+|       `-- ... (Layar transaksi lainnya)
+|
+`-- supabase/                       # Kode Infrastruktur Backend Cloud
+    |-- migrations/                 # Skrip SQL untuk membangun tabel & kebijakan RLS
+    |   `-- 20230501_init.sql       # Berisi DDL PostgreSQL & Trigger function
+    `-- functions/
+        `-- manage-users/           # Deno Edge Function untuk kelola akun (Superadmin)
+            `-- index.ts            # Skrip TypeScript Serverless
+\end{verbatim}

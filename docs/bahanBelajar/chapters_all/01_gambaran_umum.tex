@@ -1,0 +1,46 @@
+\section{Gambaran Umum \& Cara Kerja Aplikasi}
+\textbf{SITANI Mobile} (\texttt{com.example.sitani}) adalah aplikasi Android \textit{native} berbahasa Kotlin yang dibuat untuk membantu pengurus Yayasan Arrofi'i mengelola keuangan dan lahan pertanian, bahkan saat berada di \textit{blank spot} (tanpa sinyal internet).
+
+\subsection{Fitur Utama Aplikasi}
+\begin{enumerate}
+    \item \textbf{Login \& Keamanan Sesi:} Autentikasi aman berbasis JWT dengan penjaga sesi (\textit{Session Guard}) dan \textit{auto-logout} jika aplikasi \textit{idle} 7 hari.
+    \item \textbf{Dasbor Statistik (Offline):} Menyajikan kalkulasi saldo berjalan bersih (Pemasukan - Pengeluaran) secara \textit{real-time}, beserta informasi sisa stok pupuk.
+    \item \textbf{Manajemen Transaksi (Offline-First):} Mencatat 4 jenis transaksi: \textbf{Penjualan Panen, Perawatan Lahan, Kepentingan Umum}, dan \textbf{Pupuk (Masuk/Terpakai)}. Semua data dan foto disimpan di memori HP (Room DB) tanpa perlu *loading* server.
+    \item \textbf{Sinkronisasi Latar Belakang (Dua Arah):} Menggunakan \textbf{WorkManager} untuk secara otomatis mengirim data ke *cloud* (Push) dan menarik data dari *cloud* (Pull) pada jam yang dijadwalkan ketika sinyal internet tersedia.
+    \item \textbf{Export Laporan (CSV):} Mengunduh seluruh rekap transaksi ke dalam format *spreadsheet* secara aman via \texttt{FileProvider}.
+    \item \textbf{Kelola User (Superadmin Mode):} Hak akses khusus tingkat awan (\textit{Edge Function}) untuk membuat akun pengurus baru atau mereset \textit{password}, tanpa membuka celah registrasi publik.
+\end{enumerate}
+
+\subsection{Teknologi \& Pola Arsitektur yang Dipakai}
+\begin{itemize}
+    \item \textbf{Bahasa \& Platform:} Kotlin, Android SDK, Gradle Kotlin DSL (\texttt{.kts}).
+    \item \textbf{UI Toolkit:} \textbf{Jetpack Compose} (Deklaratif 100\%, tanpa XML Layout). Navigasi ditangani secara terpusat lewat \texttt{NavHost} (Single Activity Architecture).
+    \item \textbf{Pola Arsitektur Frontend:} \textbf{MVVM} (Model - View - ViewModel) + Repository Pattern. Menggunakan \texttt{StateFlow} untuk reaktivitas UI yang instan.
+    \item \textbf{Database Lokal Android:} \textbf{Room SQLite} (\texttt{AppDatabase}), menyimpan 6 tabel entitas. Relasi antar data ditangani di tingkat ViewModel.
+    \item \textbf{Backend Cloud (BaaS):} \textbf{Supabase}.
+    \begin{itemize}
+        \item \textbf{PostgreSQL:} Database relasional pusat (terlindungi Row Level Security / RLS).
+        \item \textbf{PostgREST:} \textit{Middleware} API REST otomatis tempat Android melakukan \textit{Upsert}.
+        \item \textbf{Storage:} Penyimpanan S3 untuk mengamankan byte fisik dari foto bukti nota.
+        \item \textbf{Edge Functions:} Deno TypeScript runtime untuk eksekusi API \texttt{manage-users}.
+    \end{itemize}
+    \item \textbf{Koneksi Jaringan Android:} Ktor Client + Supabase-kt SDK.
+\end{itemize}
+
+\subsection{Alur Arsitektur MVVM + Offline-First Sync}
+\begin{verbatim}
+[ UI (Jetpack Compose) ]
+       | (observe StateFlow & kirim aksi)
+       v
+[ ViewModel (ex: PenjualanViewModel) ]
+       | (panggil fungsi CRUD)
+       v
+[ Room DAO (ex: PenjualanDao) ] <---> [ SQLite Database (Lokal HP) ]
+       ^
+       | (Sinkronisasi Berkala via WorkManager / Mutex Lock)
+       v
+[ SyncRepository (Ktor Client / Supabase-kt) ]
+       | (Push & Pull JSON DTO + JWT Token)
+       v
+[ Supabase Cloud (PostgREST API + PostgreSQL RLS + Storage) ]
+\end{verbatim}

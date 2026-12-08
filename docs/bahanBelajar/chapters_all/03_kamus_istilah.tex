@@ -1,0 +1,16 @@
+\section{Kamus Istilah Teknis (Bahasa Santai)}
+\begin{itemize}
+    \item \textbf{Offline-First:} Aplikasi dirancang untuk mengutamakan memori lokal HP. Tidak butuh loading internet saat *save* data. Internet hanya dipakai diam-diam di balik layar untuk *nge-backup* (Sync).
+    \item \textbf{Jetpack Compose:} Cara baru bikin UI Android. Dulu pakai file XML terpisah, sekarang UI murni ditulis pakai kode Kotlin. Kalau datanya berubah, UI-nya merender ulang sendiri (*Recomposition*).
+    \item \textbf{StateFlow:} Pipa air reaktif. Kalau Room DB memancarkan data baru ke pipa ini, UI yang langganan (*observe*) ke pipa ini langsung berubah detiknya juga.
+    \item \textbf{Room / SQLite:} Database lokal yang hidup di dalam memori internal HP. Tempat berteduhnya seluruh entitas.
+    \item \textbf{Supabase (BaaS):} Server cloud siap pakai. Kita tidak usah pusing membuat server, *hosting*, atau *routing* API dari nol. Cukup tempel database, API sudah langsung jalan.
+    \item \textbf{PostgREST:} Translator otomatis Supabase. Ia mengubah permintaan JSON dari Android menjadi kueri SQL ke PostgreSQL.
+    \item \textbf{Upsert:} Gabungan \textit{Update} dan \textit{Insert}. Operasi pintar yang melempar data ke server dengan aturan: "Kalau ID ini belum ada, masukkan. Kalau sudah ada, timpa yang lama."
+    \item \textbf{RLS (Row Level Security):} Satpam database di Supabase. Dia memastikan orang yang mencoba meminta data via API benar-benar punya token izin (sedang login).
+    \item \textbf{JWT (JSON Web Token):} Tiket masuk konser digital. Diberikan ke HP saat berhasil login. Berisi identitas user. Ada batas waktu (kedaluwarsa), jadi harus terus diperpanjang otomatis di belakang layar.
+    \item \textbf{WorkManager:} Fitur Android untuk menjadwalkan tugas. Walau aplikasi ditutup/HP di-restart, sinkronisasi jam 7 pagi akan tetap tereksekusi.
+    \item \textbf{Soft-Delete:} Cara menghapus data tanpa *beneran* dihapus dari database. Cukup kasih cap stempel waktu di kolom \texttt{deleted\_at}. UI akan menyembunyikan data yang ada cap-nya ini.
+    \item \textbf{Mutex (Mutual Exclusion):} Polisi lalu lintas sinkronisasi. Kalau ada 2 proses sync yang mau jalan bebarengan, Mutex akan menyuruh salah satu antri.
+    \item \textbf{Deno Edge Function:} Server bayangan. Potongan kode (\textit{script}) TypeScript yang dieksekusi di *cloud* untuk pekerjaan rahasia (seperti kelola user), agar kunci \textit{god-mode} tidak bocor ke APK.
+\end{itemize}

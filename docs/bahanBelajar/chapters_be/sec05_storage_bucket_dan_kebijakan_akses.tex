@@ -1,0 +1,39 @@
+\section{Bedah Supabase Storage Bucket \& Proteksi Berkas Foto}
+
+\subsection{Filosofi Object Storage}
+PostgreSQL terlalu berat untuk menyimpan data biner besar (foto/video/PDF) dalam kolom \texttt{BYTEA}. Supabase memisahkan file fisik ke infrastruktur \textbf{S3-Compatible Object Storage}, dan kita hanya menaruh path/URL filenya saja (\texttt{bukti\_foto\_url VARCHAR(500)}) di tabel database.
+
+\subsection{Konfigurasi Bucket \texttt{"bukti"}}
+Kami membuat Bucket khusus dengan ID \texttt{"bukti"} melalui Dashboard Supabase.
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Public Access: Dimatikan (Private Bucket).} File tidak bisa diakses langsung via URL browser biasa. Client harus mengirim Token JWT otorisasi (\textit{downloadAuthenticated}) untuk mengunduh gambar.
+    \item \textbf{Limit Ukuran File:} Dibatasi maksimal 5 MB per berkas foto. Jika Android mengirim 6 MB, request akan ditolak dengan kode \texttt{400 Bad Request}.
+    \item \textbf{MIME Type Constraint:} Hanya file \texttt{image/jpeg} dan \texttt{image/png} yang diterima (mencegah user iseng/hacker mengunggah \textit{script} berbahaya berformat \texttt{.html} atau \texttt{.sh}).
+\end{itemize}
+
+\subsection{Hierarki Folder Virtual}
+Storage mengadopsi path URL layaknya direktori. Pada Frontend Android (\texttt{SyncRepository.kt}), file diunggah dengan konvensi:
+\texttt{\{nama\_tabel\}/\{entity\_id\}\_\{index\}\_\{timestamp\}.jpg}.
+
+\subsection{Storage RLS Policies (PostgreSQL terintegrasi)}
+Secara luar biasa, Supabase mendaftarkan metadata setiap file Storage ke dalam tabel internal PostgreSQL (\texttt{storage.objects}). Hal ini memungkinkan kita membatasi hak akses file gambar dengan script RLS SQL standar!
+
+\subsubsection{1. Kebijakan Upload Foto (INSERT)}
+\begin{verbatim}
+CREATE POLICY "Upload Foto Pengurus"
+ON storage.objects FOR INSERT
+TO authenticated
+WITH CHECK (bucket_id = 'bukti');
+\end{verbatim}
+\textbf{Penjelasan Kode:}
+Token berstatus \texttt{authenticated} diizinkan mengunggah (\texttt{INSERT}) file, HANYA JIKA file tersebut diarahakan ke bucket yang bernama \texttt{"bukti"}.
+
+\subsubsection{2. Kebijakan Unduh Foto (SELECT)}
+\begin{verbatim}
+CREATE POLICY "Baca Foto Pengurus"
+ON storage.objects FOR SELECT
+TO authenticated
+USING (bucket_id = 'bukti');
+\end{verbatim}
+\textbf{Penjelasan Kode:}
+Pengurus terautentikasi dapat melihat (\texttt{SELECT}) daftar metadata dan mengunduh byte foto dari bucket \texttt{"bukti"} milik yayasan. Publik atau \textit{anonymous user} akan ditolak mentah-mentah (HTTP \texttt{401 Unauthorized}).

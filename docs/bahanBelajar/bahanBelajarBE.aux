@@ -1,0 +1,69 @@
+\relax 
+\providecommand \babel@aux [2]{\global \let \babel@toc \@gobbletwo }
+\@nameuse{bbl@beforestart}
+\providecommand\hyper@newdestlabel[2]{}
+\providecommand\HyField@AuxAddToFields[1]{}
+\providecommand\HyField@AuxAddToCoFields[2]{}
+\babel@aux{indonesian}{}
+\@writefile{toc}{\contentsline {section}{\numberline {I}Arsitektur Cloud Backend Supabase \& Komponen Infrastruktur}{1}{section.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Konteks Penggunaan Backend Backend-as-a-Service (BaaS)}{1}{subsection.1.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Lima Pilar Infrastruktur Inti Supabase}{1}{subsection.1.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {C}Alur Komunikasi Klien Android dengan Backend Cloud}{1}{subsection.1.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {II}Bedah Skema Database PostgreSQL (Data Definition Language / DDL)}{1}{section.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}1. Tabel Transaksi Utama: \texttt  {penjualan\_panen}}{1}{subsection.2.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}2. Tabel Profil User (\texttt  {public.profiles})}{2}{subsection.2.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {III}Bedah Relasi Foreign Keys \& Integritas Data Multi-Sistem}{2}{section.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Relasi Antar Skema (\texttt  {public} $\rightarrow $ \texttt  {auth})}{2}{subsection.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Filosofi Primary Key UUID v4 vs Auto-Increment}{2}{subsection.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {C}Definisi Default Function \texttt  {gen\_random\_uuid()}}{2}{subsection.3.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IV}Bedah Keamanan Row Level Security (RLS) PostgreSQL}{2}{section.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Filosofi RLS: Filter Keamanan Tingkat Baris}{2}{subsection.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Mengaktifkan RLS}{3}{subsection.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {C}Script RLS Policy Transaksi SITANI}{3}{subsection.4.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {1)}1. Kebijakan Akses Baca (SELECT)}{3}{subsubsection.4.3.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2)}2. Kebijakan Akses Tulis (INSERT / UPDATE)}{3}{subsubsection.4.3.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {V}Bedah Supabase Storage Bucket \& Proteksi Berkas Foto}{3}{section.5}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Filosofi Object Storage}{3}{subsection.5.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Konfigurasi Bucket \texttt  {"bukti"}}{3}{subsection.5.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {C}Hierarki Folder Virtual}{3}{subsection.5.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {D}Storage RLS Policies (PostgreSQL terintegrasi)}{4}{subsection.5.4}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {1)}1. Kebijakan Upload Foto (INSERT)}{4}{subsubsection.5.4.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsubsection}{\numberline {2)}2. Kebijakan Unduh Foto (SELECT)}{4}{subsubsection.5.4.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VI}Bedah Kode Deno Edge Function: \texttt  {manage-users}}{4}{section.6}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Mengapa Menggunakan Edge Function?}{4}{subsection.6.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Kode Sumber Lengkap: \texttt  {index.ts}}{4}{subsection.6.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {C}Bedah Logika Baris-demi-Baris}{5}{subsection.6.3}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VII}REST API PostgREST \& Mekanisme Operasi Upsert}{5}{section.7}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Apa itu PostgREST?}{5}{subsection.7.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Mekanisme Upsert (\textit  {Insert or Update})}{6}{subsection.7.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {VIII}Soft-Delete \& Konsistensi Sinkronisasi}{6}{section.8}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Mengapa Data Tidak Dihapus Fisik dari PostgreSQL?}{6}{subsection.8.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Mekanisme Soft-Delete di Backend}{6}{subsection.8.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {IX}Database Triggers \& Functions (PL/pgSQL)}{6}{section.9}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Mencegat Manipulasi Waktu: Trigger \texttt  {updated\_at}}{6}{subsection.9.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Otomatisasi Profil: Trigger \texttt  {handle\_new\_user}}{7}{subsection.9.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {X}Autentikasi JWT \& Role Management}{7}{section.10}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Struktur Token JWT Supabase}{7}{subsection.10.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Pembedaan Role \texttt  {admin} vs \texttt  {superadmin}}{7}{subsection.10.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XI}Optimasi Indeks \& Performa Database}{7}{section.11}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Kebutuhan Indeksing untuk Sinkronisasi}{7}{subsection.11.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}ScriptPembuatan B-Tree Indexes}{7}{subsection.11.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XII}Konfigurasi Environment \& Secrets}{8}{section.12}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Manajemen Kunci API Supabase}{8}{subsection.12.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Isolasi Secrets pada Edge Function}{8}{subsection.12.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XIII}Backup Database \& Disaster Recovery}{8}{section.13}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Strategi Pembackupan Supabase}{8}{subsection.13.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Manual Backup via Supabase CLI}{8}{subsection.13.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XIV}Skalabilitas Database \& Connection Pooling}{8}{section.14}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Connection Pooling PgBouncer}{8}{subsection.14.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Pencegahan Deadlock}{8}{subsection.14.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XV}Audit Trail \& Monitoring Log Backend}{8}{section.15}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}Fasilitas Telemetri Supabase}{8}{subsection.15.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Kolom Audit Internal}{8}{subsection.15.2}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XVI}Playbook Presentasi Backend \& QA Terpadu}{8}{section.16}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}20 Kumpulan Prediksi Pertanyaan \& Jawaban Teknis Penguji (Khusus Backend)}{8}{subsection.16.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XVII}Glosarium Istilah Backend A--Z}{10}{section.17}\protected@file@percent }
+\@writefile{toc}{\contentsline {section}{\numberline {XVIII}Lembar Contekan SQL \& Config Backend}{10}{section.18}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {A}SQL Script Cepat RLS Policy}{10}{subsection.18.1}\protected@file@percent }
+\@writefile{toc}{\contentsline {subsection}{\numberline {B}Perintah Deployment Edge Function}{10}{subsection.18.2}\protected@file@percent }
+\gdef \@abspage@last{10}

@@ -1,0 +1,107 @@
+\section{Bedah Kode Sinkronisasi Dua Arah (Engine Sync) \& Isolasi Mutex}
+
+\subsection{Bedah Kode Mutex Concurrency Lock: \texttt{SyncRepository.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/SyncRepository.kt}
+
+Tantangan utama dari aplikasi \textit{Offline-First} adalah mencegah terjadinya proses sinkronisasi ganda. Misalnya: ketika sinkronisasi jadwal otomatis dari `WorkManager` sedang berjalan di latar belakang, pengurus bisa saja menekan tombol "Sinkronkan Sekarang" di UI secara bersamaan.
+
+\begin{verbatim}
+class SyncRepository(private val context: Context) {
+    companion object {
+        internal val syncMutex = Mutex()
+    }
+
+    suspend fun syncAll(): SyncResult = syncMutex.withLock {
+        if (!isNetworkAvailable()) return@withLock SyncResult.TidakAdaKoneksi
+        val currentUser = SupabaseProvider.client.auth.currentUserOrNull()
+            ?: return@withLock SyncResult.BelumLogin
+
+        val jobs = listOf(
+            "penjualan_panen" to { syncPenjualanPanen(currentUser.id) },
+            "perawatan_lahan" to { syncPerawatanLahan(currentUser.id) },
+            "kepentingan_umum" to { syncKepentinganUmum(currentUser.id) },
+            "pupuk_masuk" to { syncPupukMasuk(currentUser.id) },
+            "pupuk_terpakai" to { syncPupukTerpakai(currentUser.id) },
+            "profiles" to { syncProfiles() }
+        )
+
+        for ((namaTabel, aksi) in jobs) {
+            runCatching {
+                val stats = aksi()
+                // Menjumlahkan totalTerkirim, totalDiterima, totalFotoNaik, totalFotoTurun
+            }.onFailure { e ->
+                galatPerTabel[namaTabel] = e.localizedMessage ?: e.javaClass.simpleName
+            }
+        }
+        return SyncResult.Berhasil(...)
+    }
+}
+\end{verbatim}
+
+\textbf{Rincian Fungsi \& Pemanggilan Berkas:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{syncMutex = Mutex()}:}
+    Membuat objek Mutex (Mutual Exclusion) singleton dari library Coroutines.
+    \item \textbf{\texttt{syncMutex.withLock \{ ... \}}:}
+    Mengunci seluruh blok proses sinkronisasi. Jika pemicu sinkronisasi manual dipanggil saat \textit{sync} latar belakang masih berjalan, pemicu kedua akan ditunda (\textit{suspend}) sampai pemicu pertama selesai mengeksekusi blok ini secara keseluruhan.
+    \item \textbf{\texttt{SupabaseProvider.client.auth}:}
+    Memanggil instance Supabase Client yang diinisialisasi di \texttt{app/src/main/java/com/example/sitani/AuthRepository.kt} untuk memastikan hanya pengguna yang memiliki sesi aktif yang bisa melakukan sinkronisasi.
+\end{itemize}
+
+---
+
+\subsection{Bedah Kode Engine Sync Per Tabel: \texttt{syncSatuTabel()}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/SyncRepository.kt}
+
+Untuk menghindari duplikasi kode sinkronisasi pada kelima tabel transaksi, logika sinkronisasi dibungkus dalam fungsi \textit{inline reified} generik bernama `syncSatuTabel()`. Fungsi ini mengatur tahap Push (Lokal ke Server) dan Pull (Server ke Lokal).
+
+\begin{verbatim}
+private suspend inline fun <reified D : Any, E> syncSatuTabel(
+    tableName: String,
+    getUnsynced: suspend () -> List<E>,
+    getById: suspend (String) -> E?,
+    upsertRow: suspend (E) -> Unit,
+    markSyncedIfUnchanged: suspend (String, Long) -> Int,
+    updateBuktiFotoUrlOnly: suspend (String, String) -> Unit,
+    updateBuktiFotoLokalOnly: suspend (String, String?) -> Unit,
+    idOf: (E) -> String,
+    localPathOf: (E) -> String?,
+    entityUrlOf: (E) -> String?,
+    updatedAtOf: (E) -> Long,
+    isSyncedOf: (E) -> Boolean,
+    toRemoteDto: (E) -> D,
+    decodeRemoteList: suspend () -> List<RemoteRow<E>>
+): TableSyncStats
+\end{verbatim}
+
+### Alur Kerja Tahap Push (Lokal $\rightarrow$ Cloud):
+
+1. **Ambil Data Lokal (`getUnsynced()`):**
+   Memanggil DAO Room (misal: `penjualanDao.getUnsynced()`) untuk mengambil seluruh entitas transaksi di HP yang berstatus `isSynced == false`.
+
+2. **Unggah Foto Bukti:**
+   Jika `localPathOf` menghasilkan path foto fisik (JPEG/PNG) yang valid di HP, sistem akan membaca byte file fisik via `File(path).readBytes()` dan mengunggahnya ke Supabase Storage Bucket `bukti` via `storageBucket.upload(storagePath, bytes)`.
+   URL file di cloud yang dihasilkan kemudian disimpan kembali ke Room via kueri `updateBuktiFotoUrlOnly`.
+
+3. **Upsert ke Supabase REST API:**
+   Entitas lokal yang sudah lengkap dengan URL foto (\texttt{toRemoteDto()}) dikirimkan ke Postgrest API Supabase via fungsi `upsert()`. `Upsert` akan memasukkan baris baru (INSERT) jika UUID belum ada di cloud, atau memperbarui baris (UPDATE) jika UUID sudah ada.
+
+4. **Kunci Sukses Sinkronisasi (`markSyncedIfUnchanged`):**
+   Ini adalah tahap paling krusial. Sistem memanggil DAO:
+   `markSyncedIfUnchanged(id, sentUpdatedAt)`.
+   Kueri SQL ini (\texttt{UPDATE ... SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt}) hanya akan menandai data sebagai `isSynced = true` JIKA `updatedAt` di Room belum berubah. Jika pengurus yayasan kebetulan sedang **mengedit** transaksi tersebut di layar form tepat saat proses Push berlangsung, `updatedAt` lokal akan berubah, kueri ini akan gagal di Room, dan `isSynced` tetap `false` agar revisi pengurus tidak hilang dan tetap akan terunggah pada putaran sinkronisasi berikutnya.
+
+### Alur Kerja Tahap Pull (Cloud $\rightarrow$ Lokal):
+
+1. **Ambil Data Cloud (`decodeRemoteList()`):**
+   Mengeksekusi HTTP GET ke Supabase dan menerjemahkan respon JSON ke daftar `RemoteRow<E>`.
+
+2. **Evaluasi Resolusi Konflik (Last-Write-Wins):**
+   Untuk setiap baris yang turun dari cloud:
+   \begin{itemize}
+       \item Jika belum ada di Room lokal $\rightarrow$ Masukkan sebagai data baru.
+       \item Jika sudah ada di Room lokal dan `isSynced == true` $\rightarrow$ Jika timestamp `remote.updatedAt` lebih baru dari `local.updatedAt`, perbarui data lokal.
+   \end{itemize}
+
+3. **Unduh Foto Bukti Baru:**
+   Jika URL foto dari cloud belum ada padanannya di memori HP, aplikasi memanggil `storageBucket.downloadAuthenticated(url)` untuk mengunduh byte gambar secara utuh, lalu menyimpannya ke folder privat `/Pictures/` di HP pengurus via `targetFile.writeBytes(bytes)`. Kueri `updateBuktiFotoLokalOnly` lalu dieksekusi agar gambar dapat ditampilkan di antarmuka Compose secara offline di kemudian hari.

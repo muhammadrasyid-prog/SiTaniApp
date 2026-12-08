@@ -1,0 +1,71 @@
+\section{Bedah Arsitektur MVVM & Layer Auth Repository}
+
+\subsection{Pola Arsitektur MVVM + Offline-First}
+Aplikasi SITANI memisahkan kode ke dalam tiga layer utama:
+egin{enumerate}[leftmargin=*]
+    \item 	extbf{View (UI Composable):} Bertempat di 	exttt{app/src/main/java/com/example/sitani/*.kt} dan 	exttt{ui/components/*.kt}.
+    \item 	extbf{ViewModel:} Bertempat di 	exttt{app/src/main/java/com/example/sitani/data/*ViewModel.kt}.
+    \item 	extbf{Repository & DAO:} Bertempat di 	exttt{app/src/main/java/com/example/sitani/data/}.
+\end{enumerate}
+
+\subsection{Bedah Kode Klien Cloud & Auth: 	exttt{AuthRepository.kt}}
+	extbf{Lokasi Berkas:} 	exttt{app/src/main/java/com/example/sitani/AuthRepository.kt}
+
+egin{verbatim}
+object SupabaseProvider {
+    val client = createSupabaseClient(
+        supabaseUrl = BuildConfig.SUPABASE_URL,
+        supabaseKey = BuildConfig.SUPABASE_KEY
+    ) {
+        install(Auth) {
+            alwaysAutoRefresh = true
+            autoLoadFromStorage = true
+            autoSaveToStorage = true
+            enableLifecycleCallbacks = true
+        }
+        install(Postgrest)
+        install(Storage)
+        install(Functions)
+    }
+}
+
+class AuthRepository {
+    private val auth get() = SupabaseProvider.client.auth
+
+    val sessionStatus: StateFlow<SessionStatus> get() = auth.sessionStatus
+
+    suspend fun login(email: String, password: String) {
+        auth.signInWith(Email) {
+            this.email = email
+            this.password = password
+        }
+    }
+
+    suspend fun logout() {
+        auth.signOut()
+    }
+}
+\end{verbatim}
+
+\subsection{Relasi Pemanggilan Berkas & Dependensi}
+egin{itemize}[leftmargin=*]
+    \item 	extbf{Memanggil Module SDK:} 	exttt{Auth}, 	exttt{Postgrest}, 	exttt{Storage}, dan 	exttt{Functions} dari library Supabase BOM 3.8.0.
+    \item 	extbf{Diakses oleh Berkas Lain:}
+    egin{itemize}
+        \item Dipanggil oleh 	exttt{MainActivity.kt} (	exttt{app/src/main/java/com/example/sitani/MainActivity.kt}) untuk inisialisasi 	exttt{AuthRepository()}.
+        \item Dipanggil oleh 	exttt{LoginScreen.kt} (	exttt{app/src/main/java/com/example/sitani/LoginScreen.kt}) untuk mengeksekusi 	exttt{repo.login(email, password)}.
+        \item Dipanggil oleh 	exttt{SyncRepository.kt} (	exttt{app/src/main/java/com/example/sitani/data/SyncRepository.kt}) melalui 	exttt{SupabaseProvider.client} untuk kueri Postgrest dan upload foto ke Storage.
+        \item Dipanggil oleh 	exttt{UserManagementRepository.kt} (	exttt{app/src/main/java/com/example/sitani/data/UserManagementRepository.kt}) via 	exttt{SupabaseProvider.client.functions} untuk memanggil Edge Function 	exttt{manage-users}.
+    \end{itemize}    \item \textbf{UI Layer (Jetpack Compose):} Bersifat \textit{declarative} dan \textit{stateless}. UI membaca state dari ViewModel via \texttt{collectAsState()} dan memicu \textit{user event}.
+    \item \textbf{ViewModel Layer:} Mengelola \texttt{StateFlow} dan \texttt{SharedFlow}. ViewModel bertahan dari \textit{configuration change} (seperti rotasi layar) dan menggabungkan beberapa aliran data Room menggunakan \texttt{combine()}.
+    \item \textbf{Repository Layer:} Bertindak sebagai \textit{Single Source of Truth}. UI \textbf{hanya membaca dan menulis ke Room Database lokal}, bukan langsung ke API REST Supabase.
+    \item \textbf{Local Database Layer (Room):} Menyimpan entitas transaksi secara terstruktur di SQLite lokal HP.
+    \item \textbf{Remote Engine (\texttt{SyncRepository}):} Menjalankan proses sinkronisasi latar belakang untuk mengirim data lokal ke Supabase dan menarik data terbaru dari server.
+\end{itemize}
+
+\subsection{Keunggulan Arsitektur Offline-First}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Zero Latency Input:} Pengisian form tidak tertahan oleh \textit{network round-trip}.
+    \item \textbf{Resiliensi Koneksi:} Kegagalan koneksi seluler tidak menggagalkan penyimpanan data pengurus.
+    \item \textbf{Beban Server Ringan:} Pengambilan data daftar transaksi langsung dibaca dari indeks SQLite lokal.
+\end{enumerate}

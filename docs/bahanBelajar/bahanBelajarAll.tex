@@ -1,0 +1,36 @@
+\documentclass[10pt,a4paper,onecolumn]{article}
+\input{preamble}
+\usepackage{hyperref}
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue,
+    filecolor=magenta,      
+    urlcolor=cyan,
+    pdftitle={Panduan Lengkap Kode Proyek SITANI Mobile},
+}
+\raggedbottom
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Panduan Lengkap Kode Proyek SITANI Mobile}\\[1ex]
+{\small\bfseries (Bahan Belajar \& Tanya-Jawab Dosen Penguji)}\\[0.5ex]
+{\footnotesize Sistem Informasi Pengelolaan Lahan Pertanian (Yayasan Arrofi'i)}
+\end{center}
+\vspace{3mm}
+\hrule
+\vspace{4mm}
+
+Dokumen ini disusun sebagai panduan belajar untuk memahami seluruh kode pada proyek \textbf{SITANI Mobile} (Aplikasi Android Offline-First terintegrasi dengan Backend Cloud Supabase). Disusun dengan bahasa yang sederhana, runtut, dan sesuai persis dengan arsitektur di \textit{repository} saat ini.
+
+\tableofcontents
+\newpage
+
+\input{chapters_all/01_gambaran_umum}
+\input{chapters_all/02_struktur_file}
+\input{chapters_all/03_kamus_istilah}
+\input{chapters_all/04_alur_kerja}
+\input{chapters_all/05_penjelasan_file}
+\input{chapters_all/06_komponen_ui}
+\input{chapters_all/07_tanya_jawab}
+
+\end{document}

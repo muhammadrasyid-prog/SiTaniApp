@@ -1,0 +1,33 @@
+\section{REST API PostgREST \& Mekanisme Operasi Upsert}
+
+\subsection{Apa itu PostgREST?}
+Pada arsitektur backend konvensional, programmer harus membuat skrip controller (di PHP/Node.js/Python) untuk melakukan kueri \texttt{SELECT * FROM penjualan} dan mencetaknya menjadi JSON untuk aplikasi mobile. \textbf{PostgREST} adalah mesin (*web server*) ditulis dalam bahasa \textit{Haskell} yang menyingkirkan pekerjaan membosankan tersebut. Ia menempel langsung ke PostgreSQL. Segala tabel, relasi, dan fungsi SQL akan terekspos secara otomatis (*auto-generated*) menjadi endpoint RESTful API instan.
+
+Sebagai contoh, klien Android hanya perlu memanggil:
+\begin{verbatim}
+GET /rest/v1/penjualan_panen?is_synced=eq.false
+\end{verbatim}
+
+\subsection{Mekanisme Upsert (\textit{Insert or Update})}
+Pada arsitektur *Offline-First*, sinkronisasi dari mobile ke cloud tidak menggunakan \texttt{POST} (Insert murni) atau \texttt{PATCH} (Update murni), melainkan \textbf{UPSERT}.
+
+Jika klien Android mengirimkan perintah ini melalui SDK \texttt{supabase-kt}:
+\begin{verbatim}
+supabase.postgrest[penjualan_panen].upsert(dtoData)
+\end{verbatim}
+
+Di balik layar, PostgREST akan menerjemahkannya menjadi perintah SQL:
+\begin{verbatim}
+INSERT INTO public.penjualan_panen (id, created_by, total_harga, ...)
+VALUES ('550e8400-e29b-41d4-a716-446655440000', 'uuid-user-1', 500000, ...)
+ON CONFLICT (id) 
+DO UPDATE SET 
+    total_harga = EXCLUDED.total_harga,
+    updated_at = NOW();
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{ON CONFLICT (id)}}: Jika ID UUID v4 yang dikirimkan oleh HP belum pernah ada di server cloud, baris akan di-INSERT sebagai data baru.
+    \item \textbf{\texttt{DO UPDATE}}: Namun, jika pengurus mengedit transaksi yang sudah lama ada, ID UUID tersebut pasti sudah tercatat di server (menimbulkan konflik). Klausa ini memerintahkan PostgreSQL untuk tidak menolak (*error*) data tersebut, melainkan menimpa/memperbarui isi baris yang lama dengan nilai-nilai baru yang dikirimkan klien (ditandai dengan atribut virtual \texttt{EXCLUDED}).
+\end{itemize}

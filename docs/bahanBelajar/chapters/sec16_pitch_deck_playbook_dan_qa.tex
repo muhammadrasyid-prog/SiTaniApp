@@ -1,0 +1,31 @@
+\section{Playbook Presentasi \& Prediksi Tanya-Jawab}
+
+\subsection{Alur Demo Live Presentasi (5 Menit)}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Menit 1 (Pendahuluan):} Jelaskan konteks Yayasan Arrofi'i, masalah koneksi lapangan, dan solusi \textit{Offline-First}.
+    \item \textbf{Menit 2 (Input Offline):} Matikan WiFi/Data HP. Catat penjualan panen baru dan ambil foto bukti. Tunjukkan bahwa data langsung tersimpan di Room dengan badge \textit{"Belum Sinkron"}.
+    \item \textbf{Menit 3 (Sinkronisasi):} Nyalakan WiFi/Data. Tekan tombol \textit{Sinkron}. Tunjukkan badge berubah menjadi \textit{"Tersinkron"} dan foto berhasil terunggah ke Supabase Storage.
+    \item \textbf{Menit 4 (Stok Pupuk \& Validasi):} Tunjukkan modul Pupuk. Demokan validasi real-time yang memblokir simpan saat kuantitas pemakaian melebihi stok yang tersedia.
+    \item \textbf{Menit 5 (Export CSV \& Closing):} Tunjukkan modul Export CSV. Ekspor rekap keuangan dan bagikan file CSV.
+
+\end{enumerate}
+
+\subsection{Prediksi Tanya-Jawab Dosen Penguji}
+
+\textbf{Q1: Mengapa memakai pendekatan Offline-First daripada Online-Only?}
+\newline\textbf{Jawab:} Pengurus mencatat transaksi langsung di lahan yang sering tidak ada sinyal. Dengan offline-first, transaksi dan foto langsung tersimpan di Room DB lokal tanpa tertahan latensi jaringan.
+
+\textbf{Q2: Bagaimana mencegah bentrok Primary Key saat banyak HP menginput data bersamaan?}
+\newline\textbf{Jawab:} Menggunakan UUID v4 acak (\texttt{UUID.randomUUID().toString()}) buatan HP lokal sebagai PK. Probabilitas bentroknya mendekati nol.
+
+\textbf{Q3: Bagaimana jika dua HP mengedit data yang sama saat offline? (Conflict Resolution)}
+\newline\textbf{Jawab:} Menggunakan algoritma \textit{Last-Write-Wins} (LWW) berbasis timestamp \texttt{updated\_at}. Data dengan timestamp paling mutakhir di server yang akan menang.
+
+\textbf{Q4: Mengapa menggunakan Soft-Delete (\texttt{deleted\_at}) daripada \texttt{DELETE FROM}?}
+\newline\textbf{Jawab:} Agar status penghapusan data di satu HP dapat terunggah ke Supabase dan disebarkan ke HP pengurus lainnya saat proses \textit{pull}.
+
+\textbf{Q5: Bagaimana jika proses sinkronisasi terputus ditengah jalan?}
+\newline\textbf{Jawab:} Diisolasikan via \texttt{syncMutex}. Fungsi \texttt{markSyncedIfUnchanged} memastikan bahwa hanya baris yang sukses terunggah tanpa ada revisi baru yang ditandai \texttt{isSynced = true}. Baris yang gagal akan dicoba ulang pada siklus berikutnya.
+
+\textbf{Q6: Bagaimana proteksi berkas CSV dari serangan Formula Injection?}
+\newline\textbf{Jawab:} Fungsi \texttt{csvEscape} menyisipkan tanda petik tunggal (\texttt{'}) di depan karakter berbahaya seperti \texttt{=}, \texttt{+}, \texttt{-}, \texttt{@} sehingga dibaca murni sebagai string di Excel.

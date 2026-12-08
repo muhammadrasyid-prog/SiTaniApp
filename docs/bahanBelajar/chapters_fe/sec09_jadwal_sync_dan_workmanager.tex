@@ -1,0 +1,131 @@
+\section{Bedah Kode Jadwal Sync, WorkManager, \& Worker}
+
+Agar data pertanian tidak menumpuk di HP saat pengurus lupa menekan tombol sinkronisasi manual, aplikasi SITANI memanfaatkan Android \textbf{WorkManager} untuk menjalankan sinkronisasi latar belakang (\textit{background sync}) yang otomatis dan efisien terhadap daya baterai HP.
+
+\subsection{Bedah Kode Model Data Slot Waktu: \texttt{SyncSettings.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/SyncSettings.kt}
+
+\begin{verbatim}
+data class SyncTimeSlot(val hour: Int, val minute: Int) {
+    fun formatted(): String = String.format(Locale.getDefault(), "%02d.%02d", hour, minute)
+    fun toStorageString(): String = String.format(Locale.US, "%02d:%02d", hour, minute)
+
+    companion object {
+        fun fromStorageString(str: String): SyncTimeSlot? {
+            val parts = str.split(":")
+            if (parts.size == 2) {
+                val h = parts[0].trim().toIntOrNull()
+                val m = parts[1].trim().toIntOrNull()
+                if (h != null && m != null) return SyncTimeSlot(h, m)
+            }
+            return null
+        }
+    }
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{SyncTimeSlot}: Data class sederhana yang memuat variabel \texttt{hour} (0-23) dan \texttt{minute} (0-59).
+    \item \texttt{formatted()}: Mengembalikan representasi string ramah pengguna (contoh: \texttt{"07.00"}).
+    \item \texttt{toStorageString()} \& \texttt{fromStorageString()}: Fungsi utilitas untuk melakukan serialisasi-deserialisasi array slot waktu agar mudah disimpan ke dan dibaca dari Android `SharedPreferences` dalam format \texttt{"HH:MM,HH:MM"}.
+\end{itemize}
+
+\subsection{Bedah Kode Penjadwal WorkManager: \texttt{SyncScheduler.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/SyncScheduler.kt}
+
+Ini adalah pemicu (*trigger*) penggerak utama latar belakang. Dipanggil di \texttt{AppRoot.kt} setiap kali pengguna berhasil melewati gerbang autentikasi login, serta dipanggil di \texttt{SyncSettingsScreen.kt} setiap kali pengurus yayasan mengubah preferensi jam jadwal otomatis.
+
+\begin{verbatim}
+object SyncScheduler {
+    private const val WORK_NAME = "sync_terjadwal"
+
+    fun schedule(context: Context) {
+        val settings = SyncSettings(context)
+        if (!settings.isScheduleEnabled || settings.timeSlots.isEmpty()) {
+            WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
+            return
+        }
+
+        val now = Calendar.getInstance()
+        var nextTime: Calendar? = null
+        val sortedSlots = settings.timeSlots.sortedWith(compareBy({ it.hour }, { it.minute }))
+
+        for (slot in sortedSlots) {
+            val slotCal = Calendar.getInstance().apply {
+                set(Calendar.HOUR_OF_DAY, slot.hour)
+                set(Calendar.MINUTE, slot.minute)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }
+            if (now.before(slotCal)) {
+                nextTime = slotCal
+                break
+            }
+        }
+
+        if (nextTime == null) {
+            val firstSlot = sortedSlots.first()
+            nextTime = Calendar.getInstance().apply {
+                add(Calendar.DAY_OF_MONTH, 1)
+                set(Calendar.HOUR_OF_DAY, firstSlot.hour)
+                set(Calendar.MINUTE, firstSlot.minute)
+            }
+        }
+
+        val delayMillis = (nextTime.timeInMillis - now.timeInMillis).coerceAtLeast(1000L)
+        val constraints = Constraints.Builder()
+            .setRequiredNetworkType(NetworkType.CONNECTED)
+            .build()
+
+        val workRequest = OneTimeWorkRequestBuilder<SyncWorker>()
+            .setConstraints(constraints)
+            .setInitialDelay(delayMillis, TimeUnit.MILLISECONDS)
+            .build()
+
+        WorkManager.getInstance(context).enqueueUniqueWork(
+            WORK_NAME,
+            ExistingWorkPolicy.REPLACE,
+            workRequest
+        )
+    }
+}
+\end{verbatim}
+
+\textbf{Penjelasan Logika Baris-demi-Baris:}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Cek Status Penjadwalan:}
+    Fungsi memuat preferensi pengguna dari \texttt{SyncSettings}. Jika opsi \texttt{isScheduleEnabled} dimatikan di pengaturan, ia memanggil fungsi `cancelUniqueWork(WORK_NAME)` ke `WorkManager` untuk mencabut semua antrean tugas dan langsung keluar dari blok fungsi (`return`).
+    \item \textbf{Mencari Slot Jadwal Paling Dekat (\textit{Next Time Calculation}):}
+    Mengambil `sortedSlots`, perulangan `for` membuat instance kalender `slotCal` berdasar jam dan menit tiap slot. Ia mencari slot pertama di mana jam jadwal masih berada di depan waktu sekarang (`now.before(slotCal)`).
+    \item \textbf{Penanganan Hari Berikutnya (H+1):}
+    Jika iterasi selesai tapi `nextTime` masih `null` (artinya semua jam jadwal hari ini telah terlewatkan), jadwal otomatis disetel ke slot pertama (`sortedSlots.first()`) pada hari berikutnya (`add(Calendar.DAY_OF_MONTH, 1)`).
+    \item \textbf{Hitung Selisih Jeda (\texttt{delayMillis}):}
+    Menghitung mili-detik murni dari selisih `nextTime.timeInMillis` dan `now.timeInMillis` (dengan penyesuaian wajib minimum 1 detik).
+    \item \textbf{Konfigurasi \texttt{Constraints}:}
+    Ditetapkan `NetworkType.CONNECTED`. Pekerjaan Android WorkManager \textbf{tidak akan pernah dieksekusi} selama perangkat tidak terkoneksi ke jaringan (mencegah HP terbangun hanya untuk gagal sinkronisasi).
+    \item \textbf{Enqueue Unique Work:}
+    \texttt{ExistingWorkPolicy.REPLACE} dipanggil agar antrean pekerjaan lama dicabut dan diganti dengan permintaan pekerja baru (`OneTimeWorkRequestBuilder`). Hal ini penting jika pengurus baru saja mengubah jam.
+\end{enumerate}
+
+\subsection{Bedah Kode Pekerja Background: \texttt{SyncWorker.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/SyncWorker.kt}
+
+\begin{verbatim}
+class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val syncRepository = SyncRepository(applicationContext)
+        SessionGuard.syncStarted()
+        val result = try {
+            syncRepository.syncAll()
+        } finally {
+            SessionGuard.syncFinished()
+        }
+        // Jadwalkan kembali waktu sync berikutnya
+        SyncScheduler.schedule(applicationContext)
+        return Result.success()
+    }
+}
+\end{verbatim}
+\textbf{Penjelasan Kode:}
+\texttt{CoroutineWorker} adalah komponen Android dasar yang berjalan independen dari UI. Saat `WorkManager` mendeteksi bahwa jeda waktu `delayMillis` telah usai *dan* HP memiliki koneksi internet, komponen OS ini terbangun, memicu penanda `SessionGuard.syncStarted()` (agar pengguna tidak tertendang logout otomatis), mengeksekusi sinkronisasi berat `syncRepository.syncAll()`, melepaskan status Guard, memanggil ulang `SyncScheduler.schedule` (agar sinkronisasi besok terjadwal kembali), dan akhirnya mengembalikan status sukses pekerja `Result.success()`.

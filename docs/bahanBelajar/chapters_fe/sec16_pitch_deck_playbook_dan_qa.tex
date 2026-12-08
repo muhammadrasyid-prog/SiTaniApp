@@ -1,0 +1,72 @@
+\section{Playbook Presentasi Live \& Prediksi Tanya-Jawab Frontend}
+
+\subsection{Skenario \& Timeline Demo Live Presentasi (5 Menit)}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Menit 1 (Pendahuluan):} Jelaskan sekilas antarmuka pengguna, navigasi 5 tab, dan penggunaan Jetpack Compose.
+    \item \textbf{Menit 2 (Input Form \& Validasi Lokal):} Matikan WiFi/Data seluler HP. Buka form Penjualan Panen, tunjukkan validasi form (seperti kolom kosong atau input tidak valid), dan demokan integrasi CameraX via \texttt{PhotoPickerField}.
+    \item \textbf{Menit 3 (Reaktivitas UI):} Kembali ke Dasbor, tunjukkan bagaimana \texttt{AnimatedNumberCounter} merespon perubahan total saldo secara langsung lewat \texttt{StateFlow} dari Room, tanpa perlu memuat ulang (*refresh*) halaman.
+    \item \textbf{Menit 4 (Validasi Interaktif Stok):} Buka modul Pupuk. Demokan validasi \textit{real-time} yang mencegah tombol Simpan ditekan jika input melebihi \texttt{stokTersedia}.
+    \item \textbf{Menit 5 (Proses Sync \& Export):} Nyalakan jaringan internet. Tekan tombol \textit{Sinkron}, tunjukkan perubahan status UI, dan akhiri dengan mengekspor CSV via \texttt{FileProvider}.
+\end{enumerate}
+
+\subsection{20 Kumpulan Prediksi Pertanyaan \& Jawaban Teknis Penguji (Khusus Frontend)}
+
+\textbf{Q1: Bagaimana cara memastikan UI aplikasi tidak lag (freeze) ketika data di database lokal sudah mencapai ribuan baris?}
+\newline\textbf{Jawab:} Pertama, akses Room Database dibungkus dalam \textit{Coroutine} (\texttt{Dispatchers.IO}) sehingga tidak memblokir *Main Thread*. Kedua, di sisi Compose, daftar di-render menggunakan \texttt{LazyColumn} yang hanya me-render komponen yang masuk ke area layar saja. Kami juga memakai \texttt{remember} untuk menghindari kalkulasi ulang saat *recomposition*.
+
+\textbf{Q2: Apa yang terjadi jika pengurus memencet tombol "Sinkron" dua kali dengan sangat cepat?}
+\newline\textbf{Jawab:} Di layer \texttt{SyncRepository}, proses sinkronisasi dilindungi \texttt{Mutex} dari library Coroutines. Pemanggilan kedua akan ditunda (*suspend*) sampai pemanggilan pertama selesai. Hal ini mencegah *race condition* dan duplikasi pengiriman jaringan.
+
+\textbf{Q3: Bagaimana aplikasi mendeteksi pengguna meninggalkan form tanpa sengaja, agar data tidak hilang?}
+\newline\textbf{Jawab:} Kami memakai \texttt{BackHandler} bawaan Compose. Komposabel menyimpan \textit{state snapshot} saat form dibuka. Saat tombol *Back* ditekan, UI membandingkan input saat ini dengan *snapshot*. Jika berbeda (\texttt{hasChanges}), fungsi navigasi mundur ditahan dan \texttt{ConfirmDialog} dimunculkan.
+
+\textbf{Q4: Mengapa path foto disimpan sebagai gabungan string (\texttt{|}) alih-alih membuat tabel database khusus untuk relasi foto?}
+\newline\textbf{Jawab:} Untuk menyederhanakan arsitektur DB lokal di peranti *mobile*. Karena jumlah maksimum foto dibatasi (hanya 3), menyimpannya sebagai \textit{encoded string} jauh lebih efisien, ringan diproses Compose, dan menghindari operasi SQL \texttt{JOIN} berlebih.
+
+\textbf{Q5: Bagaimana aplikasi tahu pengguna sedang \textit{idle} dan kapan harus di-logout otomatis?}
+\newline\textbf{Jawab:} Aplikasi mengamati siklus OS melalui \texttt{ProcessLifecycleOwner}. Saat aplikasi masuk *background*, aplikasi mencatat *timestamp*. Saat kembali ke *foreground*, selisih waktu dihitung. Jika melebihi 7 hari, sistem memancarkan *event* \texttt{SignOutRequested}.
+
+\textbf{Q6: Bagaimana cara ikon jam/baterai/sinyal di status bar berubah warna putih saat latar belakang aplikasi berwarna gelap (di Dasbor)?}
+\newline\textbf{Jawab:} Kami memanggil API \texttt{WindowCompat.getInsetsController} di dalam \textit{SideEffect} Compose (utilitas \texttt{AdaptiveStatusBarEffect}). Variabel \texttt{isAppearanceLightStatusBars} akan disetel ke \texttt{false}, yang menginstruksikan OS untuk memutihkan ikon.
+
+\textbf{Q7: Bagaimana cara aplikasi Android menangani input Rupiah (titik ribuan) dan desimal koma khas Indonesia?}
+\newline\textbf{Jawab:} Untuk Rupiah, kami menggunakan \texttt{VisualTransformation} di Compose untuk menyisipkan titik tanpa mengubah nilai asli string di latar belakang. Untuk desimal (kuantitas), kami membuat parser \texttt{replace(",", ".")} untuk merampingkan koma menjadi titik sebelum dikonversi ke \texttt{Double}.
+
+\textbf{Q8: Bagaimana pengurus tetap bisa membuka aplikasi meski offline, bukankah butuh validasi \textit{password} ke server?}
+\newline\textbf{Jawab:} Saat pertama login online, Supabase SDK (\texttt{autoSaveToStorage = true}) menyimpan \textit{JWT token} terenkripsi di \texttt{SharedPreferences} HP. Saat dibuka offline, aplikasi hanya memvalidasi apakah token lokal ini masih ada dan belum lewat masa \textit{expired}-nya.
+
+\textbf{Q9: Bagaimana cara frontend memvalidasi agar stok pupuk tidak menjadi minus (defisit)?}
+\newline\textbf{Jawab:} UI menghitung ketersediaan secara *real-time* di \texttt{ViewModel} melalui akumulasi data masuk dikurangi data terpakai (ter-filter per nama dan satuan). Jika input \texttt{kuantitas > stokTersedia}, UI men-disable tombol `Simpan` dan menampilkan peringatan.
+
+\textbf{Q10: Saat mengekspor laporan, bagaimana mencegah eksekusi rumus berbahaya (*CSV Formula Injection*) di Excel?}
+\newline\textbf{Jawab:} Saat *generate* CSV, fungsi \texttt{csvEscape} mendeteksi awalan karakter \texttt{=}, \texttt{+}, \texttt{-}, atau \texttt{@}. Jika terdeteksi, karakter dipaksa menjadi string murni dengan menambahkan kutip tunggal (\texttt{'}) di depannya.
+
+\textbf{Q11: Mengapa Primary Key transaksi menggunakan UUID, dan kapan ID itu di-generate?}
+\newline\textbf{Jawab:} Di-generate langsung di dalam HP (\texttt{UUID.randomUUID()}) saat form disimpan. Ini sangat penting untuk sistem *offline-first* guna menghindari *collision* ID jika banyak HP melakukan insert data bersamaan. Kita tidak bisa bergantung pada *auto-increment* server saat sedang offline.
+
+\textbf{Q12: Bagaimana jika pengguna sedang menginput data di form, lalu batas \textit{timeout idle} aplikasi terpenuhi?}
+\newline\textbf{Jawab:} Kami memiliki \texttt{SessionGuard} dengan \texttt{AtomicInteger} yang melacak \texttt{formEntered()}. Selama *guard* ini aktif (\texttt{busy == true}), sistem menahan eksekusi proses *auto-logout* hingga pengurus selesai menginput dan menutup form tersebut.
+
+\textbf{Q13: Kalau saat proses sinkronisasi, upload foto gagal di tengah jalan, apa yang terjadi pada teks data transaksinya?}
+\newline\textbf{Jawab:} Kueri \texttt{upsert} teks transaksi untuk baris tersebut akan dibatalkan/dilewati (di-*skip*) untuk putaran itu. Sehingga nilai \texttt{isSynced} tetap \texttt{false}, dan proses unggah foto dan teksnya akan diulang bersamaan pada jadwal sinkronisasi berikutnya.
+
+\textbf{Q14: Kenapa mengetik di fitur "Cari komoditas" cepat dan tidak bikin UI ngelag saat data banyak?}
+\newline\textbf{Jawab:} Karena kami menerapkan \textit{debouncing} di Jetpack Compose. Kami menggunakan \texttt{delay(300L)} pada \texttt{LaunchedEffect(searchQuery)} agar proses filter (*re-query* list) hanya berjalan jika pengguna berhenti mengetik selama 300 milidetik, tidak mengeksekusi filter di setiap ketukan huruf.
+
+\textbf{Q15: Apa yang terjadi pada data lokal di HP pengurus jika besok aplikasi di-update dengan penambahan kolom baru di database Room?}
+\newline\textbf{Jawab:} Kami mendefinisikan objek \texttt{Migration} di \texttt{AppDatabase.kt}. Saat aplikasi di-update, sistem tidak akan menghapus data lama, melainkan mengeksekusi kueri \texttt{ALTER TABLE} untuk memasukkan kolom baru (contohnya \texttt{MIGRATION\_2\_3}).
+
+\textbf{Q16: Bagaimana angka saldo di Dasbor bisa berubah secara perlahan, tidak langsung meloncat tiba-tiba?}
+\newline\textbf{Jawab:} Kami membungkus UI teks nominal menggunakan \texttt{animateFloatAsState}. Saat target angka saldo berubah, Jetpack Compose akan menginterpolasi nilai tersebut \textit{frame-by-frame} berdasarkan parameter animasi (*spring/tween*) sebelum diformat ke teks Rupiah.
+
+\textbf{Q17: Kenapa saat layar form terbuka, \textit{Bottom Navigation Bar} menghilang?}
+\newline\textbf{Jawab:} Di \texttt{MainScreen}, kami memantau \texttt{currentRoute}. Jika rute cocok dengan pola anak/form (\texttt{isChildRoute}), argumen \texttt{bottomBar} pada \texttt{Scaffold} dikosongkan. Ini mencegah *soft-keyboard* (IME) berdesakan dengan navigasi bawah.
+
+\textbf{Q18: Dari mana asal saran (autocomplete) nama komoditas/kategori saat mengetik form?}
+\newline\textbf{Jawab:} Komponen \texttt{AutocompleteFormField} menyedot \textit{history entries} (riwayat transaksi yang pernah dimasukkan) unik dari Room DB lewat aliran ViewModel, kemudian mem-filter *dropdown* sesuai substring yang diketik pengurus.
+
+\textbf{Q19: Kenapa berbagi berkas CSV (*Share*) harus menggunakan \texttt{FileProvider} di Android?}
+\newline\textbf{Jawab:} Sejak Android 7.0 (Nougat), OS melarang pengiriman *path* lokal langsung (\texttt{file://}) karena alasan keamanan (*FileUriExposedException*). Kita wajib membungkusnya via \texttt{FileProvider} menjadi URI \texttt{content://} lalu menyertakan ijin khusus baca sementara (\texttt{FLAG\_GRANT\_READ\_URI\_PERMISSION}).
+
+\textbf{Q20: Jika HP "A" menghapus transaksi, bagaimana HP "B" tahu bahwa transaksi itu dihapus?}
+\newline\textbf{Jawab:} Karena ini sistem tersebar, kami menggunakan mekanisme \textit{Soft-Delete}. HP "A" mengisi kolom \texttt{deleted\_at} dengan *timestamp*, dan \texttt{isSynced} menjadi \texttt{0}. Data ini terkirim ke server. Saat HP "B" melakukan *Pull*, ia menerima *timestamp* tersebut. Kueri UI lokal di HP "B" memiliki filter \texttt{WHERE deleted\_at IS NULL}, sehingga data itu langsung disembunyikan.

@@ -32,17 +32,17 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sitani.data.PerawatanLahanEntity
-import com.example.sitani.data.PerawatanViewModel
-import com.example.sitani.data.Profile
-import com.example.sitani.ui.components.AutocompleteFormField
-import com.example.sitani.ui.components.ConfirmDialog
-import com.example.sitani.ui.components.DateField
-import com.example.sitani.ui.components.EmptyState
-import com.example.sitani.ui.components.FormField
-import com.example.sitani.ui.components.MoneyField
-import com.example.sitani.ui.components.ActivePeriodChip
-import com.example.sitani.ui.components.PeriodFilterBottomSheet
+import com.example.sitani.data.PerawatanLahanEntity // Model baris perawatan lahan dari Room
+import com.example.sitani.data.PerawatanViewModel // Pengelola state daftar dan simpan perawatan lahan
+import com.example.sitani.data.Profile // Profil pengguna aktif
+import com.example.sitani.ui.components.AutocompleteFormField // Input kategori dengan saran riwayat
+import com.example.sitani.ui.components.ConfirmDialog // Dialog konfirmasi hapus atau buang perubahan
+import com.example.sitani.ui.components.DateField // Pemilih tanggal kegiatan
+import com.example.sitani.ui.components.EmptyState // Tampilan kosong saat daftar belum terisi
+import com.example.sitani.ui.components.FormField // Input teks deskripsi kegiatan
+import com.example.sitani.ui.components.MoneyField // Input nominal biaya terformat rupiah
+import com.example.sitani.ui.components.ActivePeriodChip // Chip penanda filter periode aktif
+import com.example.sitani.ui.components.PeriodFilterBottomSheet // Bottom sheet pemilih filter bulan/tahun
 import com.example.sitani.ui.components.PeriodMode
 import com.example.sitani.ui.components.periodLabel
 import com.example.sitani.ui.components.PhotoPickerField
@@ -87,6 +87,7 @@ private val PerawatanFormSnapshotSaver = Saver<PerawatanFormSnapshot, Any>(
     }
 )
 
+// Layout utama modul Perawatan Lahan: ringkasan biaya, filter periode, dan daftar kegiatan
 @Composable
 fun PerawatanScreen(
     profile: Profile? = null,
@@ -468,6 +469,7 @@ fun PerawatanScreen(
     }
 }
 
+// Layout form tambah dan edit catatan Perawatan Lahan
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PerawatanFormScreen(

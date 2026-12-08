@@ -1,0 +1,14 @@
+\section{Backup Database \& Disaster Recovery}
+
+\subsection{Strategi Pembackupan Supabase}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Daily Automated Backups:} Supabase melakukan backup snapshot PostgreSQL otomatis setiap hari.
+    \item \textbf{Point-in-Time Recovery (PITR):} Memungkinkan pemulihan database ke detik tertentu jika terjadi insiden kerusakan data.
+\end{itemize}
+
+\subsection{Manual Backup via Supabase CLI}
+Pengurus IT dapat mengekspor seluruh skema dan data database menggunakan CLI:
+\begin{verbatim}
+supabase db dump --data-only > sitani_backup_data.sql
+supabase db dump --schema-only > sitani_schema.sql
+\end{verbatim}

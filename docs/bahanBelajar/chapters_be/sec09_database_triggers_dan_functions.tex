@@ -1,0 +1,59 @@
+\section{Database Triggers \& Functions (PL/pgSQL)}
+
+\subsection{Mencegat Manipulasi Waktu: Trigger \texttt{updated\_at}}
+Aplikasi offline seringkali mengirim data lawas atau memiliki jam sistem (*System Clock*) HP Android yang tidak sinkron/ngaco. Untuk mencegah kolom \texttt{updated\_at} dirusak, kita tidak pernah mempercayai data waktu yang dikirim oleh klien.
+
+\begin{verbatim}
+-- 1. Definisikan Fungsi Prosedural
+CREATE OR REPLACE FUNCTION update_updated_at_column()
+RETURNS TRIGGER AS 104402
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+104402 LANGUAGE plpgsql;
+
+-- 2. Pasang Trigger di Tabel Penjualan
+CREATE TRIGGER set_updated_at_penjualan
+BEFORE UPDATE ON public.penjualan_panen
+FOR EACH ROW
+EXECUTE FUNCTION update_updated_at_column();
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{BEFORE UPDATE}}:\
+    Trigger ini adalah pencegat (*interceptor*). Setiap kali perintah \texttt{UPDATE} masuk dari API, sebelum data tersebut benar-benar ditancapkan ke disk (*storage*), PostgreSQL akan menahan operasinya dan memanggil fungsi ini.
+    \item \textbf{\texttt{NEW.updated\_at = NOW()}}:\
+    Variabel ajaib \texttt{NEW} memuat sekumpulan data baru yang dibawa oleh klien Android. Fungsi ini secara paksa menimpa field \texttt{updated\_at} menjadi waktu presisi dari jam server cloud (\texttt{NOW()}), lalu mengembalikan \texttt{NEW} untuk dilanjutkan ke proses tulis disk.
+\end{itemize}
+
+\subsection{Otomatisasi Profil: Trigger \texttt{handle\_new\_user}}
+Setiap pendaftaran user baru (dari Edge Function) hanya masuk ke tabel tersembunyi \texttt{auth.users}. Kita butuh profil tersebut segera hadir di tabel \texttt{public.profiles} agar bisa ditampilkan di UI Android.
+
+\begin{verbatim}
+CREATE OR REPLACE FUNCTION public.handle_new_user()
+RETURNS TRIGGER AS 104402
+BEGIN
+    INSERT INTO public.profiles (id, nama, role)
+    VALUES (
+        NEW.id, 
+        NEW.raw_user_meta_data->>'nama', 
+        'admin'
+    );
+    RETURN NEW;
+END;
+104402 LANGUAGE plpgsql;
+
+CREATE TRIGGER on_auth_user_created
+AFTER INSERT ON auth.users
+FOR EACH ROW EXECUTE FUNCTION public.handle_new_user();
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{AFTER INSERT ON auth.users}}:\
+    Berbeda dengan *trigger* waktu, trigger ini bekerja seperti pendengar *Event*. Sesaat *setelah* registrasi GoTrue sukses, fungsi dieksekusi.
+    \item \textbf{\texttt{->>}}:\
+    Ini adalah operator ekstraksi objek JSON di PostgreSQL. Ia akan masuk ke dalam field JSON \texttt{raw\_user\_meta\_data} dan menarik keluar atribut kunci \texttt{nama} sebagai teks murni (*raw string*).
+\end{itemize}

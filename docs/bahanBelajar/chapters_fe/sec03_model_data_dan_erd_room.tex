@@ -1,0 +1,111 @@
+\section{Bedah Layer Database Lokal (Room DB, DAOs, \& Entitas)}
+
+\subsection{Bedah Kode Database Utama: \texttt{AppDatabase.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/AppDatabase.kt}
+
+\begin{verbatim}
+@Database(
+    entities = [
+        PenjualanPanenEntity::class,
+        PerawatanLahanEntity::class,
+        KepentinganUmumEntity::class,
+        PupukMasukEntity::class,
+        PupukTerpakaiEntity::class,
+        ProfileEntity::class
+    ],
+    version = 3,
+    exportSchema = false
+)
+abstract class AppDatabase : RoomDatabase() {
+    abstract fun penjualanPanenDao(): PenjualanPanenDao
+    abstract fun perawatanLahanDao(): PerawatanLahanDao
+    abstract fun kepentinganUmumDao(): KepentinganUmumDao
+    abstract fun pupukMasukDao(): PupukMasukDao
+    abstract fun pupukTerpakaiDao(): PupukTerpakaiDao
+    abstract fun profileDao(): ProfileDao
+
+    companion object {
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `profiles` (`id` TEXT NOT NULL, `nama` TEXT, `role` TEXT, `isActive` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+                )
+            }
+        }
+
+        @Volatile private var INSTANCE: AppDatabase? = null
+
+        fun getDatabase(context: Context): AppDatabase {
+            return INSTANCE ?: synchronized(this) {
+                val instance = Room.databaseBuilder(
+                    context.applicationContext,
+                    AppDatabase::class.java,
+                    "sitani_database"
+                ).addMigrations(MIGRATION_2_3).build()
+                INSTANCE = instance
+                instance
+            }
+        }
+    }
+}
+\end{verbatim}
+
+\textbf{Penjelasan Detail Kode \& Pemanggilan Berkas:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{@Database(entities = [...], version = 3)}: Mendaftarkan 6 kelas entitas dari direktori \texttt{app/src/main/java/com/example/sitani/data/}.
+    \item \texttt{MIGRATION\_2\_3}: Objek migrasi kustom yang mengeksekusi DDL SQLite \texttt{CREATE TABLE IF NOT EXISTS profiles ...} untuk menambahkan tabel profil tanpa menghapus data transaksi di HP pengurus.
+    \item \texttt{@Volatile private var INSTANCE}: Menjamin variabel instance database selalu terhubung secara konsisten di seluruh thread CPU.
+    \item \texttt{synchronized(this)}: Pengunci blok thread (*Thread Lock*) agar hanya satu instance `AppDatabase` yang dibuat dalam memori aplikasi (Pola Singleton).
+    \item \textbf{Dipanggil Oleh Berkas Lain:}
+    \begin{itemize}
+        \item Dipanggil oleh \texttt{AppRoot.kt} (\texttt{app/src/main/java/com/example/sitani/AppRoot.kt}) saat menghitung data unsynced sebelum logout.
+        \item Dipanggil oleh \texttt{SyncRepository.kt} (\texttt{app/src/main/java/com/example/sitani/data/SyncRepository.kt}) untuk mengakses 6 DAO.
+        \item Dipanggil oleh \texttt{ExportScreen.kt} (\texttt{app/src/main/java/com/example/sitani/ExportScreen.kt}) untuk mengambil data ekspor CSV.
+        \item Dipanggil oleh seluruh ViewModel transaksi (\texttt{PenjualanViewModel}, \texttt{PerawatanViewModel}, \texttt{KepentinganUmumViewModel}, \texttt{PupukMasukViewModel}, \texttt{PupukTerpakaiViewModel}, \texttt{DasborViewModel}, \texttt{SyncViewModel}).
+    \end{itemize}
+\end{itemize}
+
+\subsection{Bedah Entitas Model Data (Contoh: \texttt{PenjualanPanenEntity.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/PenjualanPanenEntity.kt}
+
+\begin{verbatim}
+@Entity(tableName = "penjualan_panen")
+data class PenjualanPanenEntity(
+    @PrimaryKey val id: String,
+    val createdBy: String,
+    val buktiFotoUrl: String?,
+    val buktiFotoLokal: String?,
+    val isSynced: Boolean = false,
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val deletedAt: Long? = null,
+    val tanggalJual: String,
+    val jenisTanaman: String,
+    val volumeKg: Double,
+    val hargaPerKg: Long,
+    val totalHarga: Long,
+    val namaPembeli: String?,
+    val keterangan: String?
+)
+\end{verbatim}
+
+\subsection{Bedah Fungsi Kueri DAO (Contoh: \texttt{PenjualanPanenDao.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/PenjualanPanenDao.kt}
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{getAllActive()}:}
+    \texttt{@Query("SELECT * FROM penjualan\_panen WHERE deletedAt IS NULL ORDER BY tanggalJual DESC, createdAt DESC")}\\
+    Mengembalikan \texttt{Flow<List<PenjualanPanenEntity>>} reaktif. Mengabaikan data terhapus (\texttt{deletedAt IS NULL}) dan mengurutkan berdasarkan tanggal jual terbaru.
+
+    \item \textbf{\texttt{getUnsynced()}:}
+    \texttt{@Query("SELECT * FROM penjualan\_panen WHERE isSynced = 0")}\\
+    Digunakan oleh Sync Engine di \texttt{SyncRepository.kt} untuk mengambil seluruh data transaksi lokal yang belum berhasil terunggah ke Supabase.
+
+    \item \textbf{\texttt{markSyncedIfUnchanged(id, sentUpdatedAt)}:}
+    \texttt{@Query("UPDATE penjualan\_panen SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")}\\
+    Mengembalikan jumlah baris yang ter-update (\texttt{Int}). Jika \texttt{updatedAt} di Room berubah saat sync berlangsung (misal pengurus mengedit form), kueri ini mengembalikan \texttt{0} sehingga status \texttt{isSynced} tidak salah diubah ke \texttt{true}.
+
+    \item \textbf{\texttt{updateBuktiFotoUrlOnly(id, url)}:}
+    \texttt{@Query("UPDATE penjualan\_panen SET buktiFotoUrl = :url WHERE id = :id")}\\
+    Memperbarui URL storage tanpa mengubah \texttt{updatedAt} lokal agar tidak memicu pengulangan siklus sync.
+\end{enumerate}

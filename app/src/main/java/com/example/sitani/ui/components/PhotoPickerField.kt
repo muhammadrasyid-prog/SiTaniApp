@@ -8,9 +8,9 @@ import android.media.ExifInterface
 import android.net.Uri
 import android.os.Environment
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.compose.rememberLauncherForActivityResult // Launcher Compose untuk hasil Activity eksternal
+import androidx.activity.result.PickVisualMediaRequest // Permintaan pemilih foto galeri sistem
+import androidx.activity.result.contract.ActivityResultContracts // Kontrak kamera (TakePicture) dan galeri (PickVisualMedia)
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.content.FileProvider
+import androidx.core.content.FileProvider // Membagikan URI file sementara secara aman ke aplikasi kamera
 import com.example.sitani.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -126,19 +126,20 @@ fun PhotoPickerField(
         currentOnPhotoChanged(encodePhotoPaths(updated))
     }
 
+    // Menerima hasil foto dari kamera sistem lalu mengompresnya di thread IO
     val cameraLauncher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
-        val tempPath = pendingPath ?: prefs.getString(KEY_PENDING_PATH, null)
-        val storedReplace = prefs.getInt(KEY_REPLACE_INDEX, -1).takeIf { it >= 0 }
-        val targetReplace = currentReplaceIndex ?: storedReplace
+        val tempPath = pendingPath ?: prefs.getString(KEY_PENDING_PATH, null) // tempPath = path foto sementara (cadangan dari SharedPreferences prefs jika Activity sempat recreate)
+        val storedReplace = prefs.getInt(KEY_REPLACE_INDEX, -1).takeIf { it >= 0 } // Indeks foto yang diganti jika ada
+        val targetReplace = currentReplaceIndex ?: storedReplace // Prioritaskan state memori sebelum cadangan prefs
         pendingPath = null
         replaceIndex = null
-        prefs.edit().remove(KEY_PENDING_PATH).remove(KEY_REPLACE_INDEX).apply()
+        prefs.edit().remove(KEY_PENDING_PATH).remove(KEY_REPLACE_INDEX).apply() // Bersihkan state sementara di prefs
         Log.d("PhotoPicker", "TakePicture result: success=$success tempPath=$tempPath")
 
         if (success && tempPath != null) {
             scope.launch {
                 processing = true
-                val compressedPath = withContext(Dispatchers.IO) { compressPhoto(tempPath) }
+                val compressedPath = withContext(Dispatchers.IO) { compressPhoto(tempPath) } // Kompres foto di thread IO agar UI tidak macet
                 if (compressedPath != null) {
                     applyNewPhotos(listOf(compressedPath), targetReplace)
                 } else {

@@ -1,0 +1,51 @@
+\section{Bedah Skema Database PostgreSQL (Data Definition Language / DDL)}
+
+Skema database PostgreSQL (di skema \texttt{public}) dirancang cermin-presisi (\textit{1-to-1 mirror}) dengan entitas Room SQLite di HP Android. Hal ini penting agar proses serialisasi DTO dari Android langsung pas (\textit{match}) tanpa perlu translasi tipe data di sisi server.
+
+\subsection{1. Tabel Transaksi Utama: \texttt{penjualan\_panen}}
+
+\begin{verbatim}
+CREATE TABLE public.penjualan_panen (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_by UUID NOT NULL REFERENCES auth.users(id),
+    tanggal_jual DATE NOT NULL,
+    jenis_tanaman VARCHAR(255) NOT NULL,
+    volume_kg NUMERIC(10,2) NOT NULL,
+    harga_per_kg NUMERIC(15,2) NOT NULL,
+    total_harga NUMERIC(15,2) NOT NULL,
+    nama_pembeli VARCHAR(255),
+    keterangan TEXT,
+    bukti_foto_url VARCHAR(500),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    deleted_at TIMESTAMPTZ
+);
+\end{verbatim}
+
+\textbf{Bedah Tipe Data Spesifik:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{UUID}: Tidak menggunakan \texttt{BIGSERIAL} (auto-increment) karena client offline butuh \textit{generate} ID sendiri tanpa harus menunggu konfirmasi urutan dari server.
+    \item \texttt{NUMERIC(15,2)} vs \texttt{FLOAT}: Kolom uang (\texttt{harga\_per\_kg}, \texttt{total\_harga}) menggunakan \texttt{NUMERIC} (atau \texttt{DECIMAL}). Ini adalah *best-practice* finansial untuk menghindari \textit{floating-point rounding error} (kesalahan pembulatan koma desimal biner) yang sering terjadi jika menggunakan \texttt{FLOAT} atau \texttt{REAL} bawaan C/C++.
+    \item \texttt{TIMESTAMPTZ}: Menyimpan tanggal dan waktu absolut berbasis UTC (\textit{Time Zone Aware}). Mencegah data waktu menjadi kacau akibat perbedaan zona waktu (misalnya saat admin di WIB mengedit data admin di WITA).
+\end{itemize}
+
+\subsection{2. Tabel Profil User (\texttt{public.profiles})}
+
+Karena tabel bawaan \texttt{auth.users} (dari GoTrue Supabase) tidak bisa ditambah sembarang kolom (\textit{immutable by design}), kita membuat tabel perluasan profil secara terpisah di \texttt{public}.
+
+\begin{verbatim}
+CREATE TABLE public.profiles (
+    id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
+    nama VARCHAR(255),
+    role VARCHAR(50) DEFAULT 'admin',
+    is_active BOOLEAN DEFAULT true,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+\end{verbatim}
+
+\textbf{Bedah Relasi \& Tipe Data Profil:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{id UUID PRIMARY KEY}: Kolom ini adalah Primary Key sekaligus Foreign Key (\textit{1-to-1 relationship}). ID profil selalu sama persis dengan ID login pengurus di sistem Auth.
+    \item \texttt{ON DELETE CASCADE}: Jika superadmin menghapus pengguna dari daftar *Auth* utama, profil nama dan rolenya akan terhapus otomatis di tabel \texttt{profiles}.
+    \item \texttt{role}: Bertindak sebagai hak akses tingkat (\textit{Access Control Level}): \texttt{admin} (bisa mencatat transaksi) vs \texttt{superadmin} (bisa mengelola user lain).
+\end{itemize}

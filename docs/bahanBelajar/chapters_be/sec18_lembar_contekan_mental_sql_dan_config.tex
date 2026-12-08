@@ -1,0 +1,21 @@
+\section{Lembar Contekan SQL \& Config Backend}
+
+\subsection{SQL Script Cepat RLS Policy}
+\begin{verbatim}
+ALTER TABLE public.penjualan_panen ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Enable read for authenticated users"
+ON public.penjualan_panen FOR SELECT
+TO authenticated USING (true);
+
+CREATE POLICY "Enable write for authenticated users"
+ON public.penjualan_panen FOR ALL
+TO authenticated
+USING (auth.uid() IS NOT NULL);
+\end{verbatim}
+
+\subsection{Perintah Deployment Edge Function}
+\begin{verbatim}
+supabase functions deploy manage-users --no-verify-jwt
+supabase secrets set SUPABASE_SERVICE_ROLE_KEY=eyJhbGci...
+\end{verbatim}

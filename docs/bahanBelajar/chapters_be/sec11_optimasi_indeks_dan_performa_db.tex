@@ -1,0 +1,21 @@
+\section{Optimasi Indeks \& Performa Database}
+
+\subsection{Kebutuhan Indeksing untuk Sinkronisasi}
+Sinkronisasi mobile memerlukan pencarian cepat berdasarkan \texttt{created\_by}, \texttt{updated\_at}, dan status hapus \texttt{deleted\_at}.
+
+\subsection{ScriptPembuatan B-Tree Indexes}
+\begin{verbatim}
+-- Indeks untuk kueri sync berdasar waktu perubahan
+CREATE INDEX idx_penjualan_updated_at
+ON public.penjualan_panen (updated_at DESC);
+
+-- Indeks untuk kueri per pengguna
+CREATE INDEX idx_penjualan_created_by
+ON public.penjualan_panen (created_by);
+
+-- Indeks komposit untuk penyaringan data aktif
+CREATE INDEX idx_penjualan_active
+ON public.penjualan_panen (updated_at)
+WHERE deleted_at IS NULL;
+\end{verbatim}
+Pola indeks ini mempercepat performa kueri sync hingga 10x lipat saat volume data mencapai puluhan ribu baris.

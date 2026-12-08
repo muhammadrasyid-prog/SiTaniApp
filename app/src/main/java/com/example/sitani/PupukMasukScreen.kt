@@ -28,13 +28,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sitani.data.PupukMasukViewModel
-import com.example.sitani.ui.components.ConfirmDialog
-import com.example.sitani.ui.components.DateField
-import com.example.sitani.ui.components.FormField
-import com.example.sitani.ui.components.MoneyField
-import com.example.sitani.ui.components.VolumeField
-import com.example.sitani.ui.components.PhotoPickerField
+import com.example.sitani.data.PupukMasukViewModel // Pengelola state dan simpan stok pupuk masuk ke Room
+import com.example.sitani.ui.components.ConfirmDialog // Dialog konfirmasi batal ubah atau hapus
+import com.example.sitani.ui.components.DateField // Pemilih tanggal pupuk masuk
+import com.example.sitani.ui.components.FormField // Input teks nama pupuk dan supplier
+import com.example.sitani.ui.components.MoneyField // Input harga satuan pupuk
+import com.example.sitani.ui.components.VolumeField // Input jumlah kuantitas pupuk
+import com.example.sitani.ui.components.PhotoPickerField // Pemilih atau kamera foto bukti nota
 import com.example.sitani.ui.theme.*
 import com.example.sitani.util.parseIndonesianNumber
 import java.text.NumberFormat
@@ -94,6 +94,7 @@ private fun formatKuantitas(value: Double): String {
     }
 }
 
+// Layar form pencatatan pupuk masuk untuk menambah stok pupuk di Room
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PupukMasukFormScreen(

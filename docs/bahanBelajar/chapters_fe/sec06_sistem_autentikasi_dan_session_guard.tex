@@ -1,0 +1,96 @@
+\section{Bedah Kode Layar Login, Sesi, \& Penanganan Galat Jaringan}
+
+\subsection{Bedah Kode Layar Login: \texttt{LoginScreen.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/LoginScreen.kt}
+
+Layar login mengolah autentikasi email dan kata sandi, validasi lokal, serta pemetaan galat koneksi.
+
+\begin{verbatim}
+@Composable
+fun LoginScreen(
+    repo: AuthRepository,
+    message: String? = null,
+    onMessageConsumed: () -> Unit = {}
+) {
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var loading by remember { mutableStateOf(false) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
+    var generalError by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    Button(
+        onClick = {
+            val trimmedEmail = email.trim()
+            var hasError = false
+            if (trimmedEmail.isEmpty()) {
+                emailError = "Email tidak boleh kosong."; hasError = true
+            } else if (!Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+                emailError = "Format email tidak valid."; hasError = true
+            }
+            if (password.isEmpty()) {
+                passwordError = "Kata sandi tidak boleh kosong."; hasError = true
+            }
+            if (hasError) return@Button
+
+            scope.launch {
+                loading = true
+                try {
+                    repo.login(trimmedEmail, password)
+                } catch (e: RestException) {
+                    val errorMsg = e.message?.lowercase() ?: ""
+                    generalError = when {
+                        errorMsg.contains("invalid_credentials") ||
+                        errorMsg.contains("invalid login credentials") -> "Email atau kata sandi salah."
+                        errorMsg.contains("over_request_rate_limit") || errorMsg.contains("429") ->
+                            "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi."
+                        else -> "Terjadi kesalahan. Coba lagi."
+                    }
+                } catch (e: UnknownHostException) {
+                    generalError = "Tidak ada koneksi internet. Periksa jaringan Anda."
+                } catch (e: SocketTimeoutException) {
+                    generalError = "Tidak ada koneksi internet. Periksa jaringan Anda."
+                } catch (e: HttpRequestException) {
+                    generalError = "Server sedang tidak dapat dihubungi. Coba lagi nanti."
+                } catch (e: IOException) {
+                    generalError = "Tidak ada koneksi internet. Periksa jaringan Anda."
+                } finally {
+                    loading = false
+                }
+            }
+        }
+    )
+}
+\end{verbatim}
+
+\textbf{Penjelasan Detail Kode \& Pemanggilan Berkas:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{Patterns.EMAIL\_ADDRESS}: Validasi regex standar Android SDK untuk memverifikasi format email sebelum dikirimkan ke server.
+    \item \texttt{repo.login(trimmedEmail, password)}: Memanggil fungsi \texttt{login} dari \texttt{app/src/main/java/com/example/sitani/AuthRepository.kt}.
+    \item \texttt{LoginHero()}: Memanggil composable hero header di file yang sama yang memuat gambar \texttt{R.drawable.login\_hero} dan ikon \texttt{R.drawable.ic\_sitani\_leaf} dari \texttt{app/src/main/res/drawable/}.
+    \item \textbf{Penanganan Galat Jaringan Spesifik:}
+    \begin{itemize}
+        \item \texttt{RestException}: Menangkap respon galat REST Supabase (seperti \texttt{invalid\_credentials} atau \texttt{429 Too Many Requests}).
+        \item \texttt{UnknownHostException} \& \texttt{SocketTimeoutException}: Menangkap kondisi koneksi mati/timeout tanpa membuat aplikasi crash.
+        \item \texttt{HttpRequestException}: Menangkap galat HTTP Ktor Client.
+    \end{itemize}
+\end{itemize}
+
+\subsection{Bedah Kode Proteksi Sesi \texttt{SessionGuard}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/SessionManager.kt}
+
+\begin{verbatim}
+object SessionGuard {
+    private val forms = AtomicInteger(0)
+    private val syncs = AtomicInteger(0)
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy
+
+    fun formEntered() { forms.incrementAndGet(); refresh() }
+    fun formExited() { forms.decrementAndGet(); refresh() }
+}
+\end{verbatim}
+
+\textbf{Pemanggilan Berkas Lain:}
+Dipanggil oleh \texttt{DisposableEffect} di seluruh form transaksi (\texttt{PenjualanFormScreen}, \texttt{PerawatanFormScreen}, \texttt{KepentinganUmumFormScreen}, \texttt{PupukMasukFormScreen}, \texttt{PupukTerpakaiFormScreen}) untuk memblokir auto-logout otomatis saat pengurus sedang menginput data.

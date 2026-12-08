@@ -1,0 +1,74 @@
+\section{Bedah Kode Agregasi Stok Pupuk \& Validasi Pemakaian}
+
+\subsection{Problem Domain Satuan Pupuk}
+Pupuk organik (seperti kotoran sapi/kambing) dibeli oleh yayasan dalam satuan fleksibel seperti \textbf{Karung}, \textbf{Kol/Colt}, atau \textbf{Kg}. Menimpa atau memaksakan konversi otomatis antar satuan (misal 1 Kol = X Kg) tidak akurat dan tidak sesuai dengan kondisi nyata di lapangan.
+
+\subsection{Bedah Kueri Agregasi Stok (\texttt{PupukTerpakaiDao.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/data/PupukTerpakaiDao.kt}
+
+Stok pupuk dihitung secara dinamis menggunakan kueri SQL gabungan (\texttt{UNION ALL}):
+
+\begin{verbatim}
+@Query("""
+    SELECT namaPupuk, satuan, SUM(stok) AS stok FROM (
+        SELECT namaPupuk, satuan, kuantitas AS stok
+        FROM pupuk_masuk WHERE deletedAt IS NULL
+        UNION ALL
+        SELECT namaPupuk, satuan, -kuantitas AS stok
+        FROM pupuk_terpakai WHERE deletedAt IS NULL
+    ) GROUP BY LOWER(TRIM(namaPupuk)), LOWER(TRIM(satuan))
+    HAVING SUM(stok) > 0
+""")
+fun getStokPupuk(): Flow<List<StokPupuk>>
+\end{verbatim}
+
+\textbf{Penjelasan Detail Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{UNION ALL}: Menggabungkan kuantitas pupuk masuk (\texttt{+kuantitas}) dan pemakaian pupuk (\texttt{-kuantitas}).
+    \item \texttt{GROUP BY LOWER(TRIM(namaPupuk)), LOWER(TRIM(satuan))}: Normalisasi teks (menghilangkan spasi berlebih dan huruf kapital) agar "Urea" dan "urea " dihitung sebagai jenis pupuk yang sama.
+    \item \texttt{HAVING SUM(stok) > 0}: Hanya menampilkan pupuk yang sisa stoknya positif.
+\end{itemize}
+
+\subsection{Bedah Fungsi Normalisasi Teks (\texttt{PupukTerpakaiScreen.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/PupukTerpakaiScreen.kt}
+
+\begin{verbatim}
+private fun normalisasi(value: String): String = value.trim().lowercase()
+
+private fun samaPupukSatuan(
+    namaPupukA: String, satuanA: String,
+    namaPupukB: String, satuanB: String
+): Boolean =
+    normalisasi(namaPupukA) == normalisasi(namaPupukB) &&
+    normalisasi(satuanA) == normalisasi(satuanB)
+\end{verbatim}
+\textbf{Penjelasan Kode:}
+Fungsi helper untuk membandingkan nama pupuk dan satuan antara data terinput dengan data stok tanpa terpengaruh perbedaan huruf besar/kecil.
+
+\subsection{Bedah Logika Validasi Real-Time (\texttt{PupukTerpakaiFormScreen.kt})}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/PupukTerpakaiScreen.kt}
+
+\begin{verbatim}
+val stokTersedia = remember(stokList, namaPupuk, satuan, existingItem) {
+    val agregat = stokList.firstOrNull {
+        samaPupukSatuan(it.namaPupuk, it.satuan, namaPupuk, satuan)
+    }?.stok ?: 0.0
+    val pemakaianSendiri = if (
+        existingItem != null &&
+        samaPupukSatuan(existingItem.namaPupuk, existingItem.satuan, namaPupuk, satuan)
+    ) {
+        existingItem.kuantitas
+    } else {
+        0.0
+    }
+    agregat + pemakaianSendiri
+}
+val melebihiStok = adaPupukMasuk && kuantitas > 0 && kuantitas > stokTersedia
+\end{verbatim}
+
+\textbf{Penjelasan Kode \& Pemanggilan Berkas:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{stokList}: Mengambil aliran StateFlow \texttt{viewModel.stokPupuk} dari \texttt{app/src/main/java/com/example/sitani/data/PupukTerpakaiViewModel.kt}.
+    \item \texttt{pemakaianSendiri}: Jika pengurus sedang mengedit transaksi pemakaian lama, kuantitas transaksi tersebut ditambahkan kembali ke \texttt{stokTersedia} agar kalkulasi batas maksimal edit tidak salah.
+    \item \texttt{canSave = hasChanges} \textbf{\&\&} \texttt{!melebihiStok}: Jika \texttt{kuantitas > stokTersedia}, variabel \texttt{canSave} bernilai \texttt{false} sehingga tombol \textit{Simpan} di-disable dan pesan error merah ditampilkan.
+\end{itemize}

@@ -1,0 +1,24 @@
+\section{Modul Kelola User \& Edge Functions}
+
+\subsection{Arsitektur Modul Kelola User}
+Pengelolaan user (tambah pengurus, ubah role, reset password, matikan akun) membutuhkan privilese administrasi tinggi yang tidak boleh diakses langsung dari kueri tabel biasa.
+
+\subsection{Supabase Edge Function \texttt{manage-users}}
+Aplikasi memanggil Edge Function Supabase bernama \texttt{manage-users} via SDK Functions:
+\begin{verbatim}
+val response = SupabaseProvider.client.functions.invoke("manage-users") {
+    setBody(TextContent(requestJson, ContentType.Application.Json))
+}
+\end{verbatim}
+
+\subsection{Operasi yang Didukung (\texttt{UserManagementRepository.kt})}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{listUsers()}: Mengambil daftar seluruh user beserta metadata profilnya.
+    \item \texttt{createUser(nama, email, password, role)}: Mendaftarkan akun auth baru sekaligus mengisi profilnya di Supabase.
+    \item \texttt{updateUser(userId, nama, role)}: Memperbarui nama dan role user.
+    \item \texttt{setActive(userId, isActive)}: Mengaktifkan atau menonaktifkan status akun.
+    \item \texttt{resetPassword(userId, password)}: Mengubah password akun pengurus.
+\end{itemize}
+
+\subsection{Otorisasi Berbasis Role}
+Tombol navigasi dan rute ke \texttt{UserManagementScreen} hanya dibuka jika \texttt{profile.isSuperadmin == true}.

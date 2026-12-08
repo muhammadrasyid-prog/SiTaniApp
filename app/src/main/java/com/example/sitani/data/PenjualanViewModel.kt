@@ -14,11 +14,12 @@ class PenjualanViewModel(application: Application) : AndroidViewModel(applicatio
     private val profileDao: ProfileDao
 
     init {
-        val db = AppDatabase.getDatabase(application)
-        repository = PenjualanRepository(db.penjualanPanenDao())
-        profileDao = db.profileDao()
+        val db = AppDatabase.getDatabase(application) // db = instance database lokal Room
+        repository = PenjualanRepository(db.penjualanPanenDao()) // Menghubungkan DAO penjualan ke repository
+        profileDao = db.profileDao() // DAO profil untuk menampilkan nama pencatat transaksi
     }
 
+    // Mengubah Flow Room menjadi StateFlow agar UI daftar selalu mendapat data terbaru
     val allPenjualan: StateFlow<List<PenjualanPanenEntity>> = repository.allPenjualan
         .stateIn(
             scope = viewModelScope,
@@ -26,6 +27,7 @@ class PenjualanViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = emptyList()
         )
 
+    // Daftar saran jenis tanaman dari riwayat input sebelumnya
     val suggestedTanaman: StateFlow<List<String>> = repository.suggestedTanaman
         .stateIn(
             scope = viewModelScope,
@@ -33,6 +35,7 @@ class PenjualanViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = emptyList()
         )
 
+    // Peta ID user ke nama lengkap (it.id -> it.nama) untuk label pembuat catatan di daftar
     val creatorNames: StateFlow<Map<String, String>> = profileDao.getAll()
         .map { list -> list.associate { it.id to (it.nama ?: "-") } }
         .stateIn(
@@ -41,6 +44,7 @@ class PenjualanViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = emptyMap()
         )
 
+    // Menyimpan atau memperbarui transaksi penjualan di coroutine background
     fun savePenjualan(
         id: String?,
         tanggalJual: String,

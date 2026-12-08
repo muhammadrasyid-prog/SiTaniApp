@@ -32,16 +32,16 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sitani.data.KepentinganUmumEntity
-import com.example.sitani.data.KepentinganUmumViewModel
-import com.example.sitani.data.Profile
-import com.example.sitani.ui.components.ConfirmDialog
-import com.example.sitani.ui.components.DateField
-import com.example.sitani.ui.components.EmptyState
-import com.example.sitani.ui.components.FormField
-import com.example.sitani.ui.components.MoneyField
-import com.example.sitani.ui.components.ActivePeriodChip
-import com.example.sitani.ui.components.PeriodFilterBottomSheet
+import com.example.sitani.data.KepentinganUmumEntity // Model baris kepentingan umum dari Room
+import com.example.sitani.data.KepentinganUmumViewModel // Pengelola state daftar dan simpan kepentingan umum
+import com.example.sitani.data.Profile // Profil pengguna aktif
+import com.example.sitani.ui.components.ConfirmDialog // Dialog konfirmasi hapus atau buang perubahan
+import com.example.sitani.ui.components.DateField // Pemilih tanggal kegiatan
+import com.example.sitani.ui.components.EmptyState // Tampilan kosong saat daftar belum terisi
+import com.example.sitani.ui.components.FormField // Input teks kategori dan deskripsi
+import com.example.sitani.ui.components.MoneyField // Input nominal biaya terformat rupiah
+import com.example.sitani.ui.components.ActivePeriodChip // Chip penanda filter periode aktif
+import com.example.sitani.ui.components.PeriodFilterBottomSheet // Bottom sheet pemilih filter bulan/tahun
 import com.example.sitani.ui.components.PeriodMode
 import com.example.sitani.ui.components.periodLabel
 import com.example.sitani.ui.components.PhotoPickerField
@@ -86,6 +86,7 @@ private val KepentinganFormSnapshotSaver = Saver<KepentinganFormSnapshot, Any>(
     }
 )
 
+// Layout utama modul Kepentingan Umum dengan pola ringkasan dan daftar yang seragam
 @Composable
 fun KepentinganUmumScreen(
     profile: Profile? = null,
@@ -467,6 +468,7 @@ fun KepentinganUmumScreen(
     }
 }
 
+// Layout form tambah dan edit catatan Kepentingan Umum
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KepentinganUmumFormScreen(

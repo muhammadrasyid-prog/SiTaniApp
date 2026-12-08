@@ -34,15 +34,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sitani.data.PenjualanPanenEntity
-import com.example.sitani.data.PenjualanViewModel
-import com.example.sitani.data.Profile
-import com.example.sitani.ui.components.AutocompleteFormField
-import com.example.sitani.ui.components.ConfirmDialog
-import com.example.sitani.ui.components.DateField
-import com.example.sitani.ui.components.EmptyState
-import com.example.sitani.ui.components.FormField
-import com.example.sitani.ui.components.MoneyField
+import com.example.sitani.data.PenjualanPanenEntity // Model baris penjualan panen dari Room
+import com.example.sitani.data.PenjualanViewModel // Pengelola state daftar dan aksi simpan ke Room
+import com.example.sitani.data.Profile // Profil pengguna aktif untuk otorisasi aksi
+import com.example.sitani.ui.components.AutocompleteFormField // Input tanaman dengan saran otomatis
+import com.example.sitani.ui.components.ConfirmDialog // Dialog konfirmasi hapus atau batal ubah
+import com.example.sitani.ui.components.DateField // Pemilih tanggal transaksi
+import com.example.sitani.ui.components.EmptyState // Tampilan kosong saat belum ada data
+import com.example.sitani.ui.components.FormField // Input teks standar form
+import com.example.sitani.ui.components.MoneyField // Input harga terformat rupiah
 import com.example.sitani.ui.components.VolumeField
 import com.example.sitani.ui.components.ActivePeriodChip
 import com.example.sitani.ui.components.PeriodFilterBottomSheet
@@ -106,6 +106,7 @@ private fun formatVolume(value: Double): String {
     }
 }
 
+// Layar daftar penjualan panen dengan pencarian, filter periode, dan pengelompokan per bulan
 @Composable
 fun PenjualanScreen(
     profile: Profile? = null,
@@ -451,6 +452,7 @@ fun PenjualanScreen(
                                                 color = Color(0xFF14231A)
                                             )
 
+                                            // Indikator status sinkronisasi lokal vs server pada setiap kartu data
                                             if (item.isSynced) {
                                                 Icon(
                                                     imageVector = Icons.Default.Check,
@@ -489,6 +491,7 @@ fun PenjualanScreen(
     }
 }
 
+// Layar form tambah dan ubah catatan penjualan panen sebelum disimpan ke Room
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PenjualanFormScreen(

@@ -1,0 +1,73 @@
+\section{Bedah Kode Komponen Form, Input Kustom, \& Map Pemanggilan File}
+
+\subsection{Lokasi Berkas Komponen Form (\texttt{ui/components/})}
+Seluruh komponen input kustom atomic berada di direktori \texttt{app/src/main/java/com/example/sitani/ui/components/}:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{DateField.kt}:}
+    \begin{itemize}
+        \item \textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/components/DateField.kt}
+        \item \textbf{Fungsi/Composable:} \texttt{DateField(label, dateString, onDateSelected, ...)}
+        \item \textbf{Dipanggil Oleh:} \texttt{PenjualanScreen.kt} (PenjualanFormScreen), \texttt{PerawatanScreen.kt} (PerawatanFormScreen), \texttt{KepentinganUmumScreen.kt} (KepentinganUmumFormScreen), \texttt{PupukMasukScreen.kt} (PupukMasukFormScreen), dan \texttt{PupukTerpakaiScreen.kt} (PupukTerpakaiFormScreen).
+    \end{itemize}
+
+    \item \textbf{\texttt{MoneyField.kt} \& \texttt{MoneyFormatter.kt}:}
+    \begin{itemize}
+        \item \textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/components/MoneyField.kt} dan \texttt{MoneyFormatter.kt}
+        \item \textbf{Fungsi Inti:} \texttt{MoneyField(...)}, \texttt{formatFullMoney(Long)}, \texttt{formatCompactMoney(Long)}
+        \item \textbf{Dipanggil Oleh:} Seluruh form input transaksi (\texttt{PenjualanFormScreen}, \texttt{PerawatanFormScreen}, \texttt{KepentinganFormScreen}, \texttt{PupukMasukFormScreen}) dan \texttt{DasborScreen.kt}.
+    \end{itemize}
+
+    \item \textbf{\texttt{VolumeField.kt}:}
+    \begin{itemize}
+        \item \textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/components/VolumeField.kt}
+        \item \textbf{Fungsi/Composable:} \texttt{VolumeField(...)}
+        \item \textbf{Pemanggilan Helper:} Memanggil \texttt{parseIndonesianNumber(string)} dari \texttt{app/src/main/java/com/example/sitani/util/StringUtils.kt}.
+        \item \textbf{Dipanggil Oleh:} \texttt{PenjualanFormScreen}, \texttt{PupukMasukFormScreen}, dan \texttt{PupukTerpakaiFormScreen}.
+    \end{itemize}
+
+    \item \textbf{\texttt{AutocompleteFormField.kt}:}
+    \begin{itemize}
+        \item \textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/components/AutocompleteFormField.kt}
+        \item \textbf{Fungsi/Composable:} \texttt{AutocompleteFormField(...)}
+        \item \textbf{Dipanggil Oleh:} \texttt{PenjualanFormScreen} (saran komoditas), \texttt{PerawatanFormScreen} (saran kategori biaya), dan \texttt{PupukTerpakaiFormScreen} (saran nama pupuk).
+    \end{itemize}
+
+    \item \textbf{\texttt{PhotoPickerField.kt}:}
+    \begin{itemize}
+        \item \textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/components/PhotoPickerField.kt}
+        \item \textbf{Fungsi/Composable:} \texttt{PhotoPickerField(...)}
+        \item \textbf{Fungsi Helper Inti:} \texttt{encodePhotoPaths(List<String>)} dan \texttt{parsePhotoPaths(String?)}.
+        \item \textbf{Penggunaan Aset Drawable:} Menggunakan ikon kamera dan galeri dari \texttt{app/src/main/res/drawable/}.
+        \item \textbf{Dipanggil Oleh:} Seluruh form input transaksi untuk pengambilan foto nota/kegiatan.
+    \end{itemize}
+
+    \item \textbf{\texttt{PeriodFilterBottomSheet.kt} \& \texttt{ActivePeriodChip.kt}:}
+    \begin{itemize}
+        \item \textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/ui/components/PeriodFilterBottomSheet.kt} dan \texttt{ActivePeriodChip.kt}
+        \item \textbf{Fungsi Helper Inti:} \texttt{matchesPeriod(dateString, mode, calendar, start, end)} dan \texttt{periodLabel(...)}.
+        \item \textbf{Dipanggil Oleh:} \texttt{PenjualanScreen.kt}, \texttt{PerawatanScreen.kt}, \texttt{KepentinganUmumScreen.kt}, dan \texttt{PupukScreen.kt}.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Bedah Kode Parser Angka Desimal Indonesia: \texttt{StringUtils.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/util/StringUtils.kt}
+
+\begin{verbatim}
+fun parseIndonesianNumber(input: String?): Double {
+    if (input.isNullOrBlank()) return 0.0
+    val clean = input.trim().replace(".", "").replace(",", ".")
+    return clean.toDoubleOrNull() ?: 0.0
+}
+
+fun formatDateToDisplayShort(dateString: String, padDay: Boolean = false): String {
+    // Memformat string "YYYY-MM-DD" menjadi "D MMM" (contoh: "15 Des")
+}
+
+fun formatMonthGroupHeader(monthKey: String): String {
+    // Memformat string "YYYY-MM" menjadi "DESEMBER 2026"
+}
+\end{verbatim}
+
+\textbf{Dipanggil Oleh Berkas Lain:}
+Dipanggil oleh \texttt{PenjualanScreen.kt}, \texttt{PerawatanScreen.kt}, \texttt{KepentinganUmumScreen.kt}, \texttt{PupukScreen.kt}, dan \texttt{DasborScreen.kt}.

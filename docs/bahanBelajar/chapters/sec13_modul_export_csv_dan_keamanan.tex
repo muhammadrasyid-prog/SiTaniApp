@@ -1,0 +1,27 @@
+\section{Modul Export CSV \& Keamanan Berkas}
+
+\subsection{Mekanisme Ekspor Berkas CSV}
+Modul \texttt{ExportScreen.kt} memungkinkan pengurus menghasilkan laporan keuangan dan transaksi dalam format berkas CSV.
+\begin{itemize}[leftmargin=*]
+    \item Pemisah Kolom: Menggunakan tanda titik koma (\texttt{;}) agar langsung terpisah secara rapi saat dibuka di Microsoft Excel versi Indonesia.
+    \item Encoding: Diawali dengan BOM UTF-8 (\texttt{\textbackslash uFEFF}) agar karakter khusus bahasa Indonesia terbaca dengan benar.
+\end{itemize}
+
+\subsection{Proteksi \textit{CSV Formula Injection}}
+Untuk mencegah bahaya eksekusi formula otomatis di Excel ketika file CSV dibuka, fungsi \texttt{csvEscape} melakukan \textit{sanitasi}:
+\begin{verbatim}
+internal fun csvEscape(value: String?): String {
+    if (value == null) return ""
+    val safe = if (value.isNotEmpty() &&
+        (value[0] == '=' || value[0] == '+' || value[0] == '-' || value[0] == '@')) {
+        "'$value"
+    } else value
+    val escaped = safe.replace("\"", "\"\"")
+    return if (escaped.contains(";") || escaped.contains("\"") || escaped.contains("\n")) {
+        "\"$escaped\""
+    } else escaped
+}
+\end{verbatim}
+
+\subsection{Berbagi Berkas via Android \texttt{FileProvider}}
+Berkas disimpan di direktori \texttt{cache/exports}, lalu dibagikan ke aplikasi lain (WhatsApp, Drive, Email) melalui URI aman \texttt{FileProvider} dengan ijin \texttt{FLAG\_GRANT\_READ\_URI\_PERMISSION}.

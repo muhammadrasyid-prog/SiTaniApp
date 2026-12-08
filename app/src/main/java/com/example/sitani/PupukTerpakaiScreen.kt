@@ -31,13 +31,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
 import java.util.Locale
-import com.example.sitani.data.PupukTerpakaiViewModel
-import com.example.sitani.ui.components.AutocompleteFormField
-import com.example.sitani.ui.components.ConfirmDialog
-import com.example.sitani.ui.components.DateField
-import com.example.sitani.ui.components.FormField
-import com.example.sitani.ui.components.VolumeField
-import com.example.sitani.ui.components.PhotoPickerField
+import com.example.sitani.data.PupukTerpakaiViewModel // Pengelola state pemakaian pupuk dan sisa stok di Room
+import com.example.sitani.ui.components.AutocompleteFormField // Input nama pupuk dari daftar stok tersedia
+import com.example.sitani.ui.components.ConfirmDialog // Dialog konfirmasi batal ubah atau hapus
+import com.example.sitani.ui.components.DateField // Pemilih tanggal pemakaian
+import com.example.sitani.ui.components.FormField // Input tujuan pakai dan keterangan
+import com.example.sitani.ui.components.VolumeField // Input jumlah pupuk yang dipakai
+import com.example.sitani.ui.components.PhotoPickerField // Pemilih atau kamera foto bukti pemakaian
 import com.example.sitani.ui.theme.*
 import com.example.sitani.util.parseIndonesianNumber
 
@@ -97,6 +97,7 @@ private fun formatKuantitasTerpakai(value: Double): String {
     }
 }
 
+// Layar form pencatatan pupuk terpakai untuk mengurangi stok pupuk aktif
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PupukTerpakaiFormScreen(

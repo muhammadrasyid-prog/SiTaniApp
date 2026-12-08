@@ -1,0 +1,42 @@
+\section{Bedah Kode Pengujian Unit (\texttt{SitaniUnitTest.kt})}
+
+\subsection{Daftar Kasus Pengujian Unit Inti}
+Seluruh logika bisnis sensitif diuji secara otomatis pada \texttt{SitaniUnitTest.kt}:
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{photoPaths\_parsesLegacySingleAndMultiUpToThree}:}
+\begin{verbatim}
+@Test
+fun photoPaths_parsesLegacySingleAndMultiUpToThree() {
+    assertEquals(emptyList<String>(), parsePhotoPaths(null))
+    assertEquals(listOf("/p/1.jpg"), parsePhotoPaths("/p/1.jpg"))
+    val encoded = encodePhotoPaths(listOf("/p/1.jpg", "/p/2.jpg", "/p/3.jpg", "/p/4.jpg"))
+    assertEquals(listOf("/p/1.jpg", "/p/2.jpg", "/p/3.jpg"), parsePhotoPaths(encoded))
+}
+\end{verbatim}
+    Menguji bahwa string path foto tunggal maupun terenkode multi-foto (hingga maksimal 3 foto) di-parse dan di-encode secara akurat.
+
+    \item \textbf{\texttt{syncMutex\_serializesConcurrentSyncRuns}:}
+\begin{verbatim}
+@Test
+fun syncMutex_serializesConcurrentSyncRuns() = runBlocking {
+    val active = AtomicInteger(0)
+    val maxConcurrent = AtomicInteger(0)
+    val job1 = async(Dispatchers.Default) { SyncRepository.syncMutex.withLock { ... } }
+    val job2 = async(Dispatchers.Default) { SyncRepository.syncMutex.withLock { ... } }
+    job1.await(); job2.await()
+    assertEquals(1, maxConcurrent.get())
+}
+\end{verbatim}
+    Menguji bahwa dua pemicu sinkronisasi yang berjalan bersamaan diisolasi oleh \texttt{Mutex} sehingga \texttt{maxConcurrent} tidak pernah melebihi 1.
+
+    \item \textbf{\texttt{csvEscape\_escapesDelimitersNewlinesAndFormulaInjection}:}
+\begin{verbatim}
+@Test
+fun csvEscape_escapesDelimitersNewlinesAndFormulaInjection() {
+    assertEquals("'=SUM(A1:A10)", csvEscape("=SUM(A1:A10)"))
+    assertEquals("\"Pupuk; Urea\"", csvEscape("Pupuk; Urea"))
+}
+\end{verbatim}
+    Menguji netralisasi formula injection dan penanganan karakter pemisah titik koma CSV.
+\end{enumerate}

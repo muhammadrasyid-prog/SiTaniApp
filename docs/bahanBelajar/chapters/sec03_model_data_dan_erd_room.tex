@@ -1,0 +1,45 @@
+\section{Pemodelan Data \& Schema Room DB}
+
+\subsection{Daftar Tabel \& Entitas}
+Database Room (\texttt{AppDatabase.kt}) terdiri dari 6 entitas utama:
+\begin{enumerate}[leftmargin=*]
+    \item \texttt{penjualan\_panen}: Catatan komoditas panen, volume (kg), harga/kg, total harga, pembeli.
+    \item \texttt{perawatan\_lahan}: Catatan biaya operasional lahan, kategori biaya, deskripsi.
+    \item \texttt{kepentingan\_umum}: Catatan pengeluaran sosial masyarakat dan fasilitas umum.
+    \item \texttt{pupuk\_masuk}: Catatan stok pupuk masuk, kuantitas, satuan, harga satuan, supplier.
+    \item \texttt{pupuk\_terpakai}: Catatan pemakaian pupuk di lahan dan tujuan pakai.
+    \item \texttt{profiles}: Metadata profil pengguna (nama, role \texttt{admin}/\texttt{superadmin}, status aktif).
+\end{enumerate}
+
+\subsection{Kolom Standar Transaksi}
+Seluruh tabel transaksi memiliki set kolom terstandarisasi untuk kebutuhan sinkronisasi:
+\begin{verbatim}
+@Entity(tableName = "penjualan_panen")
+data class PenjualanPanenEntity(
+    @PrimaryKey val id: String,          // UUID v4 String
+    val createdBy: String,               // UUID auth.users.id
+    val buktiFotoUrl: String?,          // Storage URL di Supabase
+    val buktiFotoLokal: String?,        // Path absolut file di HP
+    val isSynced: Boolean = false,      // Status sync lokal
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+    val deletedAt: Long? = null         // Soft delete timestamp
+)
+\end{verbatim}
+
+\subsection{Pemetaan Tipe Data Postgres vs Room}
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{PostgreSQL} & \textbf{Room / Kotlin} & \textbf{Keterangan} \\
+\midrule
+\texttt{uuid} & \texttt{String} & \texttt{UUID.randomUUID().toString()} \\
+\texttt{numeric(15,2)} & \texttt{Long} & Rupiah tanpa desimal \\
+\texttt{numeric(10,2)} & \texttt{Double} & Kuantitas / Volume desimal \\
+\texttt{timestamptz} & \texttt{Long} & Epoch millis di Room \\
+\texttt{boolean} & \texttt{Boolean} & Status sync \& keaktifan \\
+\bottomrule
+\end{tabular}
+\end{table}

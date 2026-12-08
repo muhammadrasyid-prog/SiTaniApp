@@ -1,0 +1,18 @@
+\section{Komponen Form \& Input Kustom}
+
+\subsection{Komponen Atomik Form (\texttt{ui/components/})}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{MoneyField.kt} / \texttt{MoneyFormatter.kt}:}
+    Input nominal Rupiah yang menyisipkan titik pemisah ribuan secara otomatis saat diketik. Fungsi \texttt{formatFullMoney(Long)} memformat angka \texttt{1250000} menjadi \texttt{"1.250.000"}.
+    \item \textbf{\texttt{VolumeField.kt}:}
+    Input volume/kuantitas desimal. Menggunakan \texttt{parseIndonesianNumber()} untuk mengolah angka dengan koma atau titik.
+    \item \textbf{\texttt{AutocompleteFormField.kt}:}
+    Input teks dengan dropdown saran otomatis berbasis riwayat transaksi sebelumnya yang diurutkan berdasar frekuensi dan waktu terakhir dipakai.
+    \item \textbf{\texttt{DateField.kt}:}
+    Memunculkan Material3 \texttt{DatePickerDialog} untuk memilih tanggal transaksi.
+    \item \textbf{\texttt{PeriodFilterBottomSheet.kt}:}
+    Bottom sheet pemilih rentang tanggal khusus untuk memfilter daftar transaksi berdasarkan Bulan, Tahun, atau Custom Date.
+\end{enumerate}
+
+\subsection{Dirty Check \& Loss Prevention}
+Setiap form input menggunakan \texttt{FormSnapshot} untuk membandingkan state input saat ini dengan state awal saat dibuka. Jika pengurus menekan tombol *Kembali* saat terdapat perubahan yang belum disimpan, dialog \texttt{ConfirmDialog} dimunculkan untuk mengonfirmasi pembatalan.

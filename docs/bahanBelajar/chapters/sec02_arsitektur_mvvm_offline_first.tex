@@ -1,0 +1,27 @@
+\section{Arsitektur Software MVVM \& Offline-First}
+
+\subsection{Pola Arsitektur Utama}
+Aplikasi menerapkan kombinasi \textbf{MVVM (Model-View-ViewModel)} dengan pendekatan \textbf{Offline-First Architecture}.
+
+\begin{figure}[h]
+\centering
+\small
+\textbf{[UI Layer (Compose)]} $\longleftrightarrow$ \textbf{[ViewModel (StateFlow)]} $\longleftrightarrow$ \textbf{[Repository]} $\longleftrightarrow$ \textbf{[Room DB (Local)]} $\longleftrightarrow$ \textbf{[Supabase Cloud]}
+\caption{Diagram Alur Arsitektur Data Flow}
+\end{figure}
+
+\subsection{Komponen Layering \& Tanggung Jawab}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{UI Layer (Jetpack Compose):} Bersifat \textit{declarative} dan \textit{stateless}. UI membaca state dari ViewModel via \texttt{collectAsState()} dan memicu \textit{user event}.
+    \item \textbf{ViewModel Layer:} Mengelola \texttt{StateFlow} dan \texttt{SharedFlow}. ViewModel bertahan dari \textit{configuration change} (seperti rotasi layar) dan menggabungkan beberapa aliran data Room menggunakan \texttt{combine()}.
+    \item \textbf{Repository Layer:} Bertindak sebagai \textit{Single Source of Truth}. UI \textbf{hanya membaca dan menulis ke Room Database lokal}, bukan langsung ke API REST Supabase.
+    \item \textbf{Local Database Layer (Room):} Menyimpan entitas transaksi secara terstruktur di SQLite lokal HP.
+    \item \textbf{Remote Engine (\texttt{SyncRepository}):} Menjalankan proses sinkronisasi latar belakang untuk mengirim data lokal ke Supabase dan menarik data terbaru dari server.
+\end{itemize}
+
+\subsection{Keunggulan Arsitektur Offline-First}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Zero Latency Input:} Pengisian form tidak tertahan oleh \textit{network round-trip}.
+    \item \textbf{Resiliensi Koneksi:} Kegagalan koneksi seluler tidak menggagalkan penyimpanan data pengurus.
+    \item \textbf{Beban Server Ringan:} Pengambilan data daftar transaksi langsung dibaca dari indeks SQLite lokal.
+\end{enumerate}

@@ -1,0 +1,30 @@
+\section{Bedah Kode Soft-Delete \& Pembuatan UUID v4}
+
+\subsection{Mengapa Memakai UUID v4 ketimbang Auto-Increment?}
+Pada aplikasi \textit{Offline-First Multi-User}, beberapa pengurus menginput transaksi di HP masing-masing tanpa jaringan internet.
+\begin{itemize}[leftmargin=*]
+    \item Jika menggunakan \texttt{AUTOINCREMENT INTEGER}, HP A dan HP B sama-sama akan membuat ID \texttt{1}, \texttt{2}, \texttt{3} saat offline. Ketika online, akan terjadi bentrok Primary Key di server.
+    \item Aplikasi menggunakan \texttt{UUID.randomUUID().toString()} yang menghasilkan string 128-bit unik universal (contoh: \texttt{"a4b1482d-1222-7cc1-8c20-c082eec9da"}).
+\end{itemize}
+
+\subsection{Bedah Kode Soft Delete (\texttt{deletedAt})}
+Penghapusan data di aplikasi \textbf{tidak pernah menggunakan \texttt{DELETE FROM}} secara langsung pada SQLite lokal maupun Postgres remote.
+
+\subsubsection{1. Kueri Soft Delete di DAO (Lokasi: \texttt{data/*Dao.kt})}
+\begin{verbatim}
+@Query("UPDATE penjualan_panen SET deletedAt = :now, isSynced = 0, updatedAt = :now WHERE id = :id")
+suspend fun markDeleted(id: String, now: Long = System.currentTimeMillis())
+\end{verbatim}
+\textbf{Penjelasan Kode:}
+Saat pengurus menghapus catatan transaksi, fungsi ini mengisi \texttt{deletedAt} dan \texttt{updatedAt} dengan timestamp milidetik saat ini, serta mereset \texttt{isSynced = 0} agar perubahan status hapus ini otomatis terjadwal untuk dikirim ke Supabase.
+
+\subsubsection{2. Penyaringan Data Aktif di UI ViewModel (Lokasi: \texttt{data/*ViewModel.kt})}
+Seluruh ViewModel hanya menampilkan data yang belum terhapus:
+\begin{verbatim}
+val allPenjualan: StateFlow<List<PenjualanPanenEntity>> = penjualanDao.getAllActive()
+    .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+\end{verbatim}
+Karena kueri \texttt{getAllActive()} memiliki klausa \texttt{WHERE deletedAt IS NULL}, transaksi yang baru saja dihapus langsung menghilang secara instan dari layar UI tanpa memicu \textit{re-query} berat.
+
+\subsubsection{3. Propagasi Hapus ke Cloud (\texttt{SyncRepository.kt})}
+Saat \texttt{SyncRepository.syncAll()} berjalan, data dengan \texttt{deletedAt} terisi tetap dikirim ke Supabase REST API via DTO (\texttt{deleted\_at = ISO8601\_String}). HP pengurus lain yang melakukan \textit{pull} akan menerima timestamp \texttt{deleted\_at} tersebut dan meng-update database lokalnya sehingga data terhapus di seluruh perangkat.

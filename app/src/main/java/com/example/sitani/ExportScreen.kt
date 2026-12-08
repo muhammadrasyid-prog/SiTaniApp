@@ -23,8 +23,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
-import com.example.sitani.data.*
+import androidx.core.content.FileProvider // Membagikan URI berkas CSV ke aplikasi lain lewat Intent
+import com.example.sitani.data.* // Mengakses DAO Room untuk membaca data tiap modul yang diekspor
 import com.example.sitani.ui.theme.*
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -45,6 +45,7 @@ enum class PeriodType {
     MONTH, YEAR, ALL
 }
 
+// Layar pemilihan modul dan periode untuk mengekspor data lokal ke berkas CSV
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExportScreen(
@@ -722,6 +723,7 @@ private suspend fun writePupukTerpakaiCSV(writer: java.io.BufferedWriter, db: Ap
     }
 }
 
+// Membagikan berkas CSV hasil ekspor melalui FileProvider dengan izin baca sementara
 private fun shareFile(context: Context, file: File) {
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     val intent = Intent(Intent.ACTION_SEND).apply {

@@ -1,0 +1,18 @@
+\section{Pendahuluan \& Domain Latar Belakang}
+
+\subsection{Konteks Organisasi \& Stakeholder}
+SITANI (Sistem Informasi Pengelolaan Lahan Pertanian) versi Android dikembangkan untuk \textbf{Yayasan Arrofi'i} dengan Project Owner \textbf{Bapak Umar Taufiq}. Yayasan ini mengelola lahan pertanian produktif di mana seluruh hasil penjualan panen dialokasikan untuk kepentingan umum dan sosial masyarakat sekitar (bantuan sekolah, perbaikan jalan tani, saluran irigasi).
+
+\subsection{Masalah Utama Operasional}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Kondisi Lapangan Tanpa Internet:} Pengurus mencatat transaksi langsung di kebun atau lokasi lahan yang seringkali mengalami \textit{blank spot} jaringan seluler.
+    \item \textbf{Pencatatan Manual \& Risiko Kehilangan Bukti:} Nota fisik pembelian pupuk dan perawatan lahan rawan hilang jika tidak langsung difoto dan diarsipkan digital.
+    \item \textbf{Pengurus Multi-Device:} Terdapat beberapa pengurus yang menggunakan HP Android masing-masing untuk menginput data secara independen.
+\end{enumerate}
+
+\subsection{Tujuan \& Batasan Ruang Lingkup}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Tujuan Utama:} Aplikasi Android \textit{Offline-First} yang dapat menyimpan transaksi secara lokal di HP tanpa jaringan, lalu menyinkronkan data dan foto bukti secara otomatis/manual ke cloud (Supabase) saat terhubung internet.
+    \item \textbf{Modul Utama:} (1) Penjualan Panen, (2) Perawatan Lahan, (3) Kepentingan Umum, (4) Stok Pupuk Masuk \& Terpakai, (5) Export CSV, (6) Kelola User (Superadmin).
+    \item \textbf{Di Luar Lingkup (Non-Goals):} Pendaftaran publik mandiri (akun dibuat oleh Superadmin), integrasi pembayaran gateway, dan pemisahan data per pengguna (seluruh data milik bersama yayasan).
+\end{itemize}

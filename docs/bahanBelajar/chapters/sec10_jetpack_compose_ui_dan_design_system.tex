@@ -1,0 +1,31 @@
+\section{Jetpack Compose UI \& Design System}
+
+\subsection{Prinsip Design System SITANI}
+Tampilan antarmuka mengacu pada standar Figma Design System dengan nuansa warna pertanian yang bersih dan kontras tinggi:
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Token Warna} & \textbf{Hex Code} & \textbf{Penggunaan} \\
+\midrule
+\texttt{BrandDark} & \texttt{\#0F2A1B} & Top Bar, Hero Card, Header \\
+\texttt{BrandPrimary} & \texttt{\#2D7A4F} & Tombol Utama, Floating Button \\
+\texttt{BrandLight} & \texttt{\#E4F1E8} & Chip Badge, Accent Container \\
+\texttt{SurfaceWhite} & \texttt{\#FFFFFF} & Background Kartu Transaksi \\
+\texttt{DangerStrong} & \texttt{\#DC2626} & Tombol Hapus, Pesan Galat \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Tipografi \& Font Family}
+Aplikasi menggunakan font \textbf{Plus Jakarta Sans} (\texttt{res/font}) dengan variasi bobot \textit{Regular, Medium, SemiBold, Bold,} dan \textit{ExtraBold}.
+
+\subsection{Adaptive Status Bar Insets}
+Komponen \texttt{AdaptiveStatusBarEffect} secara dinamis mengatur warna ikon status bar sistem (gelap/terang) berdasarkan warna latar belakang header layar yang sedang dibuka (\texttt{isDarkHeader}).
+
+\subsection{Motion System \& Interaction Feedback}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{\texttt{AnimatedNumberCounter}:} Menginterpolasi perubahan nilai saldo dan total uang secara mulus.
+    \item \textbf{\texttt{sitaniPressable}:} Modifier kustom yang memberikan efek \textit{press scale} ringan dan *haptic feedback* saat kartu diklik.
+\end{itemize}

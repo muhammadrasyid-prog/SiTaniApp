@@ -1,0 +1,23 @@
+\section{Lembar Contekan Mental, Rumus, \& Cheat-Sheet Kode}
+
+\subsection{Rumus-Rumus Operasional Utama}
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Total Harga Penjualan Panen:}
+    $$\text{Total Harga} = \text{Volume (kg)} \times \text{Harga per kg}$$
+    \item \textbf{Total Harga Pupuk Masuk:}
+    $$\text{Total Harga} = \text{Kuantitas} \times \text{Harga Satuan}$$
+    \item \textbf{Stok Pupuk Tersedia:}
+    $$\text{Stok Tersedia} = \sum \text{Kuantitas Masuk} - \sum \text{Kuantitas Terpakai}$$
+    \textit{(Dikalkulasi spesifik per kombinasi \texttt{nama\_pupuk} + \texttt{satuan})}
+    \item \textbf{Saldo Bersih Operasional:}
+    $$\text{Saldo Bersih} = \sum \text{Penjualan Panen} - \left( \sum \text{Perawatan Lahan} + \sum \text{Kepentingan Umum} \right)$$
+\end{enumerate}
+
+\subsection{Cheat-Sheet Perubahan Cepat Kode Frontend}
+\begin{itemize}[leftmargin=*]
+    \item \textbf{Tambah Kolom Room:} Edit \texttt{*Entity.kt}, naikkan versi DB, tambahkan \texttt{MIGRATION\_X\_Y} di \texttt{AppDatabase.kt}.
+    \item \textbf{Ubah URL/Key Supabase:} Edit \texttt{local.properties}.
+    \item \textbf{Ubah Warna Utama UI:} Edit \texttt{BrandPrimary} di \texttt{ui/theme/Color.kt}.
+    \item \textbf{Ubah Format Uang:} Edit \texttt{formatFullMoney} di \texttt{MoneyFormatter.kt}.
+    \item \textbf{Tambah Rute Halaman Baru:} Edit \texttt{NavHost} di \texttt{MainScreen.kt}.
+\end{itemize}

@@ -1,0 +1,65 @@
+\section{Bedah Kode Modul Export CSV, Security, \& FileProvider}
+
+\subsection{Bedah Kode Generator Berkas CSV: \texttt{ExportScreen.kt}}
+\begin{verbatim}
+private suspend fun generateAndShareCSV(
+    context: Context, db: AppDatabase,
+    module: ExportModule, periodType: PeriodType, calendar: Calendar
+): File {
+    val (startDate, endDate) = getDateRange(periodType, calendar)
+    val exportsDir = File(context.cacheDir, "exports")
+    if (!exportsDir.exists()) exportsDir.mkdirs()
+
+    val fileName = "sitani_${moduleName}_${periodSuffix}.csv"
+    val file = File(exportsDir, fileName)
+
+    file.bufferedWriter().use { writer ->
+        writer.write("\uFEFF") // Menyisipkan UTF-8 BOM
+        when (module) {
+            ExportModule.REKAP_KEUANGAN -> writeRekapKeuanganCSV(writer, db, startDate, endDate)
+            ExportModule.PENJUALAN_PANEN -> writePenjualanCSV(writer, db, startDate, endDate)
+            // ...
+        }
+    }
+    return file
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{exportsDir}: Berkas disimpan di direktori privat \texttt{cacheDir/exports}.
+    \item \texttt{"\textbackslash uFEFF"}: Menyisipkan *Byte Order Mark* (BOM) UTF-8 agar Microsoft Excel atau Google Sheets mengenali pengodean karakter khusus bahasa Indonesia secara otomatis.
+\end{itemize}
+
+\subsection{Bedah Kode Proteksi CSV Formula Injection}
+\begin{verbatim}
+internal fun csvEscape(value: String?): String {
+    if (value == null) return ""
+    val safe = if (value.isNotEmpty() &&
+        (value[0] == '=' || value[0] == '+' || value[0] == '-' || value[0] == '@')) {
+        "'$value" // Sisipkan petik tunggal untuk mematikan formula
+    } else value
+    val escaped = safe.replace("\"", "\"\"")
+    return if (escaped.contains(";") || escaped.contains("\"") || escaped.contains("\n")) {
+        "\"$escaped\""
+    } else escaped
+}
+\end{verbatim}
+
+\textbf{Penjelasan Kode:}
+Karakter diawali \texttt{=}, \texttt{+}, \texttt{-}, atau \texttt{@} dinetralisir dengan awalan petik tunggal (\texttt{'}) agar aplikasi spreadsheet memperlakukannya murni sebagai data string dan bukan rumus yang dapat dieksekusi.
+
+\subsection{Bedah Kode Share Intent via FileProvider}
+\begin{verbatim}
+private fun shareFile(context: Context, file: File) {
+    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/csv"
+        putExtra(Intent.EXTRA_STREAM, uri)
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    context.startActivity(Intent.createChooser(intent, "Bagikan CSV"))
+}
+\end{verbatim}
+\textbf{Penjelasan Kode:}
+Membuat URI \texttt{content://} yang aman via \texttt{FileProvider} dengan ijin \texttt{FLAG\_GRANT\_READ\_URI\_PERMISSION} sementara.

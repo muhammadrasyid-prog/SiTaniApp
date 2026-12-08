@@ -1,0 +1,76 @@
+\section{Penjelasan Seluruh File Proyek (Per Modul)}
+
+Pada bagian ini, kita akan membedah direktori dan file sumber yang membentuk fondasi aplikasi SITANI.
+
+\subsection{1. Entry Point, Manifest \& Keamanan Layar (\texttt{app/src/main/})}
+\begin{itemize}
+    \item \textbf{\texttt{AndroidManifest.xml}:} Bertindak sebagai 'paspor' aplikasi. Di sinilah izin akses internet (\texttt{INTERNET}) dan akses baca jaringan dideklarasikan. Juga mendefinisikan \texttt{FileProvider} yang vital untuk mengekspor dokumen CSV laporan.
+    \item \textbf{\texttt{MainActivity.kt}:} Ini adalah satu-satunya \textit{Activity} di seluruh aplikasi (\textit{Single Activity Architecture}). Ia memanggil \texttt{setContent \{ SitaniTheme \{ AppRoot() \} \}} untuk membangkitkan Jetpack Compose.
+    \item \textbf{\texttt{AppRoot.kt}:} Berperan sebagai \textit{Router} atau peta navigasi. Menggunakan \texttt{NavHost}, ia mendaftarkan rute (contoh: \texttt{composable("login")}, \texttt{composable("main")}). Skrip ini juga memiliki detektor reaktif yang mendengarkan event \texttt{SignOutRequested} dari \texttt{SessionManager} untuk memaksa perpindahan ke layar login.
+    \item \textbf{\texttt{MainScreen.kt}:} Wadah \textit{Scaffold} utama untuk status 'Sudah Login'. Menampung layar anak dan \texttt{SitaniBottomNav}. Terdapat logika cerdas bernama \texttt{isChildRoute} yang otomatis menyembunyikan \textit{Bottom Navigation} ketika pengguna memasuki layar pengisian formulir, guna memberi ruang pada \textit{virtual keyboard} (IME).
+\end{itemize}
+
+\subsection{2. Domain Model \& Entity (Lapisan Database Lokal - Room)}
+Aplikasi ini diarsiteki dengan pendekatan \textbf{Offline-First}. Seluruh data ditampung dalam *smartphone* pengguna menggunakan Room DB (\texttt{app/src/main/java/com/example/sitani/data/}).
+
+\begin{itemize}
+    \item \textbf{\texttt{AppDatabase.kt}:} File inti dari Room. Mendefinisikan \texttt{@Database(entities = [PenjualanPanenEntity::class, ...], version = 3)}. Tempat mendeklarasikan objek \texttt{Migration} untuk memperbarui kolom tabel saat ada update versi aplikasi tanpa merusak data lama pengguna.
+    \item \textbf{\texttt{Entities.kt}:} Mendefinisikan kerangka tabel relasional di SQLite. Setiap kelas ditandai anotasi \texttt{@Entity(tableName = "...")}. Memuat variabel seperti \texttt{@PrimaryKey val id: String}, \texttt{val isSynced: Boolean}, dan \texttt{val deletedAt: Long?} (untuk mekanisme \textit{Soft-Delete}).
+    \item \textbf{\texttt{Daos.kt}:} \textit{Data Access Object}. Semua operasi SQL (CRUD) lokal tinggal di sini. Contoh: \texttt{@Query("SELECT * FROM penjualan\_panen WHERE deletedAt IS NULL ORDER BY tanggalJual DESC")}. Setiap kueri pengembalian daftar menggunakan tipe reaktif \texttt{Flow<List<T>>} sehingga UI dapat langsung memutakhirkan diri jika baris berubah.
+\end{itemize}
+
+\subsection{3. Engine Sync, DTO \& API Ktor (Lapisan Sinkronisasi Cloud)}
+\begin{itemize}
+    \item \textbf{\texttt{Dtos.kt}:} \textit{Data Transfer Object}. Mewakili format struktur JSON yang diwajibkan oleh Supabase PostgREST API. Model entitas Room (lokal) akan diterjemahkan menjadi model DTO ini sebelum diunggah (\textit{Push}).
+    \item \textbf{\texttt{SupabaseProvider.kt}:} Menginisialisasi \textit{singleton} dari SDK \texttt{supabase-kt} dengan \texttt{SUPABASE\_URL} dan \texttt{SUPABASE\_ANON\_KEY} proyek.
+    \item \textbf{\texttt{AuthRepository.kt}:} Lapisan yang menangani sesi Supabase GoTrue. Berisi fungsi \texttt{login(email, pass)} yang membuahkan JWT Token, dan fungsi \texttt{logout()}. Ia juga memetakan galat (\textit{exception}) seperti \texttt{RestException} (password salah) atau \texttt{UnknownHostException} (tidak ada internet).
+    \item \textbf{\texttt{SyncRepository.kt}:} Hati dan jantung \textit{Offline-First}. Berisi fungsi generik masif bernama \texttt{syncSatuTabel()}. Ia menangani (1) \textit{Upload} byte gambar ke \texttt{storageBucket.upload()}, (2) Menembak API REST menggunakan pola \textit{Upsert} (\texttt{postgrest[table].upsert()}), (3) Mengunduh byte gambar (\texttt{downloadAuthenticated()}), dan (4) Memecahkan konflik bentrokan data menggunakan prinsip \textit{Last-Write-Wins} berdasarkan komparasi stempel waktu \texttt{updated\_at}. Di file ini pula diimplementasikan \texttt{Mutex} (Mutual Exclusion) guna mencegah eksekusi \textit{Sync} secara ganda/brutal.
+    \item \textbf{\texttt{SyncWorker.kt} \& \texttt{SyncScheduler.kt}:} Komponen \textit{WorkManager} Android. Pekerja latar belakang (\textit{background worker}) ini menghitung jeda waktu antara jam sekarang dengan jadwal sinkronisasi otomatis harian, dan meminta OS Android untuk mengeksekusi \texttt{SyncRepository.syncAll()} hanya jika \texttt{NetworkType.CONNECTED} terpenuhi.
+\end{itemize}
+
+\subsection{4. Lapisan Preferences \& Siklus Sesi}
+\begin{itemize}
+    \item \textbf{\texttt{SessionManager.kt}:} Berbasis \textit{SharedPreferences}, ia mengelola token JWT dan mengimplementasikan fitur \textit{auto-logout}. Melalui \texttt{ProcessLifecycleOwner}, ia melacak kapan aplikasi ditutup (masuk \textit{background}). Jika saat dibuka kembali selisih waktunya melewati 7 hari, ia menerbitkan tiket pengusiran.
+    \item \textbf{\texttt{SessionGuard}:} Sub-objek dalam \textit{SessionManager} menggunakan \texttt{AtomicInteger} untuk mengetahui apakah user sedang berada di dalam layar form (\texttt{formEntered()}). Guard ini mencegah \textit{auto-logout} terjadi paksa ketika user sedang khusyuk mencatat data yang panjang.
+    \item \textbf{\texttt{SyncSettings.kt}:} Mengatur preferensi penyimpanan jam jadwal (*Slot*) sinkronisasi harian dari pengurus.
+\end{itemize}
+
+\subsection{5. UI Fitur: Dasbor (\texttt{DasborScreen.kt} \& \texttt{DasborViewModel.kt})}
+\begin{itemize}
+    \item \textbf{DasborViewModel:} Inti dari layar utama. Ia memanfaatkan \texttt{combine()} dari *Kotlin Coroutines* untuk meleburkan 3 \texttt{Flow} data (Panen, Perawatan, Kepentingan) dan 2 state UI (Filter Bulan/Tahun). Logika penambahan Pemasukan dan pengurangan Pengeluaran dihitung \textit{on-the-fly} di HP Android tanpa perlu merepotkan server.
+    \item \textbf{DasborScreen:} Menampilkan antarmuka Dasbor. Menampilkan teks Saldo Berjalan menggunakan komponen animasi \texttt{AnimatedNumberCounter} sehingga angka bergerak mekanik laiknya odometer. Di sini juga disertakan ringkasan Stok Pupuk dan 5 deret riwayat transaksi mutasi terkini.
+\end{itemize}
+
+\subsection{6. UI Fitur: Transaksi Input \& List (Contoh Modul Penjualan)}
+(Pola arsitektur MVVM pada bagian ini persis sama untuk Modul Perawatan Lahan, Kepentingan Umum, Pupuk Masuk, dan Pupuk Keluar).
+\begin{itemize}
+    \item \textbf{\texttt{PenjualanScreen.kt} (List):} Layar daftar riwayat transaksi. Memiliki bar filter (Minggu Ini, Bulan Ini, Semua). Ada kotak teks pencarian di mana proses filtrasinya dibekali \textit{Debouncing} (\texttt{delay(300L)}) agar UI tidak membeku (*lag*) saat diketik cepat. Saat kartu digeser, muncul opsi hapus.
+    \item \textbf{\texttt{PenjualanFormScreen.kt} (Input):} Layar formulir (*entry*). Menggunakan \texttt{MoneyField} canggih untuk mengolah format Rp. Dilindungi oleh logika *BackHandler* bawaan Compose yang akan membandingkan kesamaan \textit{snapshot} variabel awal dan akhir; jika ada yang diedit, muncul peringatan "Buang Perubahan?".
+    \item \textbf{\texttt{PenjualanViewModel.kt}:} Mewadahi logika penyimpanan (*Save*). Ia membentuk \texttt{UUID.randomUUID()} secara lokal, memasukkan waktu mutlak \texttt{NOW()}, dan menyimpannya ke tabel Room sebagai \texttt{PenjualanPanenEntity}.
+\end{itemize}
+
+\subsection{7. UI Fitur Tambahan (Export \& Kelola User)}
+\begin{itemize}
+    \item \textbf{\texttt{ExportScreen.kt}:} Merangkai seluruh data menjadi berkas *Comma-Separated Values* (CSV). Disematkan injeksi \textit{escaping} (*Anti Formula Injection*) untuk mengamankan karakter awalan \texttt{=, +, -}. Kemudian menyajikannya kepada Android Intent (*Share*) melalui \texttt{FileProvider}.
+    \item \textbf{\texttt{UserManagementScreen.kt}:} Khusus \textit{role} 'superadmin'. Form pendaftaran nama, email, dan *password*. Menembak operasi ke *Edge Function* backend, tidak menyimpan apapun di Room DB.
+\end{itemize}
+
+\subsection{8. Komponen Reusable \& Jetpack Compose (\texttt{ui/components/} dan \texttt{ui/layout/})}
+Karena proyek menggunakan 100\% \textbf{Jetpack Compose}, seluruh UI terdesentralisasi dalam kepingan kode Kotlin, bukan *XML layout*.
+\begin{itemize}
+    \item \textbf{\texttt{Color.kt} \& \texttt{Theme.kt}:} Design System yang mengunci warna Yayasan (seperti \texttt{BrandPrimary = 0xFF2D7A4F}) dan mengabaikan mode \textit{Dynamic Color} OS Android.
+    \item \textbf{\texttt{SitaniTopBar.kt}:} Berisi fungsi sakti \texttt{AdaptiveStatusBarEffect} yang menimpa API \texttt{WindowCompat} untuk memaksa ikon jam dan baterai berubah warna kontras jika header aplikasi memakai latar gelap.
+    \item \textbf{\texttt{MoneyField.kt}:} Menginjeksi kelas \texttt{VisualTransformation} di Jetpack Compose untuk menyulap teks angka biasa (misal \texttt{5000}) menjadi teks format lokal (\texttt{Rp 5.000}) saat ditampilkan ke *user*, namun sistem di *background* tetap melihatnya sebagai \texttt{5000} bulat.
+    \item \textbf{\texttt{PhotoPickerField.kt}:} Komponen yang mengeksekusi kontrak \texttt{ActivityResultContracts.PickVisualMedia} \& \texttt{TakePicture}. Memungkinkan pemilihan foto hingga maksimal 3 berkas, lalu men-serialize path file fisik-nya menggunakan string pemisah *pipe* (\texttt{|}).
+    \item \textbf{\texttt{AutocompleteFormField.kt}:} Menu *dropdown* berbasis teks. Menarik rekomendasi input lampau pengguna dari *history entries* \texttt{ViewModel} secara dinamis.
+    \item \textbf{\texttt{MotionSystem.kt} (Interaksi elastis):} Menciptakan modifier *extension* khusus (\texttt{Modifier.sitaniPressable}) yang menangkap *onPress* jari, memainkan \textit{Haptic Feedback} getaran, dan menyusutkan ukuran kartu ke rasio 0.97f (97\%) menggunakan animasi fisika \textit{Spring} (\texttt{dampingRatio=0.7f}).
+\end{itemize}
+
+\subsection{9. Backend Cloud (Skrip DDL, SQL \& Deno di \texttt{supabase/})}
+Kode-kode ini bukan dijalankan oleh Android, melainkan dieksekusi di server *Cloud* Supabase.
+\begin{itemize}
+    \item \textbf{\texttt{20230501\_init.sql}:} \textit{The Holy Grail} arsitektur backend. Berisi 5 DDL PostgreSQL (\texttt{CREATE TABLE}) yang skemanya se-iras (\textit{mirroring}) dengan *Entities* Room di Android. Di sini terdapat definisi tipe \texttt{NUMERIC(15,2)} dan \texttt{TIMESTAMPTZ}.
+    \item \textbf{Skrip Row Level Security (RLS):} Ditempelkan ke setiap tabel. Misal klausa \texttt{FOR ALL TO authenticated USING (auth.uid() IS NOT NULL)} yang menjamin peretas tak dikenal (*anonymous*) akan selalu ditolak (*HTTP 401/403*).
+    \item \textbf{Skrip Database Triggers PL/pgSQL:} Mengikat fungsi \texttt{update\_updated\_at\_column()} untuk dieksekusi sesaat (\texttt{BEFORE UPDATE}) tabel diedit, agar klien tidak bisa mencurangi jam stempel waktu terakhir perubahan data. Juga menempelkan fungsi \texttt{handle\_new\_user()} (\texttt{AFTER INSERT}) agar setiap pendaftaran akun baru otomatis disalin (di-ekstrak) ke tabel profil publik.
+    \item \textbf{\texttt{manage-users/index.ts}:} Skrip *Serverless Runtime* (Deno TypeScript) Edge Function. Mengamankan \textbf{Supabase Service Role Key} (*God-Mode*) di balik perlindungan Cloud (agar tak bocor di APK) guna memproses eksekusi pendaftaran akun pengurus dari Superadmin.
+\end{itemize}

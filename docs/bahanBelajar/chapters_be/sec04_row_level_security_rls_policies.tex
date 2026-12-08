@@ -1,0 +1,50 @@
+\section{Bedah Keamanan Row Level Security (RLS) PostgreSQL}
+
+\subsection{Filosofi RLS: Filter Keamanan Tingkat Baris}
+Secara konvensional, jika sebuah aplikasi terhubung ke database SQL, pengguna (*klien*) bisa mengakses seluruh isi (\textit{ALL ROWS}) tabel tersebut tanpa batas. \textbf{Row Level Security (RLS)} mengubah paradigma purba itu.
+
+RLS menempel kuat pada komponen \textit{query planner} PostgreSQL. Sebelum kueri SELECT atau UPDATE dari pengguna dieksekusi, PostgreSQL menyisipkan kondisi \texttt{WHERE} tersembunyi secara paksa berdasarkan identitas \textit{caller} yang diekstrak dari token JWT.
+
+\subsection{Mengaktifkan RLS}
+\begin{verbatim}
+-- Fitur ini HARUS dinyalakan manual untuk setiap tabel
+ALTER TABLE public.penjualan_panen ENABLE ROW LEVEL SECURITY;
+\end{verbatim}
+Begitu fitur RLS di-ON-kan dan belum ada \textit{Policy} (\textit{aturan}) apa pun yang dibuat, PostgreSQL otomatis memblokir 100\% akses dari internet. Risiko kebocoran data massal (\textit{data leak}) dari akses tanpa token (*anonymous endpoint access*) menjadi mustahil.
+
+\subsection{Script RLS Policy Transaksi SITANI}
+Karena model bisnis aplikasi SITANI berbasis "Shared Data" (semua pengurus boleh melihat data pengurus lain demi transparansi dana yayasan), *policy* dibuat cukup longgar asalkan sang *caller* \textbf{telah terbukti berhasil login (\texttt{role = 'authenticated'})}.
+
+\subsubsection{1. Kebijakan Akses Baca (SELECT)}
+\begin{verbatim}
+CREATE POLICY "Akses Baca Transaksi Pengurus"
+ON public.penjualan_panen FOR SELECT
+TO authenticated
+USING (true);
+\end{verbatim}
+\textbf{Penjelasan Parameter SQL:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{FOR SELECT}: Policy ini khusus membajak kueri baca.
+    \item \texttt{TO authenticated}: Policy ini aktif HANYA JIKA PostgREST mendeteksi token JWT dengan parameter \texttt{role = 'authenticated'}. Permintaan anonim dari peretas otomatis ditolak dan menghasilkan respons kosong \texttt{[]}.
+    \item \texttt{USING (true)}: Jika syarat autentikasi terpenuhi, beri izin baca ke seluruh baris tabel secara absolut.
+\end{itemize}
+
+\subsubsection{2. Kebijakan Akses Tulis (INSERT / UPDATE)}
+\begin{verbatim}
+CREATE POLICY "Akses Tulis Transaksi Pengurus"
+ON public.penjualan_panen FOR ALL
+TO authenticated
+USING (auth.uid() IS NOT NULL)
+WITH CHECK (auth.uid() IS NOT NULL);
+\end{verbatim}
+\textbf{Penjelasan Parameter SQL:}
+\begin{itemize}[leftmargin=*]
+    \item \texttt{FOR ALL}: Membajak perintah eksekusi \texttt{INSERT}, \texttt{UPDATE}, dan \texttt{DELETE}.
+    \item \texttt{auth.uid()}: Ini adalah fungsi sakti Supabase yang mengekstrak ID Unik User (\texttt{sub}) dari dalam \textit{payload} token JWT yang dikirimkan oleh HP Android.
+    \item \texttt{USING (...)} vs \texttt{WITH CHECK (...)}:
+    \begin{itemize}
+        \item \texttt{USING}: Dievaluasi \textbf{sebelum} baris ada diubah (\texttt{UPDATE/DELETE}). Baris tersebut hanya bisa disentuh jika token \textit{caller} mengandung UID yang valid (\texttt{IS NOT NULL}).
+        \item \texttt{WITH CHECK}: Dievaluasi \textbf{setelah} baris baru dimasukkan (\texttt{INSERT/UPDATE}). Ini mencegah modifikasi data baru yang melanggar aturan logika bisnis RLS.
+    \end{itemize}
+\end{itemize}
+Pola RLS dua arah ini diterapkan dengan metode *copy-paste* seragam ke 5 tabel transaksi Yayasan Arrofi'i.

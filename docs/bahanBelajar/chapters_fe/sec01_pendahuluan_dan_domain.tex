@@ -1,0 +1,108 @@
+\section{Pendahuluan, Cakupan File FE, \& Bedah Entry Point App}
+
+\subsection{Cakupan Berkas Frontend (FE Scope)}
+Seluruh kode sumber Frontend berada di dalam direktori berikut:
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{Kode Kotlin Java:} \texttt{app/src/main/java/com/example/sitani/} (termasuk subpaket \texttt{data/}, \texttt{ui/components/}, \texttt{ui/layout/}, \texttt{ui/motion/}, \texttt{ui/theme/}, dan \texttt{util/}).
+    \item \textbf{Aset Gambar/Ikon:} \texttt{app/src/main/res/drawable/} (seperti \texttt{login\_hero.png}, \texttt{ic\_sitani\_leaf.xml}, \texttt{ic\_visibility.xml}, dll).
+    \item \textbf{Konfigurasi Provider \& Manifest:} \texttt{app/src/main/AndroidManifest.xml} dan \texttt{app/src/main/res/xml/file\_paths.xml}.
+\end{enumerate}
+
+\subsection{Bedah Kode Entry Point: \texttt{MainActivity.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/MainActivity.kt}
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{onCreate(savedInstanceState: Bundle?)}:}
+    Fungsi siklus hidup pertama yang dipanggil saat Activity dibuat.
+\begin{verbatim}
+override fun onCreate(savedInstanceState: Bundle?) {
+    val splashScreen = installSplashScreen()
+    super.onCreate(savedInstanceState)
+    enableEdgeToEdge()
+    SessionManager.install(applicationContext)
+
+    var appReady = false
+    splashScreen.setKeepOnScreenCondition { !appReady }
+    splashScreen.setOnExitAnimationListener { splashScreenView ->
+        ObjectAnimator.ofFloat(splashScreenView, "alpha", 1f, 0f).apply {
+            duration = 200L
+            doOnEnd { splashScreenView.remove() }
+            start()
+        }
+    }
+
+    setContent {
+        SiTaniTheme {
+            MainAppFlow(onAppReady = { appReady = true })
+        }
+    }
+}
+\end{verbatim}
+    \textbf{Pemanggilan Berkas Lain:}
+    \begin{itemize}
+        \item Memanggil \texttt{SessionManager.install()} dari \texttt{app/src/main/java/com/example/sitani/SessionManager.kt}.
+        \item Memanggil tema \texttt{SiTaniTheme} dari \texttt{app/src/main/java/com/example/sitani/ui/theme/Theme.kt}.
+    \end{itemize}
+
+    \item \textbf{\texttt{MainAppFlow(onAppReady: () -> Unit)}:}
+\begin{verbatim}
+@Composable
+private fun MainAppFlow(onAppReady: () -> Unit) {
+    val context = LocalContext.current
+    val authRepository = remember { AuthRepository() }
+    val sessionStatus by authRepository.sessionStatus.collectAsState()
+
+    LaunchedEffect(sessionStatus) {
+        if (sessionStatus !is SessionStatus.Initializing) {
+            onAppReady()
+        }
+        if (sessionStatus is SessionStatus.Authenticated) {
+            SyncScheduler.schedule(context.applicationContext)
+        }
+    }
+
+    AppRoot()
+}
+\end{verbatim}
+    \textbf{Pemanggilan Berkas Lain:}
+    \begin{itemize}
+        \item Memanggil kelas \texttt{AuthRepository()} dari \texttt{app/src/main/java/com/example/sitani/AuthRepository.kt}.
+        \item Memanggil \texttt{SyncScheduler.schedule()} dari \texttt{app/src/main/java/com/example/sitani/data/SyncScheduler.kt}.
+        \item Memanggil composable \texttt{AppRoot()} dari \texttt{app/src/main/java/com/example/sitani/AppRoot.kt}.
+    \end{itemize}
+\end{enumerate}
+
+\subsection{Bedah Kode Pencabang Utama: \texttt{AppRoot.kt}}
+\textbf{Lokasi Berkas:} \texttt{app/src/main/java/com/example/sitani/AppRoot.kt}
+
+\begin{enumerate}[leftmargin=*]
+    \item \textbf{\texttt{requestLogout()}:}
+\begin{verbatim}
+fun requestLogout() {
+    if (logoutSyncing) return
+    scope.launch {
+        val db = AppDatabase.getDatabase(context)
+        val unsynced = db.penjualanPanenDao().getUnsyncedCount().first() +
+            db.perawatanLahanDao().getUnsyncedCount().first() +
+            db.kepentinganUmumDao().getUnsyncedCount().first() +
+            db.pupukMasukDao().getUnsyncedCount().first() +
+            db.pupukTerpakaiDao().getUnsyncedCount().first()
+        if (unsynced > 0) {
+            val result = SyncRepository(context).syncAll()
+            if (stillUnsynced > 0) showLogoutConfirm = true
+            else doLogout()
+        } else {
+            doLogout()
+        }
+    }
+}
+\end{verbatim}
+    \textbf{Pemanggilan Berkas Lain:}
+    \begin{itemize}
+        \item Memanggil \texttt{AppDatabase.getDatabase()} dari \texttt{app/src/main/java/com/example/sitani/data/AppDatabase.kt}.
+        \item Memanggil DAO (\texttt{penjualanPanenDao()}, \texttt{perawatanLahanDao()}, dll) dari \texttt{app/src/main/java/com/example/sitani/data/}.
+        \item Memanggil \texttt{SyncRepository(context).syncAll()} dari \texttt{app/src/main/java/com/example/sitani/data/SyncRepository.kt}.
+        \item Memanggil composable \texttt{MainScreen()} dari \texttt{app/src/main/java/com/example/sitani/MainScreen.kt}.
+        \item Memanggil composable \texttt{LoginScreen()} dari \texttt{app/src/main/java/com/example/sitani/LoginScreen.kt}.
+    \end{itemize}
+\end{enumerate}

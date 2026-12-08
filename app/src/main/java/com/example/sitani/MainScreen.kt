@@ -65,12 +65,13 @@ private fun isFormRoute(route: String?, prefix: String): Boolean =
     route == "$prefix/form" || route?.startsWith("$prefix/form/") == true
 
 private fun isChildRoute(route: String?): Boolean =
-    route in setOf("menu/export", "menu/sinkronisasi", "menu/kelola-user", "menu/profil") ||
+    route in setOf("menu/export", "menu/sinkronisasi", "menu/kelola-user", "menu/profil", "menu/sinkronisasi/antrean") ||
         isFormRoute(route, "panen") ||
         route?.startsWith("panen/detail/") == true ||
         isFormRoute(route, "lahan") ||
         route?.startsWith("lahan/detail/") == true ||
         isFormRoute(route, "kepentingan") ||
+        route?.startsWith("kepentingan/detail/") == true ||
         isFormRoute(route, "pupuk/masuk") ||
         route?.startsWith("pupuk/masuk/detail/") == true ||
         isFormRoute(route, "pupuk/terpakai") ||

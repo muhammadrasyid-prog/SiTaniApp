@@ -31,7 +31,33 @@ data class SyncQueueItem(
     val isFailed: Boolean,
     val detailRoute: String,
     val rawAmount: Long = 0L
-)
+) {
+    fun generateErrorLog(): String {
+        val moduleName = when (moduleType) {
+            SyncModuleType.PENJUALAN -> "Penjualan Panen"
+            SyncModuleType.PERAWATAN -> "Perawatan Lahan"
+            SyncModuleType.KEPENTINGAN_UMUM -> "Kepentingan Umum"
+            SyncModuleType.PUPUK_MASUK -> "Pupuk Masuk"
+            SyncModuleType.PUPUK_TERPAKAI -> "Pupuk Terpakai"
+        }
+        return """
+            ========================================
+            SITANI - LOG ERROR SINKRONISASI
+            ========================================
+            Modul            : $moduleName
+            Judul Record     : $title
+            ID Record        : $id
+            Rincian          : $subtitle
+            Status Galat     : $statusText
+            Status Lokal     : Belum Tersinkron (isSynced = false)
+            ========================================
+            Detail Diagnostik:
+            - Status Antrean : ${if (isFailed) "Gagal terkirim" else "Menunggu giliran kirim"}
+            - Rekomendasi    : ${if (isFailed) "Periksa koneksi internet / kredensial, atau buka data untuk perbaiki & Simpan ulang." else "Klik 'Coba kirim semua' pada menu sinkronisasi."}
+            ========================================
+        """.trimIndent()
+    }
+}
 
 private fun formatDateDisplay(dateStr: String): String {
     return try {
@@ -140,7 +166,7 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
                     subtitle = "${pt.kuantitas} ${pt.satuan} · ${formatDateDisplay(pt.tanggalPakai)}",
                     statusText = if (isFailed) "Server tidak merespons · dicoba 3×" else "Menunggu giliran kirim",
                     isFailed = isFailed,
-                    detailRoute = "pupuk/terpakai/form/${pt.id}"
+                    detailRoute = "pupuk/terpakai/detail/${pt.id}"
                 )
             )
         }

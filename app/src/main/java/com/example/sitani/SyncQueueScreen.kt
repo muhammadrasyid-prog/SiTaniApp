@@ -127,8 +127,9 @@ fun SyncQueueScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
+                            val targetRoute = activeItem.detailRoute
                             activeBottomSheetItem = null
-                            onNavigateToDetail(activeItem.detailRoute)
+                            onNavigateToDetail(targetRoute)
                         }
                         .padding(vertical = 16.dp)
                 ) {
@@ -147,8 +148,8 @@ fun SyncQueueScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
+                            val errorLog = activeItem.generateErrorLog()
                             activeBottomSheetItem = null
-                            val errorLog = "Error log untuk ${activeItem.title}: ${activeItem.statusText}"
                             clipboardManager.setText(AnnotatedString(errorLog))
                             Toast.makeText(context, "Log error berhasil disalin", Toast.LENGTH_SHORT).show()
                         }

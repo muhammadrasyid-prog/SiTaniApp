@@ -213,7 +213,7 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
                     jumlah = item.totalHarga,
                     isPemasukan = true,
                     isSynced = item.isSynced,
-                    rute = "panen/detail/${item.id}",
+                    rute = "panen/form/${item.id}",
                     namaPembeli = item.namaPembeli,
                     createdAt = item.createdAt
                 )
@@ -230,7 +230,7 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
                     jumlah = item.biaya,
                     isPemasukan = false,
                     isSynced = item.isSynced,
-                    rute = "lahan/detail/${item.id}",
+                    rute = "lahan/form/${item.id}",
                     createdAt = item.createdAt
                 )
             )
@@ -246,7 +246,7 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
                     jumlah = item.jumlah,
                     isPemasukan = false,
                     isSynced = item.isSynced,
-                    rute = "kepentingan/detail/${item.id}",
+                    rute = "kepentingan/form/${item.id}",
                     createdAt = item.createdAt
                 )
             )

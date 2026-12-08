@@ -169,7 +169,7 @@ fun MainScreen(
                         if (route in topLevelRoutes) {
                             navigateToTab(route)
                         } else {
-                            navController.navigate(route) { launchSingleTop = true }
+                            navController.navigate(route)
                         }
                     },
                     onNavigateToPupuk = { tab ->

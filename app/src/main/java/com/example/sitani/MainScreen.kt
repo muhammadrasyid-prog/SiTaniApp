@@ -72,6 +72,7 @@ private fun isChildRoute(route: String?): Boolean =
         route?.startsWith("lahan/detail/") == true ||
         isFormRoute(route, "kepentingan") ||
         isFormRoute(route, "pupuk/masuk") ||
+        route?.startsWith("pupuk/masuk/detail/") == true ||
         isFormRoute(route, "pupuk/terpakai")
 
 @Composable
@@ -250,13 +251,27 @@ fun MainScreen(
                     onTabSelected = { pupukTab = it },
                     onNavigateToAdd = { navController.navigate("pupuk/masuk/form") },
                     onNavigateToAddTerpakai = { navController.navigate("pupuk/terpakai/form") },
-                    onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/form/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/detail/$id") },
                     onNavigateToEditTerpakai = { id -> navController.navigate("pupuk/terpakai/form/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
+                )
+            }
+
+            composable(
+                route = "pupuk/masuk/detail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id").orEmpty()
+                val pupukMasukViewModel: PupukMasukViewModel = viewModel()
+                PupukMasukDetailScreen(
+                    itemId = id,
+                    viewModel = pupukMasukViewModel,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToEdit = { editId -> navController.navigate("pupuk/masuk/form/$editId") }
                 )
             }
 

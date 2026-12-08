@@ -114,12 +114,14 @@ fun PupukScreen(
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
     var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
+    var customStart by remember { mutableStateOf<String?>(null) }
+    var customEnd by remember { mutableStateOf<String?>(null) }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
-    val filteredListMasuk = remember(listMasuk, debouncedSearchQuery, periodMode, selectedCalendar) {
+    val filteredListMasuk = remember(listMasuk, debouncedSearchQuery, periodMode, selectedCalendar, customStart, customEnd) {
         listMasuk.filter { item ->
-            val inPeriod = matchesPeriod(item.tanggal, periodMode, selectedCalendar)
+            val inPeriod = matchesPeriod(item.tanggal, periodMode, selectedCalendar, customStart, customEnd)
             val matchesSearch = debouncedSearchQuery.isBlank() ||
                     item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
                     (item.supplier?.contains(debouncedSearchQuery, ignoreCase = true) == true)
@@ -127,9 +129,9 @@ fun PupukScreen(
         }
     }
 
-    val filteredListTerpakai = remember(listTerpakai, debouncedSearchQuery, periodMode, selectedCalendar) {
+    val filteredListTerpakai = remember(listTerpakai, debouncedSearchQuery, periodMode, selectedCalendar, customStart, customEnd) {
         listTerpakai.filter { item ->
-            val inPeriod = matchesPeriod(item.tanggalPakai, periodMode, selectedCalendar)
+            val inPeriod = matchesPeriod(item.tanggalPakai, periodMode, selectedCalendar, customStart, customEnd)
             val matchesSearch = debouncedSearchQuery.isBlank() ||
                     item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
                     (item.tujuanPakai?.contains(debouncedSearchQuery, ignoreCase = true) == true)
@@ -331,9 +333,11 @@ fun PupukScreen(
                         PeriodFilterBottomSheet(
                             onDismissRequest = { showPeriodSheet = false },
                             selectedCalendar = selectedCalendar,
-                            onPeriodApplied = { newMode, newCal, _, _ ->
+                            onPeriodApplied = { newMode, newCal, start, end ->
                                 periodMode = newMode
                                 selectedCalendar = newCal
+                                customStart = start
+                                customEnd = end
                             }
                         )
                     }
@@ -343,10 +347,12 @@ fun PupukScreen(
             if (periodMode == PeriodMode.CUSTOM || (periodMode == PeriodMode.MONTH && (selectedCalendar.get(Calendar.MONTH) != Calendar.getInstance().get(Calendar.MONTH) || selectedCalendar.get(Calendar.YEAR) != Calendar.getInstance().get(Calendar.YEAR)))) {
                 item {
                     ActivePeriodChip(
-                        label = periodLabel(periodMode, selectedCalendar),
+                        label = periodLabel(periodMode, selectedCalendar, customStart, customEnd),
                         onReset = {
                             periodMode = PeriodMode.MONTH
                             selectedCalendar = Calendar.getInstance()
+                            customStart = null
+                            customEnd = null
                         }
                     )
                 }

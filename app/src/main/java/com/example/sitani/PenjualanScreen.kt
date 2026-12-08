@@ -190,12 +190,14 @@ fun PenjualanScreen(
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
     var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
+    var customStart by remember { mutableStateOf<String?>(null) }
+    var customEnd by remember { mutableStateOf<String?>(null) }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
-    val filteredList = remember(list, debouncedSearchQuery, periodMode, selectedCalendar) {
+    val filteredList = remember(list, debouncedSearchQuery, periodMode, selectedCalendar, customStart, customEnd) {
         list.filter { item ->
-            val inPeriod = matchesPeriod(item.tanggalJual, periodMode, selectedCalendar)
+            val inPeriod = matchesPeriod(item.tanggalJual, periodMode, selectedCalendar, customStart, customEnd)
 
             val matchesSearch = debouncedSearchQuery.isBlank() ||
                     item.jenisTanaman.contains(debouncedSearchQuery, ignoreCase = true) ||
@@ -339,9 +341,11 @@ fun PenjualanScreen(
                         PeriodFilterBottomSheet(
                             onDismissRequest = { showPeriodSheet = false },
                             selectedCalendar = selectedCalendar,
-                            onPeriodApplied = { newMode, newCal, _, _ ->
+                            onPeriodApplied = { newMode, newCal, start, end ->
                                 periodMode = newMode
                                 selectedCalendar = newCal
+                                customStart = start
+                                customEnd = end
                             }
                         )
                     }
@@ -351,10 +355,12 @@ fun PenjualanScreen(
             if (periodMode == PeriodMode.CUSTOM || (periodMode == PeriodMode.MONTH && (selectedCalendar.get(Calendar.MONTH) != Calendar.getInstance().get(Calendar.MONTH) || selectedCalendar.get(Calendar.YEAR) != Calendar.getInstance().get(Calendar.YEAR)))) {
                 item {
                     ActivePeriodChip(
-                        label = periodLabel(periodMode, selectedCalendar),
+                        label = periodLabel(periodMode, selectedCalendar, customStart, customEnd),
                         onReset = {
                             periodMode = PeriodMode.MONTH
                             selectedCalendar = Calendar.getInstance()
+                            customStart = null
+                            customEnd = null
                         }
                     )
                 }

@@ -35,7 +35,12 @@ private val shortMonthNames = listOf(
     "Jul", "Agt", "Sep", "Okt", "Nov", "Des"
 )
 
-fun periodLabel(mode: PeriodMode, calendar: Calendar): String = when (mode) {
+fun periodLabel(
+    mode: PeriodMode,
+    calendar: Calendar,
+    startDate: String? = null,
+    endDate: String? = null
+): String = when (mode) {
     PeriodMode.ALL -> "Semua"
     PeriodMode.YEAR -> "${calendar.get(Calendar.YEAR)}"
     PeriodMode.MONTH -> {
@@ -52,16 +57,26 @@ fun periodLabel(mode: PeriodMode, calendar: Calendar): String = when (mode) {
         val endMonth = shortMonthNames.getOrElse(cal.get(Calendar.MONTH)) { "" }
         if (startMonth == endMonth) "$startDay-$endDay $startMonth" else "$startDay $startMonth - $endDay $endMonth"
     }
-    PeriodMode.CUSTOM -> runCatching {
-        LocalDate.of(
-            calendar.get(Calendar.YEAR),
-            calendar.get(Calendar.MONTH) + 1,
-            calendar.get(Calendar.DAY_OF_MONTH)
-        ).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID")))
-    }.getOrDefault("")
+    PeriodMode.CUSTOM -> {
+        if (!startDate.isNullOrBlank() && !endDate.isNullOrBlank()) {
+            runCatching {
+                val s = LocalDate.parse(startDate).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID")))
+                val e = LocalDate.parse(endDate).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID")))
+                "$s - $e"
+            }.getOrDefault("$startDate - $endDate")
+        } else {
+            "Rentang kustom"
+        }
+    }
 }
 
-fun matchesPeriod(tanggal: String, mode: PeriodMode, calendar: Calendar): Boolean {
+fun matchesPeriod(
+    tanggal: String,
+    mode: PeriodMode,
+    calendar: Calendar,
+    startDate: String? = null,
+    endDate: String? = null
+): Boolean {
     val parts = tanggal.split("-")
     if (parts.size < 2) return true
     val itemYear = parts[0].toIntOrNull() ?: return true
@@ -83,7 +98,17 @@ fun matchesPeriod(tanggal: String, mode: PeriodMode, calendar: Calendar): Boolea
                     itemCal.get(Calendar.WEEK_OF_YEAR) == calendar.get(Calendar.WEEK_OF_YEAR)
         }
         PeriodMode.CUSTOM -> {
-            itemYear == selYear && itemMonth == selMonth && itemDay == calendar.get(Calendar.DAY_OF_MONTH)
+            if (!startDate.isNullOrBlank() && !endDate.isNullOrBlank()) {
+                runCatching {
+                    val itemDate = LocalDate.parse(tanggal)
+                    val sDate = LocalDate.parse(startDate)
+                    val eDate = LocalDate.parse(endDate)
+                    (itemDate.isEqual(sDate) || itemDate.isAfter(sDate)) &&
+                        (itemDate.isEqual(eDate) || itemDate.isBefore(eDate))
+                }.getOrDefault(true)
+            } else {
+                itemYear == selYear && itemMonth == selMonth && itemDay == calendar.get(Calendar.DAY_OF_MONTH)
+            }
         }
     }
 }

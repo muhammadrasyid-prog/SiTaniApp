@@ -170,11 +170,14 @@ fun PeriodFilterBottomSheet(
                         modifier = Modifier.padding(horizontal = 20.dp)
                     )
 
-                    IconButton(onClick = { tempYear++ }) {
+                    IconButton(
+                        onClick = { if (tempYear < currentYear) tempYear++ },
+                        enabled = tempYear < currentYear
+                    ) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = "Tahun berikutnya",
-                            tint = Color(0xFF14231A)
+                            tint = if (tempYear < currentYear) Color(0xFF14231A) else Color(0xFFE3E9E5)
                         )
                     }
                 }
@@ -193,11 +196,17 @@ fun PeriodFilterBottomSheet(
                                 val monthIdx = row * 3 + col
                                 val isSelected = tempMonth == monthIdx
                                 val isCurrent = tempYear == currentYear && monthIdx == currentMonth
+                                val isFuture = tempYear == currentYear && monthIdx > currentMonth
 
                                 Surface(
-                                    onClick = { tempMonth = monthIdx },
+                                    onClick = { if (!isFuture) tempMonth = monthIdx },
+                                    enabled = !isFuture,
                                     shape = RoundedCornerShape(12.dp),
-                                    color = if (isSelected) Color(0xFF2D7A4F) else Color.White,
+                                    color = when {
+                                        isSelected -> Color(0xFF2D7A4F)
+                                        isFuture -> Color(0xFFF8F9F8)
+                                        else -> Color.White
+                                    },
                                     border = when {
                                         isSelected -> null
                                         isCurrent -> BorderStroke(1.5.dp, Color(0xFF2D7A4F))
@@ -214,6 +223,7 @@ fun PeriodFilterBottomSheet(
                                             fontWeight = if (isSelected || isCurrent) FontWeight.Bold else FontWeight.SemiBold,
                                             color = when {
                                                 isSelected -> Color(0xFFF5F3EA)
+                                                isFuture -> Color(0xFFA9BFB0)
                                                 isCurrent -> Color(0xFF2D7A4F)
                                                 else -> Color(0xFF14231A)
                                             }
@@ -233,7 +243,7 @@ fun PeriodFilterBottomSheet(
                     // Preset Chips
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         listOf(
                             "7 hari" to {
@@ -260,14 +270,19 @@ fun PeriodFilterBottomSheet(
                                 border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
                                 modifier = Modifier
                                     .weight(1f)
-                                    .height(34.dp)
+                                    .height(36.dp)
                             ) {
-                                Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
                                     Text(
                                         text = label,
-                                        fontSize = 12.sp,
+                                        fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = Color(0xFF14231A)
+                                        color = Color(0xFF14231A),
+                                        maxLines = 1,
+                                        softWrap = false
                                     )
                                 }
                             }
@@ -292,12 +307,18 @@ fun PeriodFilterBottomSheet(
                                     { _, year, month, dayOfMonth ->
                                         val m = String.format(Locale.US, "%02d", month + 1)
                                         val d = String.format(Locale.US, "%02d", dayOfMonth)
-                                        customStartDate = "$year-$m-$d"
+                                        val newStart = "$year-$m-$d"
+                                        customStartDate = newStart
+                                        if (runCatching { LocalDate.parse(newStart).isAfter(LocalDate.parse(customEndDate)) }.getOrDefault(false)) {
+                                            customEndDate = newStart
+                                        }
                                     },
                                     cal.get(Calendar.YEAR),
                                     cal.get(Calendar.MONTH),
                                     cal.get(Calendar.DAY_OF_MONTH)
-                                ).show()
+                                ).apply {
+                                    datePicker.maxDate = System.currentTimeMillis()
+                                }.show()
                             },
                             shape = RoundedCornerShape(14.dp),
                             color = Color.White,
@@ -335,14 +356,20 @@ fun PeriodFilterBottomSheet(
                                 DatePickerDialog(
                                     context,
                                     { _, year, month, dayOfMonth ->
-                                        val m = String.format("%02d", month + 1)
-                                        val d = String.format("%02d", dayOfMonth)
-                                        customEndDate = "$year-$m-$d"
+                                        val m = String.format(Locale.US, "%02d", month + 1)
+                                        val d = String.format(Locale.US, "%02d", dayOfMonth)
+                                        val newEnd = "$year-$m-$d"
+                                        customEndDate = newEnd
+                                        if (runCatching { LocalDate.parse(newEnd).isBefore(LocalDate.parse(customStartDate)) }.getOrDefault(false)) {
+                                            customStartDate = newEnd
+                                        }
                                     },
                                     cal.get(Calendar.YEAR),
                                     cal.get(Calendar.MONTH),
                                     cal.get(Calendar.DAY_OF_MONTH)
-                                ).show()
+                                ).apply {
+                                    datePicker.maxDate = System.currentTimeMillis()
+                                }.show()
                             },
                             shape = RoundedCornerShape(14.dp),
                             color = Color.White,
@@ -389,12 +416,13 @@ fun PeriodFilterBottomSheet(
                     },
                     border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = Color(0xFF14231A)),
+                    contentPadding = PaddingValues(horizontal = 8.dp),
                     modifier = Modifier
-                        .width(110.dp)
+                        .width(120.dp)
                         .height(52.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
-                    Text("Atur ulang", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Atur ulang", fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
 
                 Button(

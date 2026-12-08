@@ -16,6 +16,12 @@ interface PerawatanLahanDao {
     @Query("SELECT * FROM perawatan_lahan WHERE isSynced = 0 OR deletedAt IS NOT NULL AND isSynced = 0")
     suspend fun getUnsynced(): List<PerawatanLahanEntity>
 
+    @Query("SELECT * FROM perawatan_lahan WHERE isSynced = 0 OR (deletedAt IS NOT NULL AND isSynced = 0)")
+    fun getUnsyncedFlow(): Flow<List<PerawatanLahanEntity>>
+
+    @Query("DELETE FROM perawatan_lahan WHERE id = :id")
+    suspend fun hardDelete(id: String)
+
     @Query("SELECT COUNT(*) FROM perawatan_lahan WHERE isSynced = 0")
     fun getUnsyncedCount(): Flow<Int>
 

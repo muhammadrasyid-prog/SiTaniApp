@@ -366,7 +366,17 @@ fun MainScreen(
             }
 
             composable("menu/sinkronisasi") {
-                SyncSettingsScreen(onBack = { navController.popBackStack() })
+                SyncSettingsScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToQueue = { navController.navigate("menu/sinkronisasi/antrean") }
+                )
+            }
+
+            composable("menu/sinkronisasi/antrean") {
+                SyncQueueScreen(
+                    onBack = { navController.popBackStack() },
+                    onNavigateToDetail = { route -> navController.navigate(route) }
+                )
             }
 
             composable("menu/kelola-user") {

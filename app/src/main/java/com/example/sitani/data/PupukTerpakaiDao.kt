@@ -16,6 +16,12 @@ interface PupukTerpakaiDao {
     @Query("SELECT * FROM pupuk_terpakai WHERE isSynced = 0 OR deletedAt IS NOT NULL AND isSynced = 0")
     suspend fun getUnsynced(): List<PupukTerpakaiEntity>
 
+    @Query("SELECT * FROM pupuk_terpakai WHERE isSynced = 0 OR (deletedAt IS NOT NULL AND isSynced = 0)")
+    fun getUnsyncedFlow(): Flow<List<PupukTerpakaiEntity>>
+
+    @Query("DELETE FROM pupuk_terpakai WHERE id = :id")
+    suspend fun hardDelete(id: String)
+
     @Query("SELECT COUNT(*) FROM pupuk_terpakai WHERE isSynced = 0")
     fun getUnsyncedCount(): Flow<Int>
 

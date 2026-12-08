@@ -36,7 +36,8 @@ import java.util.*
 @Composable
 fun SyncSettingsScreen(
     syncViewModel: SyncViewModel = viewModel(),
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    onNavigateToQueue: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val syncSettings = remember { SyncSettings(context) }
@@ -350,7 +351,7 @@ fun SyncSettingsScreen(
             // Antrean Sinkronisasi Card (Shown when failedCount > 0 or unsyncedCount > 0)
             if (failedCount > 0 || unsyncedCount > 0) {
                 Surface(
-                    onClick = { syncViewModel.syncAll(isAutomatic = false) },
+                    onClick = onNavigateToQueue,
                     shape = RoundedCornerShape(16.dp),
                     color = Color.White,
                     border = BorderStroke(

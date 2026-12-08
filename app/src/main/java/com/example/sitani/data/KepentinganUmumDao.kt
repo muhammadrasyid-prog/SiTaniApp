@@ -16,6 +16,12 @@ interface KepentinganUmumDao {
     @Query("SELECT * FROM kepentingan_umum WHERE isSynced = 0 OR deletedAt IS NOT NULL AND isSynced = 0")
     suspend fun getUnsynced(): List<KepentinganUmumEntity>
 
+    @Query("SELECT * FROM kepentingan_umum WHERE isSynced = 0 OR (deletedAt IS NOT NULL AND isSynced = 0)")
+    fun getUnsyncedFlow(): Flow<List<KepentinganUmumEntity>>
+
+    @Query("DELETE FROM kepentingan_umum WHERE id = :id")
+    suspend fun hardDelete(id: String)
+
     @Query("SELECT COUNT(*) FROM kepentingan_umum WHERE isSynced = 0")
     fun getUnsyncedCount(): Flow<Int>
 

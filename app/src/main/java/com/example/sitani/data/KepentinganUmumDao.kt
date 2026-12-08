@@ -36,4 +36,7 @@ interface KepentinganUmumDao {
 
     @Query("SELECT * FROM kepentingan_umum WHERE deletedAt IS NULL AND tanggal BETWEEN :startDate AND :endDate ORDER BY tanggal ASC")
     suspend fun getByDateRange(startDate: String, endDate: String): List<KepentinganUmumEntity>
+
+    @Query("SELECT kategoriKegiatan FROM kepentingan_umum WHERE deletedAt IS NULL AND kategoriKegiatan != '' GROUP BY kategoriKegiatan ORDER BY MAX(tanggal) DESC, COUNT(*) DESC LIMIT 3")
+    fun getSuggestedKategori(): Flow<List<String>>
 }

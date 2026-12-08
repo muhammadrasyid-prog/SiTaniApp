@@ -1,6 +1,7 @@
 package com.example.sitani.data
 
 import com.example.sitani.SupabaseProvider
+import com.example.sitani.util.normalizeInput
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -27,6 +28,10 @@ class PupukTerpakaiRepository(private val dao: PupukTerpakaiDao) {
         val now = System.currentTimeMillis()
         val userId = SupabaseProvider.client.auth.currentUserOrNull()?.id ?: ""
 
+        val normalizedNamaPupuk = namaPupuk.normalizeInput()
+        val normalizedSatuan = satuan.normalizeInput()
+        val normalizedTujuan = tujuanPakai?.normalizeInput()?.ifBlank { null }
+
         val existing = id?.let { dao.getById(it) }
 
         val entity = if (existing != null) {
@@ -34,10 +39,10 @@ class PupukTerpakaiRepository(private val dao: PupukTerpakaiDao) {
                 updatedAt = now,
                 isSynced = false,
                 tanggalPakai = tanggalPakai,
-                namaPupuk = namaPupuk,
+                namaPupuk = normalizedNamaPupuk,
                 kuantitas = kuantitas,
-                satuan = satuan,
-                tujuanPakai = tujuanPakai,
+                satuan = normalizedSatuan,
+                tujuanPakai = normalizedTujuan,
                 keterangan = keterangan,
                 buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
                 buktiFotoLokal = buktiFotoLokal
@@ -53,10 +58,10 @@ class PupukTerpakaiRepository(private val dao: PupukTerpakaiDao) {
                 updatedAt = now,
                 deletedAt = null,
                 tanggalPakai = tanggalPakai,
-                namaPupuk = namaPupuk,
+                namaPupuk = normalizedNamaPupuk,
                 kuantitas = kuantitas,
-                satuan = satuan,
-                tujuanPakai = tujuanPakai,
+                satuan = normalizedSatuan,
+                tujuanPakai = normalizedTujuan,
                 keterangan = keterangan
             )
         }

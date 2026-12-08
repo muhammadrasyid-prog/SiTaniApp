@@ -14,7 +14,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -31,7 +30,9 @@ fun DateField(
     dateString: String,
     onDateSelected: (String) -> Unit,
     modifier: Modifier = Modifier,
-    isError: Boolean = false
+    isRequired: Boolean = false,
+    isError: Boolean = false,
+    errorText: String? = null
 ) {
     val context = LocalContext.current
     val formattedDisplay = remember(dateString) {
@@ -45,12 +46,23 @@ fun DateField(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = label,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary
+            )
+            if (isRequired) {
+                Text(
+                    text = "*",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = DangerStrong
+                )
+            }
+        }
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
@@ -59,7 +71,7 @@ fun DateField(
                 .background(SurfaceWhite)
                 .border(
                     width = 1.dp,
-                    color = if (isError) DangerStrong else BorderChart,
+                    color = if (isError || errorText != null) DangerStrong else BorderChart,
                     shape = RoundedCornerShape(10.dp)
                 )
                 .clickable {
@@ -102,6 +114,15 @@ fun DateField(
                     modifier = Modifier.size(20.dp)
                 )
             }
+        }
+
+        if (errorText != null) {
+            Text(
+                text = errorText,
+                color = DangerStrong,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
         }
     }
 }

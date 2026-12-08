@@ -20,7 +20,9 @@ fun FormField(
     modifier: Modifier = Modifier,
     placeholder: String = "",
     keyboardType: KeyboardType = KeyboardType.Text,
+    isRequired: Boolean = false,
     isError: Boolean = false,
+    errorText: String? = null,
     singleLine: Boolean = true,
     minLines: Int = 1,
     readOnly: Boolean = false,
@@ -30,12 +32,25 @@ fun FormField(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
-        )
+        if (label.isNotBlank()) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
+                )
+                if (isRequired) {
+                    Text(
+                        text = "*",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = DangerStrong
+                    )
+                }
+            }
+        }
+
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
@@ -49,7 +64,7 @@ fun FormField(
             readOnly = readOnly,
             trailingIcon = trailingIcon,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
-            isError = isError,
+            isError = isError || errorText != null,
             shape = RoundedCornerShape(10.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = BrandPrimary,
@@ -61,5 +76,14 @@ fun FormField(
             ),
             modifier = Modifier.fillMaxWidth()
         )
+
+        if (errorText != null) {
+            Text(
+                text = errorText,
+                color = DangerStrong,
+                fontSize = 12.sp,
+                lineHeight = 16.sp
+            )
+        }
     }
 }

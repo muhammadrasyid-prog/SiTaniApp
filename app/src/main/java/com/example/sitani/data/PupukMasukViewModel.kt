@@ -41,6 +41,13 @@ class PupukMasukViewModel(application: Application) : AndroidViewModel(applicati
             initialValue = emptyList()
         )
 
+    val suggestedPupuk: StateFlow<List<String>> = repository.suggestedPupuk
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     fun savePupukMasuk(
         id: String?,
         tanggal: String,

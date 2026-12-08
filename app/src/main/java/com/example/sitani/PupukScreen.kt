@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -97,27 +98,38 @@ fun PupukScreen(
     val listTerpakai by viewModelTerpakai.allPupukTerpakai.collectAsState()
 
     var searchQuery by remember { mutableStateOf("") }
+    var debouncedSearchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isBlank()) {
+            debouncedSearchQuery = ""
+        } else {
+            delay(300L)
+            debouncedSearchQuery = searchQuery
+        }
+    }
+
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
     var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
-    val filteredListMasuk = remember(listMasuk, searchQuery, periodMode, selectedCalendar) {
+    val filteredListMasuk = remember(listMasuk, debouncedSearchQuery, periodMode, selectedCalendar) {
         listMasuk.filter { item ->
             val inPeriod = matchesPeriod(item.tanggal, periodMode, selectedCalendar)
-            val matchesSearch = searchQuery.isBlank() ||
-                    item.namaPupuk.contains(searchQuery, ignoreCase = true) ||
-                    (item.supplier?.contains(searchQuery, ignoreCase = true) == true)
+            val matchesSearch = debouncedSearchQuery.isBlank() ||
+                    item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
+                    (item.supplier?.contains(debouncedSearchQuery, ignoreCase = true) == true)
             inPeriod && matchesSearch
         }
     }
 
-    val filteredListTerpakai = remember(listTerpakai, searchQuery, periodMode, selectedCalendar) {
+    val filteredListTerpakai = remember(listTerpakai, debouncedSearchQuery, periodMode, selectedCalendar) {
         listTerpakai.filter { item ->
             val inPeriod = matchesPeriod(item.tanggalPakai, periodMode, selectedCalendar)
-            val matchesSearch = searchQuery.isBlank() ||
-                    item.namaPupuk.contains(searchQuery, ignoreCase = true) ||
-                    (item.tujuanPakai?.contains(searchQuery, ignoreCase = true) == true)
+            val matchesSearch = debouncedSearchQuery.isBlank() ||
+                    item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
+                    (item.tujuanPakai?.contains(debouncedSearchQuery, ignoreCase = true) == true)
             inPeriod && matchesSearch
         }
     }
@@ -324,7 +336,7 @@ fun PupukScreen(
             item {
                 SitaniSummaryCard(
                     leftLabel = if (selectedTab == 0) "Total pembelian" else "Total pemakaian",
-                    leftAmount = if (selectedTab == 0) "Rp ${formatter.format(totalPembelian)}" else "${formatKuantitas(totalVolumeTerpakai)} kg",
+                    leftAmount = if (selectedTab == 0) "Rp${formatter.format(totalPembelian)}" else "${formatKuantitas(totalVolumeTerpakai)} kg",
                     rightLabel = "Jumlah",
                     rightValue = if (selectedTab == 0) "${formatKuantitas(totalVolumeMasuk)} kg" else "$jumlahJenisPupukTerpakai",
                     rightSubtitle = if (selectedTab == 0) "$jumlahJenisPupukMasuk jenis pupuk" else "jenis pupuk"
@@ -428,7 +440,7 @@ fun PupukScreen(
                                                     color = Color(0xFF14231A)
                                                 )
                                                 Text(
-                                                    text = "${formatKuantitas(item.kuantitas)} ${item.satuan} × Rp ${formatter.format(item.hargaSatuan)}",
+                                                    text = "${formatKuantitas(item.kuantitas)} ${item.satuan} × Rp${formatter.format(item.hargaSatuan)}",
                                                     fontSize = 13.sp,
                                                     color = Color(0xFF5B6659)
                                                 )
@@ -445,7 +457,7 @@ fun PupukScreen(
                                                 verticalArrangement = Arrangement.spacedBy(6.dp)
                                             ) {
                                                 Text(
-                                                    text = "Rp ${formatter.format(item.totalHarga)}",
+                                                    text = "Rp${formatter.format(item.totalHarga)}",
                                                     fontSize = 16.sp,
                                                     fontWeight = FontWeight.ExtraBold,
                                                     color = Color(0xFF14231A)

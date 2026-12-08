@@ -23,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -128,19 +129,29 @@ fun KepentinganUmumScreen(
 ) {
     val list by viewModel.allKepentingan.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
+    var debouncedSearchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isBlank()) {
+            debouncedSearchQuery = ""
+        } else {
+            delay(300L)
+            debouncedSearchQuery = searchQuery
+        }
+    }
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
     var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
-    val filteredList = remember(list, searchQuery, periodMode, selectedCalendar) {
+    val filteredList = remember(list, debouncedSearchQuery, periodMode, selectedCalendar) {
         list.filter { item ->
             val inPeriod = matchesPeriod(item.tanggal, periodMode, selectedCalendar)
 
-            val matchesSearch = searchQuery.isBlank() ||
-                    item.kategoriKegiatan.contains(searchQuery, ignoreCase = true) ||
-                    (item.deskripsi?.contains(searchQuery, ignoreCase = true) == true)
+            val matchesSearch = debouncedSearchQuery.isBlank() ||
+                    item.kategoriKegiatan.contains(debouncedSearchQuery, ignoreCase = true) ||
+                    (item.deskripsi?.contains(debouncedSearchQuery, ignoreCase = true) == true)
 
             inPeriod && matchesSearch
         }
@@ -286,7 +297,7 @@ fun KepentinganUmumScreen(
             item {
                 SitaniSummaryCard(
                     leftLabel = "Total pengeluaran",
-                    leftAmount = "Rp ${formatter.format(totalJumlah)}",
+                    leftAmount = "Rp${formatter.format(totalJumlah)}",
                     rightLabel = "Kegiatan",
                     rightValue = "$jumlahKegiatan",
                     rightSubtitle = "catatan"
@@ -409,7 +420,7 @@ fun KepentinganUmumScreen(
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Text(
-                                                text = "Rp ${formatter.format(item.jumlah)}",
+                                                text = "Rp${formatter.format(item.jumlah)}",
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = Color(0xFF14231A)
@@ -474,11 +485,20 @@ fun KepentinganUmumFormScreen(
     var jumlahStr by rememberSaveable { mutableStateOf("") }
     var buktiFotoLokal by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var errTanggal by rememberSaveable { mutableStateOf<String?>(null) }
+    var errKategori by rememberSaveable { mutableStateOf<String?>(null) }
+    var errJumlah by rememberSaveable { mutableStateOf<String?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
     var initialForm by rememberSaveable(stateSaver = KepentinganFormSnapshotSaver) { mutableStateOf(emptySnapshot) }
     var formInitialized by rememberSaveable { mutableStateOf(false) }
+
+    val dbSuggestions by viewModel.suggestedKategori.collectAsState()
+    val suggestionChips = remember(dbSuggestions) {
+        if (dbSuggestions.isNotEmpty()) dbSuggestions else listOf("Jalan", "Jembatan", "Saluran air")
+    }
 
     val currentForm = KepentinganFormSnapshot(
         tanggal = tanggal,
@@ -513,7 +533,7 @@ fun KepentinganUmumFormScreen(
         }
     }
 
-    val jumlah = jumlahStr.toLongOrNull() ?: 0L
+    val jumlah = jumlahStr.filter { it.isDigit() }.toLongOrNull() ?: 0L
 
     ConfirmDialog(
         showDelete = showDeleteConfirm,
@@ -583,8 +603,6 @@ fun KepentinganUmumFormScreen(
         }
 
         // Form Body Scrollable
-        val suggestionChips = remember { listOf("Jalan", "Jembatan", "Saluran air") }
-
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -594,20 +612,24 @@ fun KepentinganUmumFormScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Tanggal
+            // 1. Tanggal *
             DateField(
                 label = "Tanggal",
                 dateString = tanggal,
-                onDateSelected = { tanggal = it }
+                onDateSelected = { tanggal = it; errTanggal = null },
+                isRequired = true,
+                errorText = errTanggal
             )
 
-            // 2. Kategori kegiatan (Input + Suggestion Chips)
+            // 2. Kategori kegiatan * (Input + Suggestion Chips)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 FormField(
                     label = "Kategori kegiatan",
                     value = kategoriKegiatan,
-                    onValueChange = { kategoriKegiatan = it },
-                    placeholder = "cth. Perbaikan Jalan Tani"
+                    onValueChange = { kategoriKegiatan = it; errKategori = null },
+                    placeholder = "cth. Perbaikan Jalan Tani",
+                    isRequired = true,
+                    errorText = errKategori
                 )
 
                 Row(
@@ -616,7 +638,7 @@ fun KepentinganUmumFormScreen(
                 ) {
                     suggestionChips.forEach { chipText ->
                         Surface(
-                            onClick = { kategoriKegiatan = chipText },
+                            onClick = { kategoriKegiatan = chipText; errKategori = null },
                             shape = RoundedCornerShape(16.dp),
                             color = Color.White,
                             border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
@@ -639,48 +661,34 @@ fun KepentinganUmumFormScreen(
                 }
             }
 
-            // 3. Jumlah dana
+            // 3. Jumlah dana *
             MoneyField(
                 label = "Jumlah dana",
                 value = jumlahStr,
-                onValueChange = { jumlahStr = it },
-                placeholder = "cth. 1.250.000"
+                onValueChange = { jumlahStr = it; errJumlah = null },
+                placeholder = "cth. 1.250.000",
+                isRequired = true,
+                errorText = errJumlah
             )
 
             // 4. Deskripsi (Opsional)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Deskripsi", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
-                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
-                }
-                FormField(
-                    label = "",
-                    value = deskripsi,
-                    onValueChange = { deskripsi = it },
-                    placeholder = "cth. Pengecoran akses jalan utama antar blok kebun",
-                    singleLine = false,
-                    minLines = 2
-                )
-            }
+            FormField(
+                label = "Deskripsi (Opsional)",
+                value = deskripsi,
+                onValueChange = { deskripsi = it },
+                placeholder = "cth. Pengecoran akses jalan utama antar blok kebun",
+                singleLine = false,
+                minLines = 2
+            )
 
             // 5. Foto bukti (Opsional)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Foto bukti", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
-                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
-                }
-                PhotoPickerField(
-                    photoPath = buktiFotoLokal,
-                    onPhotoChanged = { buktiFotoLokal = it },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            PhotoPickerField(
+                photoPath = buktiFotoLokal,
+                onPhotoChanged = { buktiFotoLokal = it },
+                label = "Foto bukti",
+                showLabel = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             errorMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
@@ -713,14 +721,25 @@ fun KepentinganUmumFormScreen(
 
                 Button(
                     onClick = {
-                        if (tanggal.isBlank() || kategoriKegiatan.isBlank() || jumlah <= 0) {
-                            errorMessage = "Mohon lengkapi Tanggal, Kategori/Nama Kegiatan, dan Jumlah dengan benar."
-                        } else {
+                        var bad = false
+                        errTanggal = null; errKategori = null; errJumlah = null
+                        if (tanggal.isBlank()) { errTanggal = "Tanggal wajib diisi."; bad = true }
+                        val trimmedKategori = kategoriKegiatan.trim()
+                        if (trimmedKategori.isBlank()) { errKategori = "Kategori kegiatan wajib diisi."; bad = true }
+                        if (jumlah <= 0) {
+                            errJumlah = "Jumlah dana wajib diisi."
+                            bad = true
+                        } else if (jumlah > 10_000_000_000L) {
+                            errJumlah = "Jumlah dana melebihi batas maksimum."
+                            bad = true
+                        }
+
+                        if (!bad) {
                             errorMessage = null
                             viewModel.saveKepentinganUmum(
                                 id = existingItem?.id,
                                 tanggal = tanggal,
-                                kategoriKegiatan = kategoriKegiatan.trim(),
+                                kategoriKegiatan = trimmedKategori,
                                 deskripsi = deskripsi.ifBlank { null },
                                 jumlah = jumlah,
                                 buktiFotoUrl = existingItem?.buktiFotoUrl,

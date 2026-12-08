@@ -42,4 +42,7 @@ interface PupukMasukDao {
 
     @Query("SELECT * FROM pupuk_masuk WHERE deletedAt IS NULL AND tanggal BETWEEN :startDate AND :endDate ORDER BY tanggal ASC")
     suspend fun getByDateRange(startDate: String, endDate: String): List<PupukMasukEntity>
+
+    @Query("SELECT namaPupuk FROM pupuk_masuk WHERE deletedAt IS NULL AND namaPupuk != '' GROUP BY namaPupuk ORDER BY MAX(tanggal) DESC, COUNT(*) DESC LIMIT 3")
+    fun getSuggestedPupuk(): Flow<List<String>>
 }

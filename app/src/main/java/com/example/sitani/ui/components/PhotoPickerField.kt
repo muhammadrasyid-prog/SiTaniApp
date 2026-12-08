@@ -47,7 +47,8 @@ fun PhotoPickerField(
     photoPath: String?,
     onPhotoChanged: (String?) -> Unit,
     modifier: Modifier = Modifier,
-    label: String = "Foto Bukti"
+    label: String = "Foto bukti",
+    showLabel: Boolean = true
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -107,12 +108,25 @@ fun PhotoPickerField(
     }
 
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            text = label,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold,
-            color = TextPrimary
-        )
+        if (showLabel && label.isNotBlank()) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = label,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "Opsional",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = TextSecondary
+                )
+            }
+        }
 
         if (photoPath == null) {
             Box(

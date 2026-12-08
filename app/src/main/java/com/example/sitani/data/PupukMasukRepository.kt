@@ -1,6 +1,7 @@
 package com.example.sitani.data
 
 import com.example.sitani.SupabaseProvider
+import com.example.sitani.util.normalizeInput
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -13,6 +14,7 @@ class PupukMasukRepository(private val dao: PupukMasukDao) {
     val allPupukMasuk: Flow<List<PupukMasukEntity>> = dao.getAllActive()
 
     val distinctNamaPupuk: Flow<List<String>> = dao.getDistinctNamaPupuk()
+    val suggestedPupuk: Flow<List<String>> = dao.getSuggestedPupuk()
 
     fun distinctSatuanUntukPupuk(namaPupuk: String): Flow<List<String>> =
         dao.getDistinctSatuanUntukPupuk(namaPupuk)
@@ -33,6 +35,10 @@ class PupukMasukRepository(private val dao: PupukMasukDao) {
         val userId = SupabaseProvider.client.auth.currentUserOrNull()?.id ?: ""
         val totalHarga = hargaSatuan?.let { (kuantitas * it).roundToLong() }
 
+        val normalizedNamaPupuk = namaPupuk.normalizeInput()
+        val normalizedSatuan = satuan.normalizeInput()
+        val normalizedSupplier = supplier?.normalizeInput()?.ifBlank { null }
+
         val existing = id?.let { dao.getById(it) }
 
         val entity = if (existing != null) {
@@ -40,12 +46,12 @@ class PupukMasukRepository(private val dao: PupukMasukDao) {
                 updatedAt = now,
                 isSynced = false,
                 tanggal = tanggal,
-                namaPupuk = namaPupuk,
+                namaPupuk = normalizedNamaPupuk,
                 kuantitas = kuantitas,
-                satuan = satuan,
+                satuan = normalizedSatuan,
                 hargaSatuan = hargaSatuan,
                 totalHarga = totalHarga,
-                supplier = supplier,
+                supplier = normalizedSupplier,
                 keterangan = keterangan,
                 buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
                 buktiFotoLokal = buktiFotoLokal
@@ -61,12 +67,12 @@ class PupukMasukRepository(private val dao: PupukMasukDao) {
                 updatedAt = now,
                 deletedAt = null,
                 tanggal = tanggal,
-                namaPupuk = namaPupuk,
+                namaPupuk = normalizedNamaPupuk,
                 kuantitas = kuantitas,
-                satuan = satuan,
+                satuan = normalizedSatuan,
                 hargaSatuan = hargaSatuan,
                 totalHarga = totalHarga,
-                supplier = supplier,
+                supplier = normalizedSupplier,
                 keterangan = keterangan
             )
         }

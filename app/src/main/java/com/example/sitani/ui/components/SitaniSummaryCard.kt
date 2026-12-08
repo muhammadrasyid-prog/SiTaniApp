@@ -49,12 +49,12 @@ fun SitaniSummaryCard(
                     color = Color(0xFF5B6659),
                     lineHeight = 18.sp
                 )
-                Text(
+                ResponsiveMoneyText(
                     text = leftAmount,
-                    fontSize = 26.sp,
+                    maxFontSize = 26.sp,
+                    minFontSize = 18.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = leftAmountColor,
-                    lineHeight = 32.sp,
                     letterSpacing = (-0.5).sp
                 )
             }

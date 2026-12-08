@@ -23,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -91,15 +92,36 @@ private val PenjualanFormSnapshotSaver = Saver<PenjualanFormSnapshot, Any>(
 )
 
 private fun sanitizeVolume(input: String): String {
-    val cleaned = input.filter { it.isDigit() || it == '.' || it == ',' }
-    val normalized = cleaned.replace(',', '.')
-    val firstDot = normalized.indexOf('.')
-    if (firstDot == -1) return normalized
-    return normalized.substring(0, firstDot + 1) + normalized.substring(firstDot + 1).replace(".", "")
+    val cleaned = input.filter { it.isDigit() || it == ',' || it == '.' }
+    if (cleaned.isBlank()) return ""
+
+    if (cleaned.contains(',')) {
+        val parts = cleaned.split(',')
+        val intPart = parts[0].filter { it.isDigit() }.toLongOrNull() ?: 0L
+        val formattedInt = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(intPart)
+        val decPart = parts.getOrNull(1)?.filter { it.isDigit() }?.take(2) ?: ""
+        return "$formattedInt,$decPart"
+    }
+
+    val rawDigits = cleaned.filter { it.isDigit() }
+    if (rawDigits.isBlank()) return ""
+    val number = rawDigits.toLongOrNull() ?: 0L
+    return NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(number)
+}
+
+private fun parseIndonesianNumber(input: String): Double {
+    if (input.isBlank()) return 0.0
+    val cleaned = input.trim().replace(".", "").replace(",", ".")
+    return cleaned.toDoubleOrNull() ?: 0.0
 }
 
 private fun formatVolume(value: Double): String {
-    return if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+    val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"))
+    return if (value == value.toLong().toDouble()) {
+        formatter.format(value.toLong())
+    } else {
+        String.format(Locale.forLanguageTag("id-ID"), "%.2f", value).trimEnd('0').trimEnd(',')
+    }
 }
 
 private fun formatMonthGroupHeader(dateStr: String): String {
@@ -152,20 +174,30 @@ fun PenjualanScreen(
 ) {
     val list by viewModel.allPenjualan.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
+    var debouncedSearchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isBlank()) {
+            debouncedSearchQuery = ""
+        } else {
+            delay(300L)
+            debouncedSearchQuery = searchQuery
+        }
+    }
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
     var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
-    val filteredList = remember(list, searchQuery, periodMode, selectedCalendar) {
+    val filteredList = remember(list, debouncedSearchQuery, periodMode, selectedCalendar) {
         list.filter { item ->
             val inPeriod = matchesPeriod(item.tanggalJual, periodMode, selectedCalendar)
 
-            val matchesSearch = searchQuery.isBlank() ||
-                    item.jenisTanaman.contains(searchQuery, ignoreCase = true) ||
-                    (item.namaPembeli?.contains(searchQuery, ignoreCase = true) == true) ||
-                    item.tanggalJual.contains(searchQuery, ignoreCase = true)
+            val matchesSearch = debouncedSearchQuery.isBlank() ||
+                    item.jenisTanaman.contains(debouncedSearchQuery, ignoreCase = true) ||
+                    (item.namaPembeli?.contains(debouncedSearchQuery, ignoreCase = true) == true) ||
+                    item.tanggalJual.contains(debouncedSearchQuery, ignoreCase = true)
 
             inPeriod && matchesSearch
         }
@@ -312,7 +344,7 @@ fun PenjualanScreen(
             item {
                 SitaniSummaryCard(
                     leftLabel = "Total penjualan",
-                    leftAmount = "Rp ${formatter.format(totalPenjualan)}",
+                    leftAmount = "Rp${formatter.format(totalPenjualan)}",
                     leftAmountColor = Color(0xFF1F7A4A),
                     rightLabel = "Volume",
                     rightValue = "${formatter.format(totalVolume)} kg",
@@ -418,7 +450,7 @@ fun PenjualanScreen(
                                                 color = Color(0xFF14231A)
                                             )
                                             Text(
-                                                text = "${formatter.format(item.volumeKg)} kg × Rp ${formatter.format(item.hargaPerKg)}",
+                                                text = "${formatter.format(item.volumeKg)} kg × Rp${formatter.format(item.hargaPerKg)}",
                                                 fontSize = 13.sp,
                                                 color = Color(0xFF5B6659)
                                             )
@@ -435,7 +467,7 @@ fun PenjualanScreen(
                                             verticalArrangement = Arrangement.spacedBy(6.dp)
                                         ) {
                                             Text(
-                                                text = "Rp ${formatter.format(item.totalHarga)}",
+                                                text = "Rp${formatter.format(item.totalHarga)}",
                                                 fontSize = 16.sp,
                                                 fontWeight = FontWeight.ExtraBold,
                                                 color = Color(0xFF14231A)
@@ -503,15 +535,23 @@ fun PenjualanFormScreen(
     var keterangan by rememberSaveable { mutableStateOf("") }
     var buktiFotoLokal by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var errTanggal by rememberSaveable { mutableStateOf<String?>(null) }
+    var errKomoditas by rememberSaveable { mutableStateOf<String?>(null) }
+    var errVolume by rememberSaveable { mutableStateOf<String?>(null) }
+    var errHarga by rememberSaveable { mutableStateOf<String?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
+
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
     var initialForm by rememberSaveable(stateSaver = PenjualanFormSnapshotSaver) { mutableStateOf(emptySnapshot) }
     var formInitialized by rememberSaveable { mutableStateOf(false) }
 
-    // Dropdown suggestions & chips for Komoditas
-    val suggestionChips = listOf("Pepaya", "Kedelai", "Jagung", "Padi")
-    val commonKomoditas = listOf("Padi", "Jagung", "Kedelai", "Cabai", "Bawang Merah", "Tomat", "Kacang Tanah")
+    // Dynamic suggestion chips from DB
+    val dbSuggestions by viewModel.suggestedTanaman.collectAsState()
+    val suggestionChips = remember(dbSuggestions) {
+        if (dbSuggestions.isNotEmpty()) dbSuggestions else listOf("Padi", "Kedelai", "Jagung")
+    }
+    val commonKomoditas = remember { listOf("Padi", "Jagung", "Kedelai", "Cabai", "Bawang Merah", "Tomat", "Kacang Tanah") }
     var expandedKomoditas by remember { mutableStateOf(false) }
 
     val currentForm = PenjualanFormSnapshot(
@@ -553,8 +593,8 @@ fun PenjualanFormScreen(
         }
     }
 
-    val volume = volumeKgStr.toDoubleOrNull() ?: 0.0
-    val harga = hargaPerKgStr.toLongOrNull() ?: 0L
+    val volume = parseIndonesianNumber(volumeKgStr)
+    val harga = hargaPerKgStr.filter { it.isDigit() }.toLongOrNull() ?: 0L
     val total = (volume * harga).roundToLong()
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
@@ -634,14 +674,16 @@ fun PenjualanFormScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Tanggal Jual
+            // 1. Tanggal Jual *
             DateField(
                 label = "Tanggal jual",
                 dateString = tanggalJual,
-                onDateSelected = { tanggalJual = it }
+                onDateSelected = { tanggalJual = it; errTanggal = null },
+                isRequired = true,
+                errorText = errTanggal
             )
 
-            // 2. Komoditas (Input + Dropdown + Suggestion Chips)
+            // 2. Komoditas * (Input + Dropdown + Suggestion Chips)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExposedDropdownMenuBox(
                     expanded = expandedKomoditas,
@@ -651,8 +693,10 @@ fun PenjualanFormScreen(
                     FormField(
                         label = "Komoditas",
                         value = jenisTanaman,
-                        onValueChange = { jenisTanaman = it },
+                        onValueChange = { jenisTanaman = it; errKomoditas = null },
                         placeholder = "cth. Padi",
+                        isRequired = true,
+                        errorText = errKomoditas,
                         modifier = Modifier.fillMaxWidth().menuAnchor()
                     )
                     val filteredSuggestions = commonKomoditas.filter { it.contains(jenisTanaman, ignoreCase = true) }
@@ -666,6 +710,7 @@ fun PenjualanFormScreen(
                                     text = { Text(suggestion) },
                                     onClick = {
                                         jenisTanaman = suggestion
+                                        errKomoditas = null
                                         expandedKomoditas = false
                                     }
                                 )
@@ -674,14 +719,14 @@ fun PenjualanFormScreen(
                     }
                 }
 
-                // Suggestion chips
+                // Suggestion chips (terbaru/tersering)
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     suggestionChips.forEach { chipText ->
                         Surface(
-                            onClick = { jenisTanaman = chipText },
+                            onClick = { jenisTanaman = chipText; errKomoditas = null },
                             shape = RoundedCornerShape(16.dp),
                             color = Color.White,
                             border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
@@ -704,7 +749,7 @@ fun PenjualanFormScreen(
                 }
             }
 
-            // 3. Volume + Harga per kg Row
+            // 3. Volume * + Harga per kg * Row
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -713,17 +758,21 @@ fun PenjualanFormScreen(
                     FormField(
                         label = "Volume (kg)",
                         value = volumeKgStr,
-                        onValueChange = { volumeKgStr = sanitizeVolume(it) },
+                        onValueChange = { volumeKgStr = sanitizeVolume(it); errVolume = null },
                         placeholder = "cth. 12.5",
-                        keyboardType = KeyboardType.Decimal
+                        keyboardType = KeyboardType.Decimal,
+                        isRequired = true,
+                        errorText = errVolume
                     )
                 }
                 Box(modifier = Modifier.weight(1f)) {
                     MoneyField(
-                        label = "Harga per kg (Rp)",
+                        label = "Harga per kg",
                         value = hargaPerKgStr,
-                        onValueChange = { hargaPerKgStr = it },
-                        placeholder = "cth. 6.500"
+                        onValueChange = { hargaPerKgStr = it; errHarga = null },
+                        placeholder = "cth. 6.500",
+                        isRequired = true,
+                        errorText = errHarga
                     )
                 }
             }
@@ -749,7 +798,7 @@ fun PenjualanFormScreen(
                         lineHeight = 19.sp
                     )
                     Text(
-                        text = "Rp ${formatter.format(total)}",
+                        text = "Rp${formatter.format(total)}",
                         fontSize = 26.sp,
                         fontWeight = FontWeight.ExtraBold,
                         color = Color(0xFFF5F3EA),
@@ -760,21 +809,12 @@ fun PenjualanFormScreen(
             }
 
             // 5. Pembeli (Opsional)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Pembeli", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
-                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
-                }
-                FormField(
-                    label = "",
-                    value = namaPembeli,
-                    onValueChange = { namaPembeli = it },
-                    placeholder = "cth. Toko Buah Segar"
-                )
-            }
+            FormField(
+                label = "Pembeli (Opsional)",
+                value = namaPembeli,
+                onValueChange = { namaPembeli = it },
+                placeholder = "cth. Toko Buah Segar"
+            )
 
             // 6. Keterangan (Opsional)
             FormField(
@@ -787,20 +827,13 @@ fun PenjualanFormScreen(
             )
 
             // 7. Foto Bukti (Opsional)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Foto bukti", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
-                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
-                }
-                PhotoPickerField(
-                    photoPath = buktiFotoLokal,
-                    onPhotoChanged = { buktiFotoLokal = it },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            PhotoPickerField(
+                photoPath = buktiFotoLokal,
+                onPhotoChanged = { buktiFotoLokal = it },
+                label = "Foto bukti",
+                showLabel = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             errorMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
@@ -833,14 +866,43 @@ fun PenjualanFormScreen(
 
                 Button(
                     onClick = {
-                        if (tanggalJual.isBlank() || jenisTanaman.isBlank() || volume <= 0 || harga <= 0) {
-                            errorMessage = "Mohon lengkapi Tanggal, Komoditas, Volume, dan Harga dengan benar."
-                        } else {
+                        var bad = false
+                        errTanggal = null; errKomoditas = null; errVolume = null; errHarga = null
+
+                        if (tanggalJual.isBlank()) {
+                            errTanggal = "Tanggal jual wajib diisi."
+                            bad = true
+                        }
+                        val trimmedKomoditas = jenisTanaman.trim()
+                        if (trimmedKomoditas.isBlank()) {
+                            errKomoditas = "Komoditas wajib diisi."
+                            bad = true
+                        } else if (trimmedKomoditas.matches(Regex("^\\d+$"))) {
+                            errKomoditas = "Komoditas tidak boleh hanya berupa angka."
+                            bad = true
+                        }
+                        if (volume <= 0) {
+                            errVolume = "Volume wajib diisi."
+                            bad = true
+                        } else if (volume > 1_000_000.0) {
+                            errVolume = "Kuantitas melebihi batas maksimum (1.000.000 kg)."
+                            bad = true
+                        }
+
+                        if (harga <= 0) {
+                            errHarga = "Harga wajib diisi."
+                            bad = true
+                        } else if (harga > 10_000_000_000L) {
+                            errHarga = "Harga per kg melebihi batas maksimum."
+                            bad = true
+                        }
+
+                        if (!bad) {
                             errorMessage = null
                             viewModel.savePenjualan(
                                 id = existingItem?.id,
                                 tanggalJual = tanggalJual,
-                                jenisTanaman = jenisTanaman.trim(),
+                                jenisTanaman = trimmedKomoditas,
                                 volumeKg = volume,
                                 hargaPerKg = harga,
                                 namaPembeli = namaPembeli.ifBlank { null },

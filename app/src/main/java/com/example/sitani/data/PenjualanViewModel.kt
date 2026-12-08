@@ -26,6 +26,13 @@ class PenjualanViewModel(application: Application) : AndroidViewModel(applicatio
             initialValue = emptyList()
         )
 
+    val suggestedTanaman: StateFlow<List<String>> = repository.suggestedTanaman
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     val creatorNames: StateFlow<Map<String, String>> = profileDao.getAll()
         .map { list -> list.associate { it.id to (it.nama ?: "-") } }
         .stateIn(

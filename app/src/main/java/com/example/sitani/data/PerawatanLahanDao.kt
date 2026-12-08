@@ -36,4 +36,7 @@ interface PerawatanLahanDao {
 
     @Query("SELECT * FROM perawatan_lahan WHERE deletedAt IS NULL AND tanggal BETWEEN :startDate AND :endDate ORDER BY tanggal ASC")
     suspend fun getByDateRange(startDate: String, endDate: String): List<PerawatanLahanEntity>
+
+    @Query("SELECT kategoriBiaya FROM perawatan_lahan WHERE deletedAt IS NULL AND kategoriBiaya != '' GROUP BY kategoriBiaya ORDER BY MAX(tanggal) DESC, COUNT(*) DESC LIMIT 3")
+    fun getSuggestedKategori(): Flow<List<String>>
 }

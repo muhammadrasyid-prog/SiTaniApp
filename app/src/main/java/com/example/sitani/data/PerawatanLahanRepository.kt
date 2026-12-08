@@ -1,6 +1,7 @@
 package com.example.sitani.data
 
 import com.example.sitani.SupabaseProvider
+import com.example.sitani.util.normalizeInput
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -11,6 +12,7 @@ import kotlin.math.roundToLong
 class PerawatanLahanRepository(private val dao: PerawatanLahanDao) {
 
     val allPerawatan: Flow<List<PerawatanLahanEntity>> = dao.getAllActive()
+    val suggestedKategori: Flow<List<String>> = dao.getSuggestedKategori()
 
     suspend fun save(
         id: String?,
@@ -23,6 +25,7 @@ class PerawatanLahanRepository(private val dao: PerawatanLahanDao) {
     ) {
         val now = System.currentTimeMillis()
         val userId = SupabaseProvider.client.auth.currentUserOrNull()?.id ?: ""
+        val normalizedKategori = kategoriBiaya.normalizeInput()
 
         val existing = id?.let { dao.getById(it) }
 
@@ -31,7 +34,7 @@ class PerawatanLahanRepository(private val dao: PerawatanLahanDao) {
                 updatedAt = now,
                 isSynced = false,
                 tanggal = tanggal,
-                kategoriBiaya = kategoriBiaya,
+                kategoriBiaya = normalizedKategori,
                 deskripsi = deskripsi,
                 biaya = biaya,
                 buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
@@ -48,7 +51,7 @@ class PerawatanLahanRepository(private val dao: PerawatanLahanDao) {
                 updatedAt = now,
                 deletedAt = null,
                 tanggal = tanggal,
-                kategoriBiaya = kategoriBiaya,
+                kategoriBiaya = normalizedKategori,
                 deskripsi = deskripsi,
                 biaya = biaya
             )

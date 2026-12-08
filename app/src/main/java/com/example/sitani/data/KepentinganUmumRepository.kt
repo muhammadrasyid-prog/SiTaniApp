@@ -1,6 +1,7 @@
 package com.example.sitani.data
 
 import com.example.sitani.SupabaseProvider
+import com.example.sitani.util.normalizeInput
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.Serializable
@@ -11,6 +12,7 @@ import kotlin.math.roundToLong
 class KepentinganUmumRepository(private val dao: KepentinganUmumDao) {
 
     val allKepentingan: Flow<List<KepentinganUmumEntity>> = dao.getAllActive()
+    val suggestedKategori: Flow<List<String>> = dao.getSuggestedKategori()
 
     suspend fun save(
         id: String?,
@@ -23,6 +25,7 @@ class KepentinganUmumRepository(private val dao: KepentinganUmumDao) {
     ) {
         val now = System.currentTimeMillis()
         val userId = SupabaseProvider.client.auth.currentUserOrNull()?.id ?: ""
+        val normalizedKategori = kategoriKegiatan.normalizeInput()
 
         val existing = id?.let { dao.getById(it) }
 
@@ -31,7 +34,7 @@ class KepentinganUmumRepository(private val dao: KepentinganUmumDao) {
                 updatedAt = now,
                 isSynced = false,
                 tanggal = tanggal,
-                kategoriKegiatan = kategoriKegiatan,
+                kategoriKegiatan = normalizedKategori,
                 deskripsi = deskripsi,
                 jumlah = jumlah,
                 buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
@@ -48,7 +51,7 @@ class KepentinganUmumRepository(private val dao: KepentinganUmumDao) {
                 updatedAt = now,
                 deletedAt = null,
                 tanggal = tanggal,
-                kategoriKegiatan = kategoriKegiatan,
+                kategoriKegiatan = normalizedKategori,
                 deskripsi = deskripsi,
                 jumlah = jumlah
             )

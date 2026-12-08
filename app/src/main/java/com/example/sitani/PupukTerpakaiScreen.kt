@@ -21,6 +21,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -28,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.NumberFormat
+import java.util.Locale
 import com.example.sitani.data.PupukTerpakaiViewModel
 import com.example.sitani.data.StokPupuk
 import com.example.sitani.ui.components.ConfirmDialog
@@ -92,18 +95,37 @@ private fun samaPupukSatuan(
     normalisasi(namaPupukA) == normalisasi(namaPupukB) &&
         normalisasi(satuanA) == normalisasi(satuanB)
 
-/** Membolehkan angka desimal dengan satu pemisah (titik atau koma). */
 private fun sanitizeKuantitasTerpakai(input: String): String {
-    val cleaned = input.filter { it.isDigit() || it == '.' || it == ',' }
-    val normalized = cleaned.replace(',', '.')
-    val firstDot = normalized.indexOf('.')
-    if (firstDot == -1) return normalized
-    return normalized.substring(0, firstDot + 1) + normalized.substring(firstDot + 1).replace(".", "")
+    val cleaned = input.filter { it.isDigit() || it == ',' || it == '.' }
+    if (cleaned.isBlank()) return ""
+
+    if (cleaned.contains(',')) {
+        val parts = cleaned.split(',')
+        val intPart = parts[0].filter { it.isDigit() }.toLongOrNull() ?: 0L
+        val formattedInt = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(intPart)
+        val decPart = parts.getOrNull(1)?.filter { it.isDigit() }?.take(2) ?: ""
+        return "$formattedInt,$decPart"
+    }
+
+    val rawDigits = cleaned.filter { it.isDigit() }
+    if (rawDigits.isBlank()) return ""
+    val number = rawDigits.toLongOrNull() ?: 0L
+    return NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(number)
 }
 
-/** Menampilkan kuantitas tanpa desimal yang tidak perlu, mis. 30.0 -> "30". */
+private fun parseIndonesianNumber(input: String): Double {
+    if (input.isBlank()) return 0.0
+    val cleaned = input.trim().replace(".", "").replace(",", ".")
+    return cleaned.toDoubleOrNull() ?: 0.0
+}
+
 private fun formatKuantitasTerpakai(value: Double): String {
-    return if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+    val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"))
+    return if (value == value.toLong().toDouble()) {
+        formatter.format(value.toLong())
+    } else {
+        String.format(Locale.forLanguageTag("id-ID"), "%.2f", value).trimEnd('0').trimEnd(',')
+    }
 }
 
 @Composable
@@ -115,17 +137,27 @@ fun PupukTerpakaiScreen(
     val creatorNames by viewModel.creatorNames.collectAsState()
     val stokList by viewModel.stokPupuk.collectAsState()
     var searchQuery by remember { mutableStateOf("") }
+    var debouncedSearchQuery by remember { mutableStateOf("") }
+
+    LaunchedEffect(searchQuery) {
+        if (searchQuery.isBlank()) {
+            debouncedSearchQuery = ""
+        } else {
+            delay(300L)
+            debouncedSearchQuery = searchQuery
+        }
+    }
 
     var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
     var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
 
-    val filteredList = remember(list, searchQuery, periodMode, selectedCalendar) {
+    val filteredList = remember(list, debouncedSearchQuery, periodMode, selectedCalendar) {
         list.filter { item ->
             val inPeriod = matchesPeriod(item.tanggalPakai, periodMode, selectedCalendar)
 
-            val matchesSearch = searchQuery.isBlank() ||
-                    item.namaPupuk.contains(searchQuery, ignoreCase = true) ||
-                    (item.tujuanPakai?.contains(searchQuery, ignoreCase = true) == true)
+            val matchesSearch = debouncedSearchQuery.isBlank() ||
+                    item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
+                    (item.tujuanPakai?.contains(debouncedSearchQuery, ignoreCase = true) == true)
 
             inPeriod && matchesSearch
         }
@@ -267,6 +299,9 @@ fun PupukTerpakaiFormScreen(
     var keterangan by rememberSaveable { mutableStateOf("") }
     var buktiFotoLokal by rememberSaveable { mutableStateOf<String?>(null) }
 
+    var errTanggal by rememberSaveable { mutableStateOf<String?>(null) }
+    var errNamaPupuk by rememberSaveable { mutableStateOf<String?>(null) }
+    var errKuantitas by rememberSaveable { mutableStateOf<String?>(null) }
     var errorMessage by rememberSaveable { mutableStateOf<String?>(null) }
     var showDeleteConfirm by rememberSaveable { mutableStateOf(false) }
     var showDiscardConfirm by rememberSaveable { mutableStateOf(false) }
@@ -348,7 +383,7 @@ fun PupukTerpakaiFormScreen(
         }
     }
 
-    val kuantitas = kuantitasStr.toDoubleOrNull() ?: 0.0
+    val kuantitas = parseIndonesianNumber(kuantitasStr)
     val adaPupukMasuk = namaPupukOptions.isNotEmpty()
 
     // Stok tersedia untuk kombinasi nama dan satuan terpilih.
@@ -446,14 +481,16 @@ fun PupukTerpakaiFormScreen(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Tanggal Pakai
+            // 1. Tanggal Pakai *
             DateField(
                 label = "Tanggal pakai",
                 dateString = tanggal,
-                onDateSelected = { tanggal = it }
+                onDateSelected = { tanggal = it; errTanggal = null },
+                isRequired = true,
+                errorText = errTanggal
             )
 
-            // 2. Nama Pupuk & Stok Chip
+            // 2. Nama Pupuk * & Stok Chip
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ExposedDropdownMenuBox(
                     expanded = expandedNamaPupuk,
@@ -466,6 +503,8 @@ fun PupukTerpakaiFormScreen(
                         onValueChange = {},
                         placeholder = "Pilih nama pupuk",
                         readOnly = true,
+                        isRequired = true,
+                        errorText = errNamaPupuk,
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNamaPupuk) },
                         modifier = Modifier.fillMaxWidth().menuAnchor()
                     )
@@ -480,6 +519,7 @@ fun PupukTerpakaiFormScreen(
                                     onClick = {
                                         namaPupuk = suggestion
                                         satuan = ""
+                                        errNamaPupuk = null
                                         expandedNamaPupuk = false
                                     }
                                 )
@@ -510,14 +550,16 @@ fun PupukTerpakaiFormScreen(
                 }
             }
 
-            // 3. Jumlah Dipakai
+            // 3. Jumlah Dipakai *
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 FormField(
                     label = "Jumlah dipakai",
                     value = kuantitasStr,
-                    onValueChange = { kuantitasStr = sanitizeKuantitasTerpakai(it) },
+                    onValueChange = { kuantitasStr = sanitizeKuantitasTerpakai(it); errKuantitas = null },
                     placeholder = "cth. 25",
-                    keyboardType = KeyboardType.Decimal
+                    keyboardType = KeyboardType.Decimal,
+                    isRequired = true,
+                    errorText = errKuantitas
                 )
 
                 if (melebihiStok) {
@@ -543,54 +585,31 @@ fun PupukTerpakaiFormScreen(
             }
 
             // 4. Tujuan Pakai (Opsional)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Tujuan pakai", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
-                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
-                }
-                FormField(
-                    label = "",
-                    value = tujuanPakai,
-                    onValueChange = { tujuanPakai = it },
-                    placeholder = "cth. Pemupukan lahan pepaya blok A"
-                )
-            }
+            FormField(
+                label = "Tujuan pakai (Opsional)",
+                value = tujuanPakai,
+                onValueChange = { tujuanPakai = it },
+                placeholder = "cth. Pemupukan lahan pepaya"
+            )
 
             // 5. Keterangan (Opsional)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Keterangan", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
-                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
-                }
-                FormField(
-                    label = "",
-                    value = keterangan,
-                    onValueChange = { keterangan = it },
-                    placeholder = "cth. Pemupukan dasar"
-                )
-            }
+            FormField(
+                label = "Keterangan (Opsional)",
+                value = keterangan,
+                onValueChange = { keterangan = it },
+                placeholder = "cth. Pemupukan dasar",
+                singleLine = false,
+                minLines = 2
+            )
 
             // 6. Foto Bukti (Opsional)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text("Foto bukti", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color(0xFF14231A))
-                    Text("Opsional", fontSize = 12.sp, fontWeight = FontWeight.Medium, color = Color(0xFF5B6659))
-                }
-                PhotoPickerField(
-                    photoPath = buktiFotoLokal,
-                    onPhotoChanged = { buktiFotoLokal = it },
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
+            PhotoPickerField(
+                photoPath = buktiFotoLokal,
+                onPhotoChanged = { buktiFotoLokal = it },
+                label = "Foto bukti",
+                showLabel = true,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             errorMessage?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
@@ -624,16 +643,31 @@ fun PupukTerpakaiFormScreen(
 
                 Button(
                     onClick = {
-                        if (tanggal.isBlank() || namaPupuk.isBlank() || kuantitas <= 0) {
-                            errorMessage = "Mohon lengkapi Tanggal, Nama Pupuk, dan Kuantitas dengan benar."
-                        } else if (melebihiStok) {
+                        var bad = false
+                        errTanggal = null; errNamaPupuk = null; errKuantitas = null
+
+                        if (tanggal.isBlank()) { errTanggal = "Tanggal pakai wajib diisi."; bad = true }
+                        val trimmedNama = namaPupuk.trim()
+                        if (trimmedNama.isBlank()) { errNamaPupuk = "Nama pupuk wajib diisi."; bad = true }
+                        if (kuantitas <= 0) {
+                            errKuantitas = "Jumlah dipakai wajib diisi."
+                            bad = true
+                        } else if (kuantitas > 1_000_000.0) {
+                            errKuantitas = "Kuantitas melebihi batas maksimum."
+                            bad = true
+                        }
+
+                        if (melebihiStok) {
                             errorMessage = "Kuantitas melebihi stok tersedia."
-                        } else {
+                            bad = true
+                        }
+
+                        if (!bad) {
                             errorMessage = null
                             viewModel.savePupukTerpakai(
                                 id = existingItem?.id,
                                 tanggalPakai = tanggal,
-                                namaPupuk = namaPupuk.trim(),
+                                namaPupuk = trimmedNama,
                                 kuantitas = kuantitas,
                                 satuan = satuan.ifBlank { "kg" }.trim(),
                                 tujuanPakai = tujuanPakai.ifBlank { null },

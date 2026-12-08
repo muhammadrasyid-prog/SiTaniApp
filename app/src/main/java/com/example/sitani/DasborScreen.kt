@@ -30,7 +30,9 @@ import com.example.sitani.data.Profile
 import com.example.sitani.data.SyncSettings
 import com.example.sitani.data.SyncViewModel
 import com.example.sitani.ui.components.ProfileMenuDropdown
+import com.example.sitani.ui.components.ResponsiveMoneyText
 import com.example.sitani.ui.components.SitaniHeaderBar
+import com.example.sitani.ui.components.formatCompactMoney
 import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -226,6 +228,14 @@ fun DasborScreen(
                     }
 
                     // Saldo Bersih Display
+                    val formattedSaldo = remember(periodStats.saldo) {
+                        if (kotlin.math.abs(periodStats.saldo) >= 100_000_000L) {
+                            formatCompactMoney(periodStats.saldo)
+                        } else {
+                            formatter.format(periodStats.saldo)
+                        }
+                    }
+
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "SALDO BERSIH · ${periodLabel.uppercase()}",
@@ -248,13 +258,13 @@ fun DasborScreen(
                                 lineHeight = 40.sp,
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
-                            Text(
-                                text = formatter.format(periodStats.saldo),
-                                fontSize = 56.sp,
+                            ResponsiveMoneyText(
+                                text = formattedSaldo,
+                                maxFontSize = 56.sp,
+                                minFontSize = 32.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 color = Color(0xFFF5F3EA),
-                                letterSpacing = (-0.02).sp,
-                                lineHeight = 56.sp
+                                letterSpacing = (-1).sp
                             )
                         }
 
@@ -288,6 +298,21 @@ fun DasborScreen(
                     HorizontalDivider(color = Color(0x29F5F3EA))
 
                     // Pemasukan vs Pengeluaran Row
+                    val formattedPemasukan = remember(periodStats.totalPemasukan) {
+                        if (periodStats.totalPemasukan >= 1_000_000_000L) {
+                            formatCompactMoney(periodStats.totalPemasukan)
+                        } else {
+                            formatter.format(periodStats.totalPemasukan)
+                        }
+                    }
+                    val formattedPengeluaran = remember(periodStats.totalPengeluaran) {
+                        if (periodStats.totalPengeluaran >= 1_000_000_000L) {
+                            formatCompactMoney(periodStats.totalPengeluaran)
+                        } else {
+                            formatter.format(periodStats.totalPengeluaran)
+                        }
+                    }
+
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -298,11 +323,13 @@ fun DasborScreen(
                         ) {
                             Text("Pemasukan", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFA9BFB0), lineHeight = 18.sp)
                             Text(
-                                "+ Rp ${formatter.format(periodStats.totalPemasukan)}",
+                                "+ Rp$formattedPemasukan",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF9BE0B3),
-                                lineHeight = 24.sp
+                                lineHeight = 24.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
 
@@ -312,11 +339,13 @@ fun DasborScreen(
                         ) {
                             Text("Pengeluaran", fontSize = 13.sp, fontWeight = FontWeight.Medium, color = Color(0xFFA9BFB0), lineHeight = 18.sp)
                             Text(
-                                "− Rp ${formatter.format(periodStats.totalPengeluaran)}",
+                                "− Rp$formattedPengeluaran",
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFFFFB899),
-                                lineHeight = 24.sp
+                                lineHeight = 24.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -492,7 +521,7 @@ fun DasborScreen(
                                     }
 
                                     Text(
-                                        text = "${if (trx.isPemasukan) "+" else "−"} Rp ${formatter.format(trx.jumlah)}",
+                                        text = "${if (trx.isPemasukan) "+" else "−"} Rp${formatter.format(trx.jumlah)}",
                                         fontSize = 15.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (trx.isPemasukan) Color(0xFF1F7A4A) else Color(0xFFB4451F)

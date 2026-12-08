@@ -26,6 +26,13 @@ class KepentinganUmumViewModel(application: Application) : AndroidViewModel(appl
             initialValue = emptyList()
         )
 
+    val suggestedKategori: StateFlow<List<String>> = repository.suggestedKategori
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
     val creatorNames: StateFlow<Map<String, String>> = profileDao.getAll()
         .map { list -> list.associate { it.id to (it.nama ?: "-") } }
         .stateIn(

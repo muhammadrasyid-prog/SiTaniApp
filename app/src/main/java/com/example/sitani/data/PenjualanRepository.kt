@@ -1,6 +1,7 @@
 package com.example.sitani.data
 
 import com.example.sitani.SupabaseProvider
+import com.example.sitani.util.normalizeInput
 import io.github.jan.supabase.auth.auth
 import kotlinx.coroutines.flow.Flow
 import java.util.UUID
@@ -9,6 +10,7 @@ import kotlin.math.roundToLong
 class PenjualanRepository(private val dao: PenjualanPanenDao) {
 
     val allPenjualan: Flow<List<PenjualanPanenEntity>> = dao.getAllActive()
+    val suggestedTanaman: Flow<List<String>> = dao.getSuggestedTanaman()
 
     suspend fun save(
         id: String?,
@@ -25,6 +27,9 @@ class PenjualanRepository(private val dao: PenjualanPanenDao) {
         val userId = SupabaseProvider.client.auth.currentUserOrNull()?.id ?: ""
         val totalHarga = (volumeKg * hargaPerKg).roundToLong()
 
+        val normalizedJenisTanaman = jenisTanaman.normalizeInput()
+        val normalizedNamaPembeli = namaPembeli?.normalizeInput()?.ifBlank { null }
+
         val existing = id?.let { dao.getById(it) }
 
         val entity = if (existing != null) {
@@ -32,11 +37,11 @@ class PenjualanRepository(private val dao: PenjualanPanenDao) {
                 updatedAt = now,
                 isSynced = false,
                 tanggalJual = tanggalJual,
-                jenisTanaman = jenisTanaman,
+                jenisTanaman = normalizedJenisTanaman,
                 volumeKg = volumeKg,
                 hargaPerKg = hargaPerKg,
                 totalHarga = totalHarga,
-                namaPembeli = namaPembeli,
+                namaPembeli = normalizedNamaPembeli,
                 keterangan = keterangan,
                 buktiFotoUrl = if (buktiFotoLokal != existing.buktiFotoLokal) null else (buktiFotoUrl ?: existing.buktiFotoUrl),
                 buktiFotoLokal = buktiFotoLokal
@@ -52,11 +57,11 @@ class PenjualanRepository(private val dao: PenjualanPanenDao) {
                 updatedAt = now,
                 deletedAt = null,
                 tanggalJual = tanggalJual,
-                jenisTanaman = jenisTanaman,
+                jenisTanaman = normalizedJenisTanaman,
                 volumeKg = volumeKg,
                 hargaPerKg = hargaPerKg,
                 totalHarga = totalHarga,
-                namaPembeli = namaPembeli,
+                namaPembeli = normalizedNamaPembeli,
                 keterangan = keterangan
             )
         }

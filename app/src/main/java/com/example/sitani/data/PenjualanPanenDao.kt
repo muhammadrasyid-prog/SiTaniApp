@@ -36,4 +36,7 @@ interface PenjualanPanenDao {
 
     @Query("SELECT * FROM penjualan_panen WHERE deletedAt IS NULL AND tanggalJual BETWEEN :startDate AND :endDate ORDER BY tanggalJual ASC")
     suspend fun getByDateRange(startDate: String, endDate: String): List<PenjualanPanenEntity>
+
+    @Query("SELECT jenisTanaman FROM penjualan_panen WHERE deletedAt IS NULL AND jenisTanaman != '' GROUP BY jenisTanaman ORDER BY MAX(tanggalJual) DESC, COUNT(*) DESC LIMIT 3")
+    fun getSuggestedTanaman(): Flow<List<String>>
 }

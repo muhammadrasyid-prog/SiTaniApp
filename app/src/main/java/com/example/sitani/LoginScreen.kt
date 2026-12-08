@@ -2,7 +2,7 @@ package com.example.sitani
 
 import android.util.Log
 import android.util.Patterns
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,8 +39,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -329,43 +330,25 @@ fun LoginHero() {
             .clip(RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp))
             .background(Color(0xFF0F2A1B))
     ) {
-        // Terrace waves (sawah terasering) based on Figma CSS specs
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val terraceWidth = 640.dp.toPx()
-            val radius = terraceWidth / 2f
-            val centerX = size.width / 2f
-
-            // Terrace 1: top = 196dp, color = rgba(45, 122, 79, 0.22)
-            drawCircle(
-                color = Color(0x382D7A4F),
-                radius = radius,
-                center = Offset(centerX, 196.dp.toPx() + radius)
-            )
-            // Terrace 2: top = 224dp, color = rgba(45, 122, 79, 0.38)
-            drawCircle(
-                color = Color(0x612D7A4F),
-                radius = radius,
-                center = Offset(centerX, 224.dp.toPx() + radius)
-            )
-            // Terrace 3: top = 252dp, color = rgba(45, 122, 79, 0.54)
-            drawCircle(
-                color = Color(0x8A2D7A4F),
-                radius = radius,
-                center = Offset(centerX, 252.dp.toPx() + radius)
-            )
-            // Terrace 4: top = 280dp, color = rgba(45, 122, 79, 0.70)
-            drawCircle(
-                color = Color(0xB32D7A4F),
-                radius = radius,
-                center = Offset(centerX, 280.dp.toPx() + radius)
-            )
-            // Terrace 5: top = 308dp, color = rgba(45, 122, 79, 0.86)
-            drawCircle(
-                color = Color(0xDB2D7A4F),
-                radius = radius,
-                center = Offset(centerX, 308.dp.toPx() + radius)
-            )
-        }
+        Image(
+            painter = painterResource(R.drawable.login_hero),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFF0E2118).copy(alpha = 0.65f),
+                            Color(0xFF0E2118).copy(alpha = 0.22f),
+                            Color(0xFF0E2118).copy(alpha = 0.48f)
+                        )
+                    )
+                )
+        )
 
         // Sun & Text Layout based on Figma CSS specs
         Box(

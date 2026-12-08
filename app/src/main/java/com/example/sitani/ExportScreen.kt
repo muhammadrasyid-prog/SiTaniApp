@@ -415,56 +415,56 @@ private suspend fun calculateRowCount(
     val (startDate, endDate) = getDateRange(periodType, calendar)
     return when (module) {
         ExportModule.REKAP_KEUANGAN -> {
-            val penjualan = if (startDate == null) {
+            val penjualan = if (startDate == null || endDate == null) {
                 db.penjualanPanenDao().getAllForExport()
             } else {
-                db.penjualanPanenDao().getByDateRange(startDate, endDate!!)
+                db.penjualanPanenDao().getByDateRange(startDate, endDate)
             }
-            val perawatan = if (startDate == null) {
+            val perawatan = if (startDate == null || endDate == null) {
                 db.perawatanLahanDao().getAllForExport()
             } else {
-                db.perawatanLahanDao().getByDateRange(startDate, endDate!!)
+                db.perawatanLahanDao().getByDateRange(startDate, endDate)
             }
-            val kepentingan = if (startDate == null) {
+            val kepentingan = if (startDate == null || endDate == null) {
                 db.kepentinganUmumDao().getAllForExport()
             } else {
-                db.kepentinganUmumDao().getByDateRange(startDate, endDate!!)
+                db.kepentinganUmumDao().getByDateRange(startDate, endDate)
             }
             penjualan.size + perawatan.size + kepentingan.size
         }
         ExportModule.PENJUALAN_PANEN -> {
-            if (startDate == null) {
+            if (startDate == null || endDate == null) {
                 db.penjualanPanenDao().getAllForExport().size
             } else {
-                db.penjualanPanenDao().getByDateRange(startDate, endDate!!).size
+                db.penjualanPanenDao().getByDateRange(startDate, endDate).size
             }
         }
         ExportModule.PERAWATAN_LAHAN -> {
-            if (startDate == null) {
+            if (startDate == null || endDate == null) {
                 db.perawatanLahanDao().getAllForExport().size
             } else {
-                db.perawatanLahanDao().getByDateRange(startDate, endDate!!).size
+                db.perawatanLahanDao().getByDateRange(startDate, endDate).size
             }
         }
         ExportModule.KEPENTINGAN_UMUM -> {
-            if (startDate == null) {
+            if (startDate == null || endDate == null) {
                 db.kepentinganUmumDao().getAllForExport().size
             } else {
-                db.kepentinganUmumDao().getByDateRange(startDate, endDate!!).size
+                db.kepentinganUmumDao().getByDateRange(startDate, endDate).size
             }
         }
         ExportModule.PUPUK_MASUK -> {
-            if (startDate == null) {
+            if (startDate == null || endDate == null) {
                 db.pupukMasukDao().getAllForExport().size
             } else {
-                db.pupukMasukDao().getByDateRange(startDate, endDate!!).size
+                db.pupukMasukDao().getByDateRange(startDate, endDate).size
             }
         }
         ExportModule.PUPUK_TERPAKAI -> {
-            if (startDate == null) {
+            if (startDate == null || endDate == null) {
                 db.pupukTerpakaiDao().getAllForExport().size
             } else {
-                db.pupukTerpakaiDao().getByDateRange(startDate, endDate!!).size
+                db.pupukTerpakaiDao().getByDateRange(startDate, endDate).size
             }
         }
     }
@@ -563,22 +563,22 @@ private suspend fun writeRekapKeuanganCSV(writer: java.io.BufferedWriter, db: Ap
     writer.write("Tanggal;Jenis;Kategori;Keterangan;Jumlah;Sumber;Dicatat oleh;Ada foto bukti;Status sinkron\n")
     val profiles = db.profileDao().getAllOnce().associateBy { it.id }
     
-    val penjualan = if (startDate == null) {
+    val penjualan = if (startDate == null || endDate == null) {
         db.penjualanPanenDao().getAllForExport()
     } else {
-        db.penjualanPanenDao().getByDateRange(startDate, endDate!!)
+        db.penjualanPanenDao().getByDateRange(startDate, endDate)
     }
     
-    val perawatan = if (startDate == null) {
+    val perawatan = if (startDate == null || endDate == null) {
         db.perawatanLahanDao().getAllForExport()
     } else {
-        db.perawatanLahanDao().getByDateRange(startDate, endDate!!)
+        db.perawatanLahanDao().getByDateRange(startDate, endDate)
     }
     
-    val kepentingan = if (startDate == null) {
+    val kepentingan = if (startDate == null || endDate == null) {
         db.kepentinganUmumDao().getAllForExport()
     } else {
-        db.kepentinganUmumDao().getByDateRange(startDate, endDate!!)
+        db.kepentinganUmumDao().getByDateRange(startDate, endDate)
     }
     
     data class RekapRow(val tanggal: String, val jenis: String, val kategori: String, val keterangan: String, val jumlah: Long, val sumber: String, val createdBy: String, val hasFoto: Boolean, val isSynced: Boolean)
@@ -646,10 +646,10 @@ private suspend fun writePenjualanCSV(writer: java.io.BufferedWriter, db: AppDat
     writer.write("Tanggal Jual;Jenis Tanaman;Volume (kg);Harga per kg;Total Harga;Nama Pembeli;Keterangan;Dicatat oleh;Ada foto bukti;Status sinkron\n")
     val profiles = db.profileDao().getAllOnce().associateBy { it.id }
 
-    val list = if (startDate == null) {
+    val list = if (startDate == null || endDate == null) {
         db.penjualanPanenDao().getAllForExport()
     } else {
-        db.penjualanPanenDao().getByDateRange(startDate, endDate!!)
+        db.penjualanPanenDao().getByDateRange(startDate, endDate)
     }
 
     list.forEach { item ->
@@ -662,10 +662,10 @@ private suspend fun writePerawatanCSV(writer: java.io.BufferedWriter, db: AppDat
     writer.write("Tanggal;Kategori Biaya;Deskripsi;Biaya;Dicatat oleh;Ada foto bukti;Status sinkron\n")
     val profiles = db.profileDao().getAllOnce().associateBy { it.id }
 
-    val list = if (startDate == null) {
+    val list = if (startDate == null || endDate == null) {
         db.perawatanLahanDao().getAllForExport()
     } else {
-        db.perawatanLahanDao().getByDateRange(startDate, endDate!!)
+        db.perawatanLahanDao().getByDateRange(startDate, endDate)
     }
 
     list.forEach { item ->
@@ -678,10 +678,10 @@ private suspend fun writeKepentinganCSV(writer: java.io.BufferedWriter, db: AppD
     writer.write("Tanggal;Kategori Kegiatan;Deskripsi;Jumlah;Dicatat oleh;Ada foto bukti;Status sinkron\n")
     val profiles = db.profileDao().getAllOnce().associateBy { it.id }
 
-    val list = if (startDate == null) {
+    val list = if (startDate == null || endDate == null) {
         db.kepentinganUmumDao().getAllForExport()
     } else {
-        db.kepentinganUmumDao().getByDateRange(startDate, endDate!!)
+        db.kepentinganUmumDao().getByDateRange(startDate, endDate)
     }
 
     list.forEach { item ->
@@ -694,10 +694,10 @@ private suspend fun writePupukMasukCSV(writer: java.io.BufferedWriter, db: AppDa
     writer.write("Tanggal;Nama Pupuk;Kuantitas;Satuan;Harga Satuan;Total Harga;Supplier;Keterangan;Dicatat oleh;Ada foto bukti;Status sinkron\n")
     val profiles = db.profileDao().getAllOnce().associateBy { it.id }
 
-    val list = if (startDate == null) {
+    val list = if (startDate == null || endDate == null) {
         db.pupukMasukDao().getAllForExport()
     } else {
-        db.pupukMasukDao().getByDateRange(startDate, endDate!!)
+        db.pupukMasukDao().getByDateRange(startDate, endDate)
     }
 
     list.forEach { item ->
@@ -710,10 +710,10 @@ private suspend fun writePupukTerpakaiCSV(writer: java.io.BufferedWriter, db: Ap
     writer.write("Tanggal Pakai;Nama Pupuk;Kuantitas;Satuan;Tujuan Pakai;Keterangan;Dicatat oleh;Ada foto bukti;Status sinkron\n")
     val profiles = db.profileDao().getAllOnce().associateBy { it.id }
 
-    val list = if (startDate == null) {
+    val list = if (startDate == null || endDate == null) {
         db.pupukTerpakaiDao().getAllForExport()
     } else {
-        db.pupukTerpakaiDao().getByDateRange(startDate, endDate!!)
+        db.pupukTerpakaiDao().getByDateRange(startDate, endDate)
     }
 
     list.forEach { item ->

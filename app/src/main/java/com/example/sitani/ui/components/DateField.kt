@@ -1,6 +1,5 @@
 package com.example.sitani.ui.components
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,20 +8,108 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sitani.ui.theme.*
+import java.time.Instant
 import java.time.LocalDate
+import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
-import java.util.Calendar
 import java.util.Locale
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SitaniDatePickerDialog(
+    initialDateString: String,
+    onDismiss: () -> Unit,
+    onDateSelected: (String) -> Unit
+) {
+    val today = remember { LocalDate.now() }
+    val todayUtcMillis = remember(today) {
+        today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    }
+    val initialMillis = remember(initialDateString, todayUtcMillis) {
+        runCatching {
+            LocalDate.parse(initialDateString).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+        }.getOrDefault(todayUtcMillis).coerceAtMost(todayUtcMillis)
+    }
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = initialMillis,
+        yearRange = 2000..today.year,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                utcTimeMillis <= todayUtcMillis
+
+            override fun isSelectableYear(year: Int): Boolean = year <= today.year
+        }
+    )
+
+    val localeId = remember { Locale.forLanguageTag("id-ID") }
+    val headlineText = remember(pickerState.selectedDateMillis, localeId) {
+        pickerState.selectedDateMillis?.let { millis ->
+            Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                .format(DateTimeFormatter.ofPattern("d MMM yyyy", localeId))
+        } ?: "Pilih tanggal"
+    }
+
+    DatePickerDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    pickerState.selectedDateMillis?.let { millis ->
+                        val picked = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+                        onDateSelected(picked.toString())
+                    }
+                    onDismiss()
+                }
+            ) {
+                Text("Pilih", color = BrandPrimary, fontWeight = FontWeight.SemiBold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Batal", color = TextSecondary)
+            }
+        },
+        colors = DatePickerDefaults.colors(containerColor = SurfaceWhite)
+    ) {
+        DatePicker(
+            state = pickerState,
+            showModeToggle = false,
+            title = {
+                Text(
+                    text = "Pilih tanggal",
+                    fontSize = 14.sp,
+                    color = TextSecondary,
+                    modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 16.dp)
+                )
+            },
+            headline = {
+                Text(
+                    text = headlineText,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 12.dp)
+                )
+            },
+            colors = DatePickerDefaults.colors(
+                containerColor = SurfaceWhite,
+                selectedDayContainerColor = BrandPrimary,
+                selectedYearContainerColor = BrandPrimary,
+                todayDateBorderColor = BrandPrimary,
+                todayContentColor = BrandPrimary
+            )
+        )
+    }
+}
 
 @Composable
 fun DateField(
@@ -34,11 +121,12 @@ fun DateField(
     isError: Boolean = false,
     errorText: String? = null
 ) {
-    val context = LocalContext.current
-    val formattedDisplay = remember(dateString) {
+    var showDialog by remember { mutableStateOf(false) }
+    val localeId = remember { Locale.forLanguageTag("id-ID") }
+    val formattedDisplay = remember(dateString, localeId) {
         runCatching {
             val parsed = LocalDate.parse(dateString)
-            parsed.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID")))
+            parsed.format(DateTimeFormatter.ofPattern("d MMM yyyy", localeId))
         }.getOrDefault(dateString)
     }
 
@@ -74,26 +162,7 @@ fun DateField(
                     color = if (isError || errorText != null) DangerStrong else BorderChart,
                     shape = RoundedCornerShape(10.dp)
                 )
-                .clickable {
-                    val calendar = Calendar.getInstance()
-                    runCatching {
-                        val parsed = LocalDate.parse(dateString)
-                        calendar.set(parsed.year, parsed.monthValue - 1, parsed.dayOfMonth)
-                    }
-                    DatePickerDialog(
-                        context,
-                        { _, year, month, dayOfMonth ->
-                            val m = String.format("%02d", month + 1)
-                            val d = String.format("%02d", dayOfMonth)
-                            onDateSelected("$year-$m-$d")
-                        },
-                        calendar.get(Calendar.YEAR),
-                        calendar.get(Calendar.MONTH),
-                        calendar.get(Calendar.DAY_OF_MONTH)
-                    ).apply {
-                        datePicker.maxDate = System.currentTimeMillis()
-                    }.show()
-                }
+                .clickable { showDialog = true }
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.CenterStart
         ) {
@@ -124,5 +193,13 @@ fun DateField(
                 lineHeight = 16.sp
             )
         }
+    }
+
+    if (showDialog) {
+        SitaniDatePickerDialog(
+            initialDateString = dateString,
+            onDismiss = { showDialog = false },
+            onDateSelected = onDateSelected
+        )
     }
 }

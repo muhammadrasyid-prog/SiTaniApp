@@ -36,6 +36,7 @@ import com.example.sitani.ui.components.ResponsiveMoneyText
 import com.example.sitani.ui.components.SitaniHeaderBar
 import com.example.sitani.ui.components.formatCompactMoney
 import com.example.sitani.ui.theme.*
+import com.example.sitani.util.formatDateToDisplayShort
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -49,23 +50,6 @@ private fun getGreetingMessage(): String {
         in 11..14 -> "Selamat siang,"
         in 15..18 -> "Selamat sore,"
         else -> "Selamat malam,"
-    }
-}
-
-private fun formatDateToDisplayShort(dateStr: String): String {
-    return try {
-        val parts = dateStr.split("-")
-        if (parts.size >= 3) {
-            val monthIdx = (parts[1].toIntOrNull() ?: 1) - 1
-            val day = parts[2].padStart(2, '0')
-            val shortMonths = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des")
-            val monthStr = shortMonths.getOrElse(monthIdx) { parts[1] }
-            "$day $monthStr"
-        } else {
-            dateStr
-        }
-    } catch (_: Exception) {
-        dateStr
     }
 }
 
@@ -536,7 +520,7 @@ fun DasborScreen(
                                                 color = Color(0xFF14231A)
                                             )
                                             Text(
-                                                text = "${trx.modul} · ${formatDateToDisplayShort(trx.tanggal)}",
+                                                text = "${trx.modul} · ${formatDateToDisplayShort(trx.tanggal, padDay = true)}",
                                                 fontSize = 13.sp,
                                                 color = Color(0xFF5B6659)
                                             )

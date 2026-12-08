@@ -51,6 +51,8 @@ import com.example.sitani.ui.components.SitaniSummaryCard
 import com.example.sitani.ui.components.matchesPeriod
 import com.example.sitani.ui.components.sortAndGroupByMonth
 import com.example.sitani.ui.theme.*
+import com.example.sitani.util.formatDateToDisplayShort
+import com.example.sitani.util.formatMonthGroupHeader
 import java.text.NumberFormat
 import java.util.Calendar
 import java.util.Locale
@@ -84,42 +86,6 @@ private val PerawatanFormSnapshotSaver = Saver<PerawatanFormSnapshot, Any>(
         )
     }
 )
-
-private fun formatMonthGroupHeader(dateStr: String): String {
-    return try {
-        val parts = dateStr.split("-")
-        if (parts.size >= 2) {
-            val year = parts[0]
-            val monthIdx = (parts[1].toIntOrNull() ?: 1) - 1
-            val months = listOf(
-                "JANUARI", "FEBRUARI", "MARET", "APRIL", "MEI", "JUNI",
-                "JULI", "AGUSTUS", "SEPTEMBER", "OKTOBER", "NOVEMBER", "DESEMBER"
-            )
-            "${months.getOrElse(monthIdx) { "" }} $year"
-        } else {
-            dateStr.uppercase()
-        }
-    } catch (_: Exception) {
-        dateStr.uppercase()
-    }
-}
-
-private fun formatDateToDisplayShort(dateStr: String): String {
-    return try {
-        val parts = dateStr.split("-")
-        if (parts.size >= 3) {
-            val monthIdx = (parts[1].toIntOrNull() ?: 1) - 1
-            val day = parts[2].toIntOrNull() ?: parts[2]
-            val shortMonths = listOf("Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agt", "Sep", "Okt", "Nov", "Des")
-            val monthStr = shortMonths.getOrElse(monthIdx) { parts[1] }
-            "$day $monthStr"
-        } else {
-            dateStr
-        }
-    } catch (_: Exception) {
-        dateStr
-    }
-}
 
 @Composable
 fun PerawatanScreen(

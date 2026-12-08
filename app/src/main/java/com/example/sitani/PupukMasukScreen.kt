@@ -36,8 +36,10 @@ import com.example.sitani.ui.components.MoneyField
 import com.example.sitani.ui.components.VolumeField
 import com.example.sitani.ui.components.PhotoPickerField
 import com.example.sitani.ui.theme.*
+import com.example.sitani.util.parseIndonesianNumber
 import java.text.NumberFormat
 import java.util.Locale
+import kotlin.math.roundToLong
 
 private val satuanPupukOptions = listOf("Karung", "Kol", "Kg", "Lainnya")
 private const val SATUAN_LAINNYA = "Lainnya"
@@ -83,12 +85,6 @@ private val PupukMasukFormSnapshotSaver = Saver<PupukMasukFormSnapshot, Any>(
         )
     }
 )
-
-private fun parseIndonesianNumber(input: String): Double {
-    if (input.isBlank()) return 0.0
-    val cleaned = input.trim().replace(".", "").replace(",", ".")
-    return cleaned.toDoubleOrNull() ?: 0.0
-}
 
 private fun formatKuantitas(value: Double): String {
     return if (value == value.toLong().toDouble()) {
@@ -201,7 +197,7 @@ fun PupukMasukFormScreen(
     val kuantitas = parseIndonesianNumber(kuantitasStr)
     val hargaSatuan = hargaSatuanStr.filter { it.isDigit() }.toLongOrNull()
     val satuanEfektif = if (satuan == SATUAN_LAINNYA) satuanLainnya.trim() else satuan
-    val totalHarga = if (hargaSatuan != null) (kuantitas * hargaSatuan).toLong() else null
+    val totalHarga = if (hargaSatuan != null) (kuantitas * hargaSatuan).roundToLong() else null
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
     ConfirmDialog(

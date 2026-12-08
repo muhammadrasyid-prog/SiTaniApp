@@ -11,7 +11,10 @@ import com.example.sitani.ui.components.formatFullMoney
 import com.example.sitani.ui.components.matchesPeriod
 import com.example.sitani.ui.components.parsePhotoPaths
 import com.example.sitani.ui.components.sortAndGroupByMonth
+import com.example.sitani.util.formatDateToDisplayShort
+import com.example.sitani.util.formatMonthGroupHeader
 import com.example.sitani.util.normalizeInput
+import com.example.sitani.util.parseIndonesianNumber
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -180,5 +183,15 @@ class SitaniUnitTest {
 
         assertEquals(listOf("2026-12", "2026-11"), grouped.keys.toList())
         assertEquals(listOf("unsynced-new", "unsynced-old", "synced-new"), grouped["2026-12"]?.map { it.id })
+    }
+
+    @Test
+    fun stringUtils_parseNumberAndFormatDatesCorrectly() {
+        assertEquals(0.0, parseIndonesianNumber("   "), 0.0001)
+        assertEquals(1250.75, parseIndonesianNumber("1.250,75"), 0.0001)
+        assertEquals("DESEMBER 2026", formatMonthGroupHeader("2026-12-08"))
+        assertEquals("8 Des", formatDateToDisplayShort("2026-12-08"))
+        assertEquals("08 Des", formatDateToDisplayShort("2026-12-08", padDay = true))
+        assertEquals("14 Agt", formatDateToDisplayShort("2026-08-14"))
     }
 }

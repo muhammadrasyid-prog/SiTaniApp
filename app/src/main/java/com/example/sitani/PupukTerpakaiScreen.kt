@@ -39,6 +39,7 @@ import com.example.sitani.ui.components.FormField
 import com.example.sitani.ui.components.VolumeField
 import com.example.sitani.ui.components.PhotoPickerField
 import com.example.sitani.ui.theme.*
+import com.example.sitani.util.parseIndonesianNumber
 
 private data class PupukTerpakaiFormSnapshot(
     val tanggal: String,
@@ -87,12 +88,6 @@ private fun samaPupukSatuan(
 ): Boolean =
     normalisasi(namaPupukA) == normalisasi(namaPupukB) &&
         normalisasi(satuanA) == normalisasi(satuanB)
-
-private fun parseIndonesianNumber(input: String): Double {
-    if (input.isBlank()) return 0.0
-    val cleaned = input.trim().replace(".", "").replace(",", ".")
-    return cleaned.toDoubleOrNull() ?: 0.0
-}
 
 private fun formatKuantitasTerpakai(value: Double): String {
     return if (value == value.toLong().toDouble()) {

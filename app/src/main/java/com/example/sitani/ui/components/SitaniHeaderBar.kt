@@ -3,17 +3,21 @@ package com.example.sitani.ui.components
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.sp
+import com.example.sitani.R
 import com.example.sitani.data.Profile
 
 @Composable
@@ -46,28 +50,46 @@ fun SitaniHeaderBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(
+        Row(
             modifier = Modifier.weight(1f, fill = false),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            if (subtitle != null) {
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = Color(0xFF2D7A4F),
+                modifier = Modifier.size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sitani_leaf),
+                        contentDescription = null,
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = subtitleColor,
+                        lineHeight = 18.sp
+                    )
+                }
                 Text(
-                    text = subtitle,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = subtitleColor,
-                    lineHeight = 18.sp
+                    text = title,
+                    fontSize = if (subtitle != null) 20.sp else 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor,
+                    lineHeight = if (subtitle != null) 26.sp else 34.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-            Text(
-                text = title,
-                fontSize = if (subtitle != null) 20.sp else 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = titleColor,
-                lineHeight = if (subtitle != null) 26.sp else 34.sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
         }
 
         Box {

@@ -1,6 +1,5 @@
 package com.example.sitani.ui.components
 
-import android.app.DatePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -15,7 +14,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,7 +48,6 @@ fun PeriodFilterBottomSheet(
     selectedCalendar: Calendar,
     onPeriodApplied: (PeriodMode, Calendar, String?, String?) -> Unit
 ) {
-    val context = LocalContext.current
     val currentCal = remember { Calendar.getInstance() }
     val currentYear = currentCal.get(Calendar.YEAR)
     val currentMonth = currentCal.get(Calendar.MONTH)
@@ -61,6 +58,7 @@ fun PeriodFilterBottomSheet(
 
     var customStartDate by remember { mutableStateOf(LocalDate.now().withDayOfMonth(1).toString()) }
     var customEndDate by remember { mutableStateOf(LocalDate.now().toString()) }
+    var activeDatePicker by remember { mutableStateOf<String?>(null) }
 
     ModalBottomSheet(
         onDismissRequest = onDismissRequest,
@@ -304,30 +302,7 @@ fun PeriodFilterBottomSheet(
                     ) {
                         // Dari Box
                         Surface(
-                            onClick = {
-                                val cal = Calendar.getInstance()
-                                runCatching {
-                                    val parsed = LocalDate.parse(customStartDate)
-                                    cal.set(parsed.year, parsed.monthValue - 1, parsed.dayOfMonth)
-                                }
-                                DatePickerDialog(
-                                    context,
-                                    { _, year, month, dayOfMonth ->
-                                        val m = String.format(Locale.US, "%02d", month + 1)
-                                        val d = String.format(Locale.US, "%02d", dayOfMonth)
-                                        val newStart = "$year-$m-$d"
-                                        customStartDate = newStart
-                                        if (runCatching { LocalDate.parse(newStart).isAfter(LocalDate.parse(customEndDate)) }.getOrDefault(false)) {
-                                            customEndDate = newStart
-                                        }
-                                    },
-                                    cal.get(Calendar.YEAR),
-                                    cal.get(Calendar.MONTH),
-                                    cal.get(Calendar.DAY_OF_MONTH)
-                                ).apply {
-                                    datePicker.maxDate = System.currentTimeMillis()
-                                }.show()
-                            },
+                            onClick = { activeDatePicker = "start" },
                             shape = RoundedCornerShape(14.dp),
                             color = Color.White,
                             border = BorderStroke(1.5.dp, Color(0xFF2D7A4F)),
@@ -355,30 +330,7 @@ fun PeriodFilterBottomSheet(
 
                         // Sampai Box
                         Surface(
-                            onClick = {
-                                val cal = Calendar.getInstance()
-                                runCatching {
-                                    val parsed = LocalDate.parse(customEndDate)
-                                    cal.set(parsed.year, parsed.monthValue - 1, parsed.dayOfMonth)
-                                }
-                                DatePickerDialog(
-                                    context,
-                                    { _, year, month, dayOfMonth ->
-                                        val m = String.format(Locale.US, "%02d", month + 1)
-                                        val d = String.format(Locale.US, "%02d", dayOfMonth)
-                                        val newEnd = "$year-$m-$d"
-                                        customEndDate = newEnd
-                                        if (runCatching { LocalDate.parse(newEnd).isBefore(LocalDate.parse(customStartDate)) }.getOrDefault(false)) {
-                                            customStartDate = newEnd
-                                        }
-                                    },
-                                    cal.get(Calendar.YEAR),
-                                    cal.get(Calendar.MONTH),
-                                    cal.get(Calendar.DAY_OF_MONTH)
-                                ).apply {
-                                    datePicker.maxDate = System.currentTimeMillis()
-                                }.show()
-                            },
+                            onClick = { activeDatePicker = "end" },
                             shape = RoundedCornerShape(14.dp),
                             color = Color.White,
                             border = BorderStroke(1.5.dp, Color(0xFF2D7A4F)),
@@ -454,5 +406,26 @@ fun PeriodFilterBottomSheet(
                 }
             }
         }
+    }
+
+    if (activeDatePicker != null) {
+        val isStart = activeDatePicker == "start"
+        SitaniDatePickerDialog(
+            initialDateString = if (isStart) customStartDate else customEndDate,
+            onDismiss = { activeDatePicker = null },
+            onDateSelected = { newDate ->
+                if (isStart) {
+                    customStartDate = newDate
+                    if (runCatching { LocalDate.parse(newDate).isAfter(LocalDate.parse(customEndDate)) }.getOrDefault(false)) {
+                        customEndDate = newDate
+                    }
+                } else {
+                    customEndDate = newDate
+                    if (runCatching { LocalDate.parse(newDate).isBefore(LocalDate.parse(customStartDate)) }.getOrDefault(false)) {
+                        customStartDate = newDate
+                    }
+                }
+            }
+        )
     }
 }

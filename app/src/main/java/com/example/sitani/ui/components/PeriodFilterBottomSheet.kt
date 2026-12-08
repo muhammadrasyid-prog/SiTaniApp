@@ -311,9 +311,10 @@ fun PeriodFilterBottomSheet(
                                 .height(60.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                                verticalArrangement = Arrangement.spacedBy(2.dp)
-                            ) {
+    modifier = Modifier
+        .padding(horizontal = 14.dp, vertical = 2.dp).offset(y = (2).dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
+) {
                                 Text(
                                     text = "Dari",
                                     fontSize = 12.sp,
@@ -339,7 +340,7 @@ fun PeriodFilterBottomSheet(
                                 .height(60.dp)
                         ) {
                             Column(
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 2.dp).offset(y = (2).dp),
                                 verticalArrangement = Arrangement.spacedBy(2.dp)
                             ) {
                                 Text(

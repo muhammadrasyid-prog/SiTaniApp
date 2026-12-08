@@ -2,7 +2,6 @@ package com.example.sitani
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -10,8 +9,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,7 +48,8 @@ fun SyncSettingsScreen(
     var eveningMinute by remember { mutableStateOf(syncSettings.eveningMinute) }
     var lastSyncTime by remember { mutableStateOf(syncSettings.lastSyncTime) }
     var lastSyncResult by remember { mutableStateOf(syncSettings.lastSyncResult) }
-    
+    var failedCount by remember { mutableStateOf(syncSettings.failedCount) }
+
     var showMorningPicker by remember { mutableStateOf(false) }
     var showEveningPicker by remember { mutableStateOf(false) }
     
@@ -59,6 +62,7 @@ fun SyncSettingsScreen(
     LaunchedEffect(isSyncing, syncMessage) {
         lastSyncTime = syncSettings.lastSyncTime
         lastSyncResult = syncSettings.lastSyncResult
+        failedCount = syncSettings.failedCount
     }
 
     if (showMorningPicker) {
@@ -186,14 +190,14 @@ fun SyncSettingsScreen(
                     ) {
                         Surface(
                             shape = CircleShape,
-                            color = Color(0xFFE4F1E8),
+                            color = if (failedCount > 0) Color(0xFFFDE8E5) else Color(0xFFE4F1E8),
                             modifier = Modifier.size(52.dp)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Default.Check,
+                                    imageVector = if (failedCount > 0) Icons.Default.Warning else Icons.Default.Check,
                                     contentDescription = null,
-                                    tint = Color(0xFF2D7A4F),
+                                    tint = if (failedCount > 0) Color(0xFFBF3333) else Color(0xFF2D7A4F),
                                     modifier = Modifier.size(26.dp)
                                 )
                             }
@@ -204,14 +208,18 @@ fun SyncSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(2.dp)
                         ) {
                             Text(
-                                text = if (unsyncedCount == 0) "Semua data sudah tersimpan" else "$unsyncedCount data belum tersimpan",
+                                text = when {
+                                    failedCount > 0 -> "$failedCount data gagal dikirim"
+                                    unsyncedCount == 0 -> "Semua data sudah tersimpan"
+                                    else -> "$unsyncedCount data belum tersimpan"
+                                },
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF14231A),
+                                color = if (failedCount > 0) Color(0xFFBF3333) else Color(0xFF14231A),
                                 lineHeight = 22.sp
                             )
                             Text(
-                                text = if (lastSyncTime > 0) "Terakhir sinkron ${dateFormat.format(Date(lastSyncTime))}" else "Belum pernah sinkron",
+                                text = if (lastSyncTime > 0) "Terakhir berhasil ${dateFormat.format(Date(lastSyncTime))}" else "Belum pernah sinkron",
                                 fontSize = 13.sp,
                                 color = Color(0xFF5B6659),
                                 lineHeight = 18.sp
@@ -237,7 +245,7 @@ fun SyncSettingsScreen(
                                     text = "$unsyncedCount",
                                     fontSize = 22.sp,
                                     fontWeight = FontWeight.ExtraBold,
-                                    color = Color(0xFF14231A),
+                                    color = if (failedCount > 0) Color(0xFFBF3333) else Color(0xFF14231A),
                                     lineHeight = 28.sp
                                 )
                                 Text(
@@ -335,6 +343,67 @@ fun SyncSettingsScreen(
                                 lineHeight = 22.sp
                             )
                         }
+                    }
+                }
+            }
+
+            // Antrean Sinkronisasi Card (Shown when failedCount > 0 or unsyncedCount > 0)
+            if (failedCount > 0 || unsyncedCount > 0) {
+                Surface(
+                    onClick = { syncViewModel.syncAll(isAutomatic = false) },
+                    shape = RoundedCornerShape(16.dp),
+                    color = Color.White,
+                    border = BorderStroke(
+                        width = if (failedCount > 0) 1.5.dp else 1.dp,
+                        color = if (failedCount > 0) Color(0xFFBF3333) else Color(0xFFE3E9E5)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (failedCount > 0) Color(0xFFFDE8E5) else Color(0xFFF1F6F3),
+                            modifier = Modifier.size(40.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = if (failedCount > 0) Icons.Default.Warning else Icons.Default.Sync,
+                                    contentDescription = null,
+                                    tint = if (failedCount > 0) Color(0xFFBF3333) else Color(0xFF2D7A4F),
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Antrean sinkronisasi",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF14231A)
+                            )
+                            Text(
+                                text = if (failedCount > 0) "$failedCount gagal · $unsyncedCount menunggu" else "$unsyncedCount menunggu",
+                                fontSize = 13.sp,
+                                color = Color(0xFF5B6659)
+                            )
+                        }
+
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = Color(0xFF14231A),
+                            modifier = Modifier.size(22.dp)
+                        )
                     }
                 }
             }

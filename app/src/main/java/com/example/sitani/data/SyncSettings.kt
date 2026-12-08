@@ -33,4 +33,8 @@ class SyncSettings(context: Context) {
     var lastSyncResult: String
         get() = prefs.getString("last_sync_result", "") ?: ""
         set(value) = prefs.edit().putString("last_sync_result", value).apply()
+
+    var failedCount: Int
+        get() = prefs.getInt("failed_count", 0)
+        set(value) = prefs.edit().putInt("failed_count", value).apply()
 }

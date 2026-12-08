@@ -10,7 +10,7 @@ interface KepentinganUmumDao {
     @Upsert
     suspend fun upsert(item: KepentinganUmumEntity)
 
-    @Query("SELECT * FROM kepentingan_umum WHERE deletedAt IS NULL ORDER BY tanggal DESC")
+    @Query("SELECT * FROM kepentingan_umum WHERE deletedAt IS NULL ORDER BY tanggal DESC, createdAt DESC")
     fun getAllActive(): Flow<List<KepentinganUmumEntity>>
 
     @Query("SELECT * FROM kepentingan_umum WHERE isSynced = 0 OR deletedAt IS NOT NULL AND isSynced = 0")

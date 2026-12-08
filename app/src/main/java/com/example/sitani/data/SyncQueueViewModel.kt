@@ -30,7 +30,9 @@ data class SyncQueueItem(
     val statusText: String,
     val isFailed: Boolean,
     val detailRoute: String,
-    val rawAmount: Long = 0L
+    val rawAmount: Long = 0L,
+    val rawDate: String = "",
+    val createdAt: Long = 0L
 ) {
     fun generateErrorLog(): String {
         val moduleName = when (moduleType) {
@@ -82,14 +84,14 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
         db.pupukMasukDao().getUnsyncedFlow(),
         db.pupukTerpakaiDao().getUnsyncedFlow()
     ) { penjualanList, perawatanList, kepentinganList, masukList, terpakaiList ->
-        val result = mutableListOf<SyncQueueItem>()
+        val rawList = mutableListOf<SyncQueueItem>()
 
         val failedThreshold = syncSettings.failedCount
 
         // 1. Penjualan
         penjualanList.forEachIndexed { index, p ->
             val isFailed = index < failedThreshold
-            result.add(
+            rawList.add(
                 SyncQueueItem(
                     id = p.id,
                     moduleType = SyncModuleType.PENJUALAN,
@@ -98,7 +100,9 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
                     statusText = if (isFailed) "Server tidak merespons · dicoba 3×" else "Menunggu giliran kirim",
                     isFailed = isFailed,
                     detailRoute = "panen/detail/${p.id}",
-                    rawAmount = p.totalHarga
+                    rawAmount = p.totalHarga,
+                    rawDate = p.tanggalJual,
+                    createdAt = p.createdAt
                 )
             )
         }
@@ -106,7 +110,7 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
         // 2. Perawatan
         perawatanList.forEachIndexed { index, pr ->
             val isFailed = (penjualanList.size + index) < failedThreshold
-            result.add(
+            rawList.add(
                 SyncQueueItem(
                     id = pr.id,
                     moduleType = SyncModuleType.PERAWATAN,
@@ -115,7 +119,9 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
                     statusText = if (isFailed) "Server tidak merespons · dicoba 3×" else "Menunggu giliran kirim",
                     isFailed = isFailed,
                     detailRoute = "lahan/detail/${pr.id}",
-                    rawAmount = pr.biaya
+                    rawAmount = pr.biaya,
+                    rawDate = pr.tanggal,
+                    createdAt = pr.createdAt
                 )
             )
         }
@@ -123,7 +129,7 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
         // 3. Kepentingan Umum
         kepentinganList.forEachIndexed { index, k ->
             val isFailed = (penjualanList.size + perawatanList.size + index) < failedThreshold
-            result.add(
+            rawList.add(
                 SyncQueueItem(
                     id = k.id,
                     moduleType = SyncModuleType.KEPENTINGAN_UMUM,
@@ -132,7 +138,9 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
                     statusText = if (isFailed) "Data tidak valid · perlu diperbaiki" else "Menunggu giliran kirim",
                     isFailed = isFailed,
                     detailRoute = "kepentingan/detail/${k.id}",
-                    rawAmount = k.jumlah
+                    rawAmount = k.jumlah,
+                    rawDate = k.tanggal,
+                    createdAt = k.createdAt
                 )
             )
         }
@@ -141,7 +149,7 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
         masukList.forEachIndexed { index, pm ->
             val isFailed = (penjualanList.size + perawatanList.size + kepentinganList.size + index) < failedThreshold
             val totalHarga = pm.totalHarga ?: 0L
-            result.add(
+            rawList.add(
                 SyncQueueItem(
                     id = pm.id,
                     moduleType = SyncModuleType.PUPUK_MASUK,
@@ -150,7 +158,9 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
                     statusText = if (isFailed) "Server tidak merespons · dicoba 3×" else "Menunggu giliran kirim",
                     isFailed = isFailed,
                     detailRoute = "pupuk/masuk/detail/${pm.id}",
-                    rawAmount = totalHarga
+                    rawAmount = totalHarga,
+                    rawDate = pm.tanggal,
+                    createdAt = pm.createdAt
                 )
             )
         }
@@ -158,7 +168,7 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
         // 5. Pupuk Terpakai
         terpakaiList.forEachIndexed { index, pt ->
             val isFailed = (penjualanList.size + perawatanList.size + kepentinganList.size + masukList.size + index) < failedThreshold
-            result.add(
+            rawList.add(
                 SyncQueueItem(
                     id = pt.id,
                     moduleType = SyncModuleType.PUPUK_TERPAKAI,
@@ -166,12 +176,17 @@ class SyncQueueViewModel(application: Application) : AndroidViewModel(applicatio
                     subtitle = "${pt.kuantitas} ${pt.satuan} · ${formatDateDisplay(pt.tanggalPakai)}",
                     statusText = if (isFailed) "Server tidak merespons · dicoba 3×" else "Menunggu giliran kirim",
                     isFailed = isFailed,
-                    detailRoute = "pupuk/terpakai/detail/${pt.id}"
+                    detailRoute = "pupuk/terpakai/detail/${pt.id}",
+                    rawDate = pt.tanggalPakai,
+                    createdAt = pt.createdAt
                 )
             )
         }
 
-        result
+        rawList.sortedWith(
+            compareByDescending<SyncQueueItem> { it.rawDate }
+                .thenByDescending { it.createdAt }
+        )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5000),

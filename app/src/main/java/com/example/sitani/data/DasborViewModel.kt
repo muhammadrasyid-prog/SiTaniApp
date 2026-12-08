@@ -31,7 +31,8 @@ data class DasborTransaksi(
     val isPemasukan: Boolean,
     val isSynced: Boolean,
     val rute: String,
-    val namaPembeli: String? = null
+    val namaPembeli: String? = null,
+    val createdAt: Long = 0L
 )
 
 class DasborViewModel(application: Application) : AndroidViewModel(application) {
@@ -212,8 +213,9 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
                     jumlah = item.totalHarga,
                     isPemasukan = true,
                     isSynced = item.isSynced,
-                    rute = "panen/form/${item.id}",
-                    namaPembeli = item.namaPembeli
+                    rute = "panen/detail/${item.id}",
+                    namaPembeli = item.namaPembeli,
+                    createdAt = item.createdAt
                 )
             )
         }
@@ -228,7 +230,8 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
                     jumlah = item.biaya,
                     isPemasukan = false,
                     isSynced = item.isSynced,
-                    rute = "lahan/form/${item.id}"
+                    rute = "lahan/detail/${item.id}",
+                    createdAt = item.createdAt
                 )
             )
         }
@@ -243,12 +246,16 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
                     jumlah = item.jumlah,
                     isPemasukan = false,
                     isSynced = item.isSynced,
-                    rute = "kepentingan/form/${item.id}"
+                    rute = "kepentingan/detail/${item.id}",
+                    createdAt = item.createdAt
                 )
             )
         }
 
-        transactions.sortedWith(compareByDescending<DasborTransaksi> { it.tanggal }.thenByDescending { it.id }).take(5)
+        transactions.sortedWith(
+            compareByDescending<DasborTransaksi> { it.tanggal }
+                .thenByDescending { it.createdAt }
+        ).take(5)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     fun setPeriodType(yearly: Boolean) {

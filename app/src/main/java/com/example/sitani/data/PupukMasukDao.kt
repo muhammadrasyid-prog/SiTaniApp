@@ -10,7 +10,7 @@ interface PupukMasukDao {
     @Upsert
     suspend fun upsert(item: PupukMasukEntity)
 
-    @Query("SELECT * FROM pupuk_masuk WHERE deletedAt IS NULL ORDER BY tanggal DESC")
+    @Query("SELECT * FROM pupuk_masuk WHERE deletedAt IS NULL ORDER BY tanggal DESC, createdAt DESC")
     fun getAllActive(): Flow<List<PupukMasukEntity>>
 
     @Query("SELECT * FROM pupuk_masuk WHERE isSynced = 0 OR deletedAt IS NOT NULL AND isSynced = 0")

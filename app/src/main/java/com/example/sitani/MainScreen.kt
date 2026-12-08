@@ -75,15 +75,10 @@ private fun isFormRoute(route: String?, prefix: String): Boolean =
 private fun isChildRoute(route: String?): Boolean =
     route in setOf("menu/export", "menu/sinkronisasi", "menu/kelola-user", "menu/profil", "menu/sinkronisasi/antrean") ||
         isFormRoute(route, "panen") ||
-        route?.startsWith("panen/detail/") == true ||
         isFormRoute(route, "lahan") ||
-        route?.startsWith("lahan/detail/") == true ||
         isFormRoute(route, "kepentingan") ||
-        route?.startsWith("kepentingan/detail/") == true ||
         isFormRoute(route, "pupuk/masuk") ||
-        route?.startsWith("pupuk/masuk/detail/") == true ||
-        isFormRoute(route, "pupuk/terpakai") ||
-        route?.startsWith("pupuk/terpakai/detail/") == true
+        isFormRoute(route, "pupuk/terpakai")
 
 @Composable
 fun MainScreen(
@@ -195,26 +190,12 @@ fun MainScreen(
                     profile = profile,
                     viewModel = penjualanViewModel,
                     onNavigateToAdd = { navController.navigate("panen/form") },
-                    onNavigateToEdit = { id -> navController.navigate("panen/detail/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("panen/form/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
-                )
-            }
-
-            composable(
-                route = "panen/detail/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id").orEmpty()
-                val penjualanViewModel: PenjualanViewModel = viewModel()
-                PenjualanDetailScreen(
-                    itemId = id,
-                    viewModel = penjualanViewModel,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEdit = { editId -> navController.navigate("panen/form/$editId") }
                 )
             }
 
@@ -238,26 +219,12 @@ fun MainScreen(
                     profile = profile,
                     viewModel = perawatanViewModel,
                     onNavigateToAdd = { navController.navigate("lahan/form") },
-                    onNavigateToEdit = { id -> navController.navigate("lahan/detail/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("lahan/form/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
-                )
-            }
-
-            composable(
-                route = "lahan/detail/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id").orEmpty()
-                val perawatanViewModel: PerawatanViewModel = viewModel()
-                PerawatanDetailScreen(
-                    itemId = id,
-                    viewModel = perawatanViewModel,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEdit = { editId -> navController.navigate("lahan/form/$editId") }
                 )
             }
 
@@ -286,27 +253,13 @@ fun MainScreen(
                     onTabSelected = { pupukTab = it },
                     onNavigateToAdd = { navController.navigate("pupuk/masuk/form") },
                     onNavigateToAddTerpakai = { navController.navigate("pupuk/terpakai/form") },
-                    onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/detail/$id") },
-                    onNavigateToEditTerpakai = { id -> navController.navigate("pupuk/terpakai/detail/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("pupuk/masuk/form/$id") },
+                    onNavigateToEditTerpakai = { id -> navController.navigate("pupuk/terpakai/form/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
-                )
-            }
-
-            composable(
-                route = "pupuk/masuk/detail/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id").orEmpty()
-                val pupukMasukViewModel: PupukMasukViewModel = viewModel()
-                PupukMasukDetailScreen(
-                    itemId = id,
-                    viewModel = pupukMasukViewModel,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEdit = { editId -> navController.navigate("pupuk/masuk/form/$editId") }
                 )
             }
 
@@ -322,20 +275,6 @@ fun MainScreen(
                 val id = backStackEntry.arguments?.getString("id")
                 val pupukMasukViewModel: PupukMasukViewModel = viewModel()
                 PupukMasukFormScreen(itemId = id, viewModel = pupukMasukViewModel, onBack = { navController.popBackStack() })
-            }
-
-            composable(
-                route = "pupuk/terpakai/detail/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id").orEmpty()
-                val pupukTerpakaiViewModel: PupukTerpakaiViewModel = viewModel()
-                PupukTerpakaiDetailScreen(
-                    itemId = id,
-                    viewModel = pupukTerpakaiViewModel,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEdit = { editId -> navController.navigate("pupuk/terpakai/form/$editId") }
-                )
             }
 
             composable("pupuk/terpakai/form") {
@@ -358,26 +297,12 @@ fun MainScreen(
                     profile = profile,
                     viewModel = kepentinganViewModel,
                     onNavigateToAdd = { navController.navigate("kepentingan/form") },
-                    onNavigateToEdit = { id -> navController.navigate("kepentingan/detail/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("kepentingan/form/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
-                )
-            }
-
-            composable(
-                route = "kepentingan/detail/{id}",
-                arguments = listOf(navArgument("id") { type = NavType.StringType })
-            ) { backStackEntry ->
-                val id = backStackEntry.arguments?.getString("id").orEmpty()
-                val kepentinganViewModel: KepentinganUmumViewModel = viewModel()
-                KepentinganUmumDetailScreen(
-                    itemId = id,
-                    viewModel = kepentinganViewModel,
-                    onBack = { navController.popBackStack() },
-                    onNavigateToEdit = { editId -> navController.navigate("kepentingan/form/$editId") }
                 )
             }
 

@@ -10,7 +10,7 @@ interface PerawatanLahanDao {
     @Upsert
     suspend fun upsert(item: PerawatanLahanEntity)
 
-    @Query("SELECT * FROM perawatan_lahan WHERE deletedAt IS NULL ORDER BY tanggal DESC")
+    @Query("SELECT * FROM perawatan_lahan WHERE deletedAt IS NULL ORDER BY tanggal DESC, createdAt DESC")
     fun getAllActive(): Flow<List<PerawatanLahanEntity>>
 
     @Query("SELECT * FROM perawatan_lahan WHERE isSynced = 0 OR deletedAt IS NOT NULL AND isSynced = 0")

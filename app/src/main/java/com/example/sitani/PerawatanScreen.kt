@@ -32,6 +32,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.data.PerawatanLahanEntity
 import com.example.sitani.data.PerawatanViewModel
 import com.example.sitani.data.Profile
 import com.example.sitani.ui.components.AutocompleteFormField
@@ -169,7 +170,11 @@ fun PerawatanScreen(
                     (item.deskripsi?.contains(debouncedSearchQuery, ignoreCase = true) == true)
 
             inPeriod && matchesSearch
-        }
+        }.sortedWith(
+            compareBy<PerawatanLahanEntity> { it.isSynced }
+                .thenByDescending { it.tanggal }
+                .thenByDescending { it.createdAt }
+        )
     }
 
     val totalBiaya = filteredList.sumOf { it.biaya }
@@ -179,7 +184,9 @@ fun PerawatanScreen(
         filteredList.groupBy { item ->
             val parts = item.tanggal.split("-")
             if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }
+        }.toList()
+            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
+            .toMap()
     }
 
     Scaffold(

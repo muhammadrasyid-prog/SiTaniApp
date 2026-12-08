@@ -197,7 +197,11 @@ fun PenjualanScreen(
                     item.tanggalJual.contains(debouncedSearchQuery, ignoreCase = true)
 
             inPeriod && matchesSearch
-        }
+        }.sortedWith(
+            compareBy<PenjualanPanenEntity> { it.isSynced }
+                .thenByDescending { it.tanggalJual }
+                .thenByDescending { it.createdAt }
+        )
     }
 
     val totalPenjualan = filteredList.sumOf { it.totalHarga }
@@ -208,7 +212,9 @@ fun PenjualanScreen(
         filteredList.groupBy { item ->
             val parts = item.tanggalJual.split("-")
             if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }
+        }.toList()
+            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
+            .toMap()
     }
 
     Scaffold(

@@ -26,7 +26,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sitani.data.Profile
+import com.example.sitani.data.PupukMasukEntity
 import com.example.sitani.data.PupukMasukViewModel
+import com.example.sitani.data.PupukTerpakaiEntity
 import com.example.sitani.data.PupukTerpakaiViewModel
 import com.example.sitani.ui.components.ActivePeriodChip
 import com.example.sitani.ui.motion.SitaniHapticType
@@ -138,7 +140,11 @@ fun PupukScreen(
                     item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
                     (item.supplier?.contains(debouncedSearchQuery, ignoreCase = true) == true)
             inPeriod && matchesSearch
-        }
+        }.sortedWith(
+            compareBy<PupukMasukEntity> { it.isSynced }
+                .thenByDescending { it.tanggal }
+                .thenByDescending { it.createdAt }
+        )
     }
 
     val filteredListTerpakai = remember(listTerpakai, debouncedSearchQuery, periodMode, selectedCalendar, customStart, customEnd) {
@@ -148,7 +154,11 @@ fun PupukScreen(
                     item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
                     (item.tujuanPakai?.contains(debouncedSearchQuery, ignoreCase = true) == true)
             inPeriod && matchesSearch
-        }
+        }.sortedWith(
+            compareBy<PupukTerpakaiEntity> { it.isSynced }
+                .thenByDescending { it.tanggalPakai }
+                .thenByDescending { it.createdAt }
+        )
     }
 
     val totalPembelian = filteredListMasuk.fold(0L) { acc, item -> acc + (item.totalHarga ?: 0L) }
@@ -162,14 +172,18 @@ fun PupukScreen(
         filteredListMasuk.groupBy { item ->
             val parts = item.tanggal.split("-")
             if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }
+        }.toList()
+            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
+            .toMap()
     }
 
     val groupedByMonthTerpakai = remember(filteredListTerpakai) {
         filteredListTerpakai.groupBy { item ->
             val parts = item.tanggalPakai.split("-")
             if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }
+        }.toList()
+            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
+            .toMap()
     }
 
     Scaffold(

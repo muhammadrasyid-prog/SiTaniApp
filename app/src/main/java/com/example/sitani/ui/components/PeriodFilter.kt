@@ -1,30 +1,7 @@
 package com.example.sitani.ui.components
 
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.example.sitani.ui.theme.BrandPrimary
-import com.example.sitani.ui.theme.SurfaceWhite
-import com.example.sitani.ui.theme.TextSecondary
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
 import java.util.Locale
 
@@ -64,11 +41,11 @@ fun periodLabel(
                 val eDate = LocalDate.parse(endDate)
 
                 val sFmt = if (sDate.year != eDate.year) {
-                    sDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
+                    sDate.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
                 } else {
-                    sDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("id-ID")))
+                    sDate.format(DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("id-ID")))
                 }
-                val eFmt = eDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
+                val eFmt = eDate.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
 
                 "$sFmt - $eFmt"
             }.getOrDefault("$startDate - $endDate")
@@ -103,7 +80,7 @@ fun matchesPeriod(
                 set(itemYear, itemMonth, itemDay)
             }
             itemCal.get(Calendar.YEAR) == calendar.get(Calendar.YEAR) &&
-                    itemCal.get(Calendar.WEEK_OF_YEAR) == calendar.get(Calendar.WEEK_OF_YEAR)
+                itemCal.get(Calendar.WEEK_OF_YEAR) == calendar.get(Calendar.WEEK_OF_YEAR)
         }
         PeriodMode.CUSTOM -> {
             if (!startDate.isNullOrBlank() && !endDate.isNullOrBlank()) {
@@ -121,126 +98,19 @@ fun matchesPeriod(
     }
 }
 
-@Composable
-fun PeriodFilter(
-    mode: PeriodMode,
-    selectedCalendar: Calendar,
-    onModeChange: (PeriodMode) -> Unit,
-    onCalendarChange: (Calendar) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(40.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Surface(
-            shape = RoundedCornerShape(8.dp),
-            color = Color(0xFFF3F5F6),
-            border = BorderStroke(1.dp, Color(0xFFE1E5EA)),
-            modifier = Modifier.height(36.dp)
-        ) {
-            Row(
-                modifier = Modifier.padding(3.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                listOf(
-                    PeriodMode.WEEK to "Minggu",
-                    PeriodMode.MONTH to "Bulan",
-                    PeriodMode.YEAR to "Tahun"
-                ).forEach { (pMode, label) ->
-                    val isSelected = mode == pMode
-                    Surface(
-                        onClick = { onModeChange(pMode) },
-                        shape = RoundedCornerShape(6.dp),
-                        color = if (isSelected) BrandPrimary else Color.Transparent,
-                        modifier = Modifier.height(30.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = label,
-                                fontSize = 11.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = if (isSelected) Color.White else Color(0xFF475569)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Surface(
-                onClick = {
-                    val cal = selectedCalendar.clone() as Calendar
-                    when (mode) {
-                        PeriodMode.WEEK -> cal.add(Calendar.WEEK_OF_YEAR, -1)
-                        PeriodMode.MONTH -> cal.add(Calendar.MONTH, -1)
-                        PeriodMode.YEAR -> cal.add(Calendar.YEAR, -1)
-                        else -> cal.add(Calendar.MONTH, -1)
-                    }
-                    onCalendarChange(cal)
-                },
-                shape = RoundedCornerShape(6.dp),
-                color = SurfaceWhite,
-                border = BorderStroke(1.dp, Color(0xFFE1E5EA)),
-                modifier = Modifier.size(28.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("‹", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
-                }
-            }
-
-            Text(
-                text = periodLabel(mode, selectedCalendar),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = Color(0xFF334155),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(min = 60.dp)
-            )
-
-            Surface(
-                onClick = {
-                    val cal = selectedCalendar.clone() as Calendar
-                    when (mode) {
-                        PeriodMode.WEEK -> cal.add(Calendar.WEEK_OF_YEAR, 1)
-                        PeriodMode.MONTH -> cal.add(Calendar.MONTH, 1)
-                        PeriodMode.YEAR -> cal.add(Calendar.YEAR, 1)
-                        else -> cal.add(Calendar.MONTH, 1)
-                    }
-                    onCalendarChange(cal)
-                },
-                shape = RoundedCornerShape(6.dp),
-                color = SurfaceWhite,
-                border = BorderStroke(1.dp, Color(0xFFE1E5EA)),
-                modifier = Modifier.size(28.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("›", fontSize = 16.sp, fontWeight = FontWeight.Medium, color = Color(0xFF64748B))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun PeriodSummary(
-    label: String,
-    value: String,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier) {
-        Text(label, fontSize = 12.sp, color = TextSecondary)
-        Text(value, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
+/** Mengurutkan transaksi: belum disinkron dulu, lalu tanggal & createdAt terbaru, dan dikelompokkan per bulan terbaru. */
+fun <T> List<T>.sortAndGroupByMonth(
+    isSyncedOf: (T) -> Boolean,
+    dateOf: (T) -> String,
+    createdAtOf: (T) -> Long
+): Map<String, List<T>> =
+    sortedWith(
+        compareBy<T> { isSyncedOf(it) }
+            .thenByDescending { dateOf(it) }
+            .thenByDescending { createdAtOf(it) }
+    ).groupBy { item ->
+        val parts = dateOf(item).split("-")
+        if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
+    }.toList()
+        .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
+        .toMap()

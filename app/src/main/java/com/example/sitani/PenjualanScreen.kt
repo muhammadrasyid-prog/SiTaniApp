@@ -52,8 +52,7 @@ import com.example.sitani.ui.components.PhotoPickerField
 import com.example.sitani.ui.components.SitaniHeaderBar
 import com.example.sitani.ui.components.SitaniSummaryCard
 import com.example.sitani.ui.components.matchesPeriod
-import com.example.sitani.ui.layout.LocalSitaniTopBarController
-import com.example.sitani.ui.layout.SitaniTopBarConfig
+import com.example.sitani.ui.components.sortAndGroupByMonth
 import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.util.Calendar
@@ -197,11 +196,7 @@ fun PenjualanScreen(
                     item.tanggalJual.contains(debouncedSearchQuery, ignoreCase = true)
 
             inPeriod && matchesSearch
-        }.sortedWith(
-            compareBy<PenjualanPanenEntity> { it.isSynced }
-                .thenByDescending { it.tanggalJual }
-                .thenByDescending { it.createdAt }
-        )
+        }
     }
 
     val totalPenjualan = filteredList.sumOf { it.totalHarga }
@@ -209,12 +204,7 @@ fun PenjualanScreen(
     val jumlahTransaksi = filteredList.size
 
     val groupedByMonth = remember(filteredList) {
-        filteredList.groupBy { item ->
-            val parts = item.tanggalJual.split("-")
-            if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }.toList()
-            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
-            .toMap()
+        filteredList.sortAndGroupByMonth({ it.isSynced }, { it.tanggalJual }, { it.createdAt })
     }
 
     Scaffold(
@@ -590,6 +580,11 @@ fun PenjualanFormScreen(
     }
 
     BackHandler { requestExit() }
+
+    DisposableEffect(Unit) {
+        SessionGuard.formEntered()
+        onDispose { SessionGuard.formExited() }
+    }
 
     LaunchedEffect(existingItem) {
         if (existingItem != null && !formInitialized) {

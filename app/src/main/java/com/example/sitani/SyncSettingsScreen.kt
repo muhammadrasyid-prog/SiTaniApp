@@ -10,10 +10,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Delete
@@ -42,8 +40,7 @@ import java.util.*
 @Composable
 fun SyncSettingsScreen(
     syncViewModel: SyncViewModel = viewModel(),
-    onBack: () -> Unit = {},
-    onNavigateToQueue: () -> Unit = {}
+    onBack: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val syncSettings = remember { SyncSettings(context) }
@@ -61,13 +58,14 @@ fun SyncSettingsScreen(
     val isSyncing by syncViewModel.isSyncing.collectAsState()
     val syncMessage by syncViewModel.syncMessage.collectAsState()
     val unsyncedCount by syncViewModel.unsyncedCount.collectAsState()
+    val failedErrorsVersion by SyncSettings.failedErrorsVersion.collectAsState()
 
     val dateFormat = remember { SimpleDateFormat("d MMM yyyy, HH.mm", Locale.forLanguageTag("id-ID")) }
 
-    LaunchedEffect(isSyncing, syncMessage) {
+    LaunchedEffect(isSyncing, syncMessage, failedErrorsVersion, unsyncedCount) {
         lastSyncTime = syncSettings.lastSyncTime
         lastSyncResult = syncSettings.lastSyncResult
-        failedCount = syncSettings.failedCount
+        failedCount = minOf(syncSettings.failedCount, unsyncedCount)
         lastReceivedCount = syncSettings.lastReceivedCount
         lastPhotoCount = syncSettings.lastPhotoCount
         timeSlots = syncSettings.timeSlots
@@ -401,67 +399,6 @@ fun SyncSettingsScreen(
                                 lineHeight = 22.sp
                             )
                         }
-                    }
-                }
-            }
-
-            // Antrean Sinkronisasi Card (Shown when failedCount > 0 or unsyncedCount > 0)
-            if (failedCount > 0 || unsyncedCount > 0) {
-                Surface(
-                    onClick = onNavigateToQueue,
-                    shape = RoundedCornerShape(16.dp),
-                    color = Color.White,
-                    border = BorderStroke(
-                        width = if (failedCount > 0) 1.5.dp else 1.dp,
-                        color = if (failedCount > 0) Color(0xFFBF3333) else Color(0xFFE3E9E5)
-                    ),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (failedCount > 0) Color(0xFFFDE8E5) else Color(0xFFF1F6F3),
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = if (failedCount > 0) Icons.Default.Warning else Icons.Default.Sync,
-                                    contentDescription = null,
-                                    tint = if (failedCount > 0) Color(0xFFBF3333) else Color(0xFF2D7A4F),
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                        }
-
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
-                        ) {
-                            Text(
-                                text = "Antrean sinkronisasi",
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = Color(0xFF14231A)
-                            )
-                            Text(
-                                text = if (failedCount > 0) "$failedCount gagal · $unsyncedCount menunggu" else "$unsyncedCount menunggu",
-                                fontSize = 13.sp,
-                                color = Color(0xFF5B6659)
-                            )
-                        }
-
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = Color(0xFF14231A),
-                            modifier = Modifier.size(22.dp)
-                        )
                     }
                 }
             }

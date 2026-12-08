@@ -13,8 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 
 object SupabaseProvider {
     val client = createSupabaseClient(
-        supabaseUrl = "https://huvcxszfyzdpbjunixrz.supabase.co",
-        supabaseKey = "sb_publishable_JerLlgBiRTF-UA1ojahMUg_T_QaFiXa"
+        supabaseUrl = BuildConfig.SUPABASE_URL,
+        supabaseKey = BuildConfig.SUPABASE_KEY
     ) {
         install(Auth) {
             alwaysAutoRefresh = true

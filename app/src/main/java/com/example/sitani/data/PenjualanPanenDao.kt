@@ -28,6 +28,9 @@ interface PenjualanPanenDao {
     @Query("UPDATE penjualan_panen SET buktiFotoUrl = :url WHERE id = :id")
     suspend fun updateBuktiFotoUrlOnly(id: String, url: String)
 
+    @Query("UPDATE penjualan_panen SET buktiFotoLokal = :path WHERE id = :id")
+    suspend fun updateBuktiFotoLokalOnly(id: String, path: String?)
+
     @Query("UPDATE penjualan_panen SET isSynced = 1 WHERE id = :id AND updatedAt = :sentUpdatedAt")
     suspend fun markSyncedIfUnchanged(id: String, sentUpdatedAt: Long): Int
 

@@ -31,20 +31,12 @@ import androidx.compose.ui.unit.sp
 import com.example.sitani.data.PupukMasukViewModel
 import com.example.sitani.ui.components.ConfirmDialog
 import com.example.sitani.ui.components.DateField
-import com.example.sitani.ui.components.EmptyState
 import com.example.sitani.ui.components.FormField
 import com.example.sitani.ui.components.MoneyField
 import com.example.sitani.ui.components.VolumeField
-import com.example.sitani.ui.components.PeriodFilter
-import com.example.sitani.ui.components.PeriodMode
-import com.example.sitani.ui.components.matchesPeriod
 import com.example.sitani.ui.components.PhotoPickerField
-import com.example.sitani.ui.components.RecordCard
-import com.example.sitani.ui.layout.LocalSitaniTopBarController
-import com.example.sitani.ui.layout.SitaniTopBarConfig
 import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
-import java.util.Calendar
 import java.util.Locale
 
 private val satuanPupukOptions = listOf("Karung", "Kol", "Kg", "Lainnya")
@@ -106,125 +98,6 @@ private fun formatKuantitas(value: Double): String {
     }
 }
 
-@Composable
-fun PupukMasukScreen(
-    viewModel: PupukMasukViewModel,
-    onNavigateToEdit: (String) -> Unit = {}
-) {
-    val list by viewModel.allPupukMasuk.collectAsState()
-    val creatorNames by viewModel.creatorNames.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
-    var debouncedSearchQuery by remember { mutableStateOf("") }
-
-    LaunchedEffect(searchQuery) {
-        if (searchQuery.isBlank()) {
-            debouncedSearchQuery = ""
-        } else {
-            delay(300L)
-            debouncedSearchQuery = searchQuery
-        }
-    }
-
-    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
-    var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
-
-    val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
-
-    val filteredList = remember(list, debouncedSearchQuery, periodMode, selectedCalendar) {
-        list.filter { item ->
-            val inPeriod = matchesPeriod(item.tanggal, periodMode, selectedCalendar)
-
-            val matchesSearch = debouncedSearchQuery.isBlank() ||
-                    item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
-                    (item.supplier?.contains(debouncedSearchQuery, ignoreCase = true) == true)
-
-            inPeriod && matchesSearch
-        }
-    }
-
-    val jumlahTransaksi = filteredList.size
-    val jumlahJenisPupuk = filteredList.map { it.namaPupuk }.distinct().size
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text("Pupuk Masuk", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        }
-
-        item {
-            PeriodFilter(
-                mode = periodMode,
-                selectedCalendar = selectedCalendar,
-                onModeChange = { periodMode = it },
-                onCalendarChange = { selectedCalendar = it }
-            )
-        }
-
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                StatCard(
-                    "Jumlah Transaksi",
-                    "$jumlahTransaksi",
-                    "jumlah catatan",
-                    TextSecondary,
-                    Modifier.weight(1f)
-                )
-                StatCard(
-                    "Jumlah Jenis Pupuk",
-                    "$jumlahJenisPupuk",
-                    "varian pupuk",
-                    TextSecondary,
-                    Modifier.weight(1f)
-                )
-            }
-        }
-
-        item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Cari nama pupuk, supplier...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = BrandPrimary,
-                    unfocusedBorderColor = BorderDefault,
-                    focusedContainerColor = SurfaceWhite,
-                    unfocusedContainerColor = SurfaceWhite
-                )
-            )
-        }
-
-        if (filteredList.isEmpty()) {
-            item {
-                EmptyState(
-                    title = "Belum ada data pupuk masuk",
-                    subtitle = "Tambahkan catatan Pupuk Masuk untuk mulai mencatat."
-                )
-            }
-        } else {
-            items(filteredList) { item ->
-                RecordCard(
-                    title = item.namaPupuk,
-                    subtitle = "Tgl: ${item.tanggal}",
-                    amount = "${formatKuantitas(item.kuantitas)} ${item.satuan}",
-                    amountColor = BrandStrong,
-                    infoLeft = item.supplier?.let { "Supplier: $it" },
-                    infoRight = item.totalHarga?.let { "Rp${formatter.format(it)}" },
-                    creatorName = creatorNames[item.createdBy],
-                    isSynced = item.isSynced,
-                    onClick = { onNavigateToEdit(item.id) }
-                )
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PupukMasukFormScreen(
@@ -282,29 +155,9 @@ fun PupukMasukFormScreen(
 
     BackHandler { requestExit() }
 
-    val topBarController = LocalSitaniTopBarController.current
-    val topBarKey = if (itemId == null) "pupuk/masuk/form" else "pupuk/masuk/form/{id}"
-    LaunchedEffect(hasChanges, existingItem, topBarKey) {
-        topBarController.update(
-            SitaniTopBarConfig(
-                key = topBarKey,
-                onBack = requestExit,
-                actions = {
-                    if (existingItem != null) {
-                        TextButton(onClick = { showDeleteConfirm = true }) {
-                            Text("Hapus", color = DangerBg)
-                        }
-                    }
-                }
-            )
-        )
-    }
-    DisposableEffect(topBarKey) {
+    DisposableEffect(Unit) {
         SessionGuard.formEntered()
-        onDispose {
-            topBarController.clear(topBarKey)
-            SessionGuard.formExited()
-        }
+        onDispose { SessionGuard.formExited() }
     }
 
     LaunchedEffect(existingItem) {

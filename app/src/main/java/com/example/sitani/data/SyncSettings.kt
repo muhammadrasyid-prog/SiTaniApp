@@ -2,6 +2,9 @@ package com.example.sitani.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.serialization.json.Json
 import java.util.Locale
 
 data class SyncTimeSlot(val hour: Int, val minute: Int) {
@@ -31,6 +34,11 @@ data class SyncTimeSlot(val hour: Int, val minute: Int) {
 }
 
 class SyncSettings(context: Context) {
+    companion object {
+        private val _failedErrorsVersion = MutableStateFlow(0)
+        val failedErrorsVersion: StateFlow<Int> = _failedErrorsVersion
+    }
+
     private val prefs: SharedPreferences = context.getSharedPreferences("sync_settings", Context.MODE_PRIVATE)
 
     var isScheduleEnabled: Boolean
@@ -63,6 +71,19 @@ class SyncSettings(context: Context) {
     var lastSyncResult: String
         get() = prefs.getString("last_sync_result", "") ?: ""
         set(value) = prefs.edit().putString("last_sync_result", value).apply()
+
+    var failedItemErrors: Map<String, String>
+        get() {
+            val raw = prefs.getString("failed_item_errors", null) ?: return emptyMap()
+            return runCatching { Json.decodeFromString<Map<String, String>>(raw) }.getOrDefault(emptyMap())
+        }
+        set(value) {
+            prefs.edit()
+                .putString("failed_item_errors", Json.encodeToString(value))
+                .putInt("failed_count", value.size)
+                .apply()
+            _failedErrorsVersion.value++
+        }
 
     var failedCount: Int
         get() = prefs.getInt("failed_count", 0)

@@ -32,22 +32,13 @@ import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
 import java.util.Locale
 import com.example.sitani.data.PupukTerpakaiViewModel
-import com.example.sitani.data.StokPupuk
 import com.example.sitani.ui.components.AutocompleteFormField
 import com.example.sitani.ui.components.ConfirmDialog
 import com.example.sitani.ui.components.DateField
-import com.example.sitani.ui.components.EmptyState
 import com.example.sitani.ui.components.FormField
 import com.example.sitani.ui.components.VolumeField
-import com.example.sitani.ui.components.PeriodFilter
-import com.example.sitani.ui.components.PeriodMode
-import com.example.sitani.ui.components.matchesPeriod
 import com.example.sitani.ui.components.PhotoPickerField
-import com.example.sitani.ui.components.RecordCard
-import com.example.sitani.ui.layout.LocalSitaniTopBarController
-import com.example.sitani.ui.layout.SitaniTopBarConfig
 import com.example.sitani.ui.theme.*
-import java.util.Calendar
 
 private data class PupukTerpakaiFormSnapshot(
     val tanggal: String,
@@ -111,152 +102,6 @@ private fun formatKuantitasTerpakai(value: Double): String {
     }
 }
 
-@Composable
-fun PupukTerpakaiScreen(
-    viewModel: PupukTerpakaiViewModel,
-    onNavigateToEdit: (String) -> Unit = {}
-) {
-    val list by viewModel.allPupukTerpakai.collectAsState()
-    val creatorNames by viewModel.creatorNames.collectAsState()
-    val stokList by viewModel.stokPupuk.collectAsState()
-    var searchQuery by remember { mutableStateOf("") }
-    var debouncedSearchQuery by remember { mutableStateOf("") }
-
-    LaunchedEffect(searchQuery) {
-        if (searchQuery.isBlank()) {
-            debouncedSearchQuery = ""
-        } else {
-            delay(300L)
-            debouncedSearchQuery = searchQuery
-        }
-    }
-
-    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
-    var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
-
-    val filteredList = remember(list, debouncedSearchQuery, periodMode, selectedCalendar) {
-        list.filter { item ->
-            val inPeriod = matchesPeriod(item.tanggalPakai, periodMode, selectedCalendar)
-
-            val matchesSearch = debouncedSearchQuery.isBlank() ||
-                    item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
-                    (item.tujuanPakai?.contains(debouncedSearchQuery, ignoreCase = true) == true)
-
-            inPeriod && matchesSearch
-        }
-    }
-
-    val jumlahPemakaian = filteredList.size
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 88.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Text("Pupuk Terpakai", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        }
-
-        item {
-            PeriodFilter(
-                mode = periodMode,
-                selectedCalendar = selectedCalendar,
-                onModeChange = { periodMode = it },
-                onCalendarChange = { selectedCalendar = it }
-            )
-        }
-
-        item {
-            StokPupukCard(stokList)
-        }
-
-        item {
-            StatCard(
-                "Jumlah Pemakaian",
-                "$jumlahPemakaian",
-                "catatan pemakaian",
-                TextSecondary,
-                Modifier.fillMaxWidth()
-            )
-        }
-
-        item {
-            OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Cari nama pupuk, tujuan pakai...") },
-                leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = BrandPrimary,
-                    unfocusedBorderColor = BorderDefault,
-                    focusedContainerColor = SurfaceWhite,
-                    unfocusedContainerColor = SurfaceWhite
-                )
-            )
-        }
-
-        if (filteredList.isEmpty()) {
-            item {
-                EmptyState(
-                    title = "Belum ada data pupuk terpakai",
-                    subtitle = "Tambahkan catatan pemakaian pupuk untuk mulai mencatat."
-                )
-            }
-        } else {
-            items(filteredList) { item ->
-                RecordCard(
-                    title = item.namaPupuk,
-                    subtitle = "Tgl: ${item.tanggalPakai}",
-                    amount = "${formatKuantitasTerpakai(item.kuantitas)} ${item.satuan}",
-                    amountColor = BrandStrong,
-                    infoLeft = item.tujuanPakai?.let { "Tujuan: $it" },
-                    creatorName = creatorNames[item.createdBy],
-                    isSynced = item.isSynced,
-                    onClick = { onNavigateToEdit(item.id) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun StokPupukCard(stokList: List<StokPupuk>) {
-    AppCard {
-        Text("Stok Pupuk · jumlah tersedia", fontWeight = FontWeight.SemiBold)
-        if (stokList.isEmpty()) {
-            Text(
-                "Belum ada data stok pupuk",
-                color = TextSecondary,
-                fontSize = 12.sp
-            )
-        } else {
-            stokList.forEach { stok ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        "${stok.namaPupuk}: ",
-                        fontSize = 13.sp,
-                        color = TextBody,
-                        modifier = Modifier.weight(1f)
-                    )
-                    Text(
-                        "${formatKuantitasTerpakai(stok.stok)} ${stok.satuan}",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (stok.stok <= 0) WarningStrong else TextBody
-                    )
-                }
-            }
-        }
-    }
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PupukTerpakaiFormScreen(
@@ -317,29 +162,9 @@ fun PupukTerpakaiFormScreen(
 
     BackHandler { requestExit() }
 
-    val topBarController = LocalSitaniTopBarController.current
-    val topBarKey = if (itemId == null) "pupuk/terpakai/form" else "pupuk/terpakai/form/{id}"
-    LaunchedEffect(hasChanges, existingItem, topBarKey) {
-        topBarController.update(
-            SitaniTopBarConfig(
-                key = topBarKey,
-                onBack = requestExit,
-                actions = {
-                    if (existingItem != null) {
-                        TextButton(onClick = { showDeleteConfirm = true }) {
-                            Text("Hapus", color = DangerBg)
-                        }
-                    }
-                }
-            )
-        )
-    }
-    DisposableEffect(topBarKey) {
+    DisposableEffect(Unit) {
         SessionGuard.formEntered()
-        onDispose {
-            topBarController.clear(topBarKey)
-            SessionGuard.formExited()
-        }
+        onDispose { SessionGuard.formExited() }
     }
 
     LaunchedEffect(existingItem) {

@@ -1,11 +1,18 @@
 package com.example.sitani.data
 
 import android.app.Application
-import com.example.sitani.util.normalizeInput
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.*
 import java.util.Calendar
+
+internal fun matchesYearOrMonth(tanggal: String, yearly: Boolean, year: Int, month: Int): Boolean {
+    val parts = tanggal.split("-")
+    if (parts.size < 2) return false
+    val itemYear = parts[0].toIntOrNull() ?: return false
+    val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: return false
+    return if (yearly) itemYear == year else (itemYear == year && itemMonth == month)
+}
 
 data class DasborPeriodStats(
     val totalPemasukan: Long,
@@ -40,7 +47,6 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
     private val penjualanDao = db.penjualanPanenDao()
     private val perawatanDao = db.perawatanLahanDao()
     private val kepentinganDao = db.kepentinganUmumDao()
-    private val pupukMasukDao = db.pupukMasukDao()
     private val pupukTerpakaiDao = db.pupukTerpakaiDao()
 
     private val _isYearly = MutableStateFlow(false)
@@ -87,59 +93,12 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
             "vs ${shortMonths.getOrElse(prevMonth) { "" }} $prevYear"
         }
 
-        val filteredPenjualan = penjualan.filter { item ->
-            val parts = item.tanggalJual.split("-")
-            if (parts.size >= 2) {
-                val itemYear = parts[0].toIntOrNull() ?: 0
-                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
-                if (yearly) itemYear == year else (itemYear == year && itemMonth == month)
-            } else false
-        }
-
-        val filteredPenjualanPrev = penjualan.filter { item ->
-            val parts = item.tanggalJual.split("-")
-            if (parts.size >= 2) {
-                val itemYear = parts[0].toIntOrNull() ?: 0
-                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
-                if (yearly) itemYear == prevYear else (itemYear == prevYear && itemMonth == prevMonth)
-            } else false
-        }
-
-        val filteredPerawatan = perawatan.filter { item ->
-            val parts = item.tanggal.split("-")
-            if (parts.size >= 2) {
-                val itemYear = parts[0].toIntOrNull() ?: 0
-                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
-                if (yearly) itemYear == year else (itemYear == year && itemMonth == month)
-            } else false
-        }
-
-        val filteredPerawatanPrev = perawatan.filter { item ->
-            val parts = item.tanggal.split("-")
-            if (parts.size >= 2) {
-                val itemYear = parts[0].toIntOrNull() ?: 0
-                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
-                if (yearly) itemYear == prevYear else (itemYear == prevYear && itemMonth == prevMonth)
-            } else false
-        }
-
-        val filteredKepentingan = kepentingan.filter { item ->
-            val parts = item.tanggal.split("-")
-            if (parts.size >= 2) {
-                val itemYear = parts[0].toIntOrNull() ?: 0
-                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
-                if (yearly) itemYear == year else (itemYear == year && itemMonth == month)
-            } else false
-        }
-
-        val filteredKepentinganPrev = kepentingan.filter { item ->
-            val parts = item.tanggal.split("-")
-            if (parts.size >= 2) {
-                val itemYear = parts[0].toIntOrNull() ?: 0
-                val itemMonth = parts[1].toIntOrNull()?.minus(1) ?: 0
-                if (yearly) itemYear == prevYear else (itemYear == prevYear && itemMonth == prevMonth)
-            } else false
-        }
+        val filteredPenjualan = penjualan.filter { matchesYearOrMonth(it.tanggalJual, yearly, year, month) }
+        val filteredPenjualanPrev = penjualan.filter { matchesYearOrMonth(it.tanggalJual, yearly, prevYear, prevMonth) }
+        val filteredPerawatan = perawatan.filter { matchesYearOrMonth(it.tanggal, yearly, year, month) }
+        val filteredPerawatanPrev = perawatan.filter { matchesYearOrMonth(it.tanggal, yearly, prevYear, prevMonth) }
+        val filteredKepentingan = kepentingan.filter { matchesYearOrMonth(it.tanggal, yearly, year, month) }
+        val filteredKepentinganPrev = kepentingan.filter { matchesYearOrMonth(it.tanggal, yearly, prevYear, prevMonth) }
 
         val pemasukan = filteredPenjualan.sumOf { it.totalHarga }
         val pengeluaran = filteredPerawatan.sumOf { it.biaya } + filteredKepentingan.sumOf { it.jumlah }
@@ -166,35 +125,13 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), DasborPeriodStats(0, 0, 0))
 
-    val stokPupuk: StateFlow<List<DasborStokPupuk>> = combine(
-        pupukMasukDao.getAllActive(),
-        pupukTerpakaiDao.getAllActive()
-    ) { masuk, terpakai ->
-        val stokMap = mutableMapOf<Pair<String, String>, Double>()
-
-        masuk.forEach { item ->
-            val key = Pair(item.namaPupuk.normalizeInput().lowercase(), item.satuan.normalizeInput().lowercase())
-            stokMap[key] = (stokMap[key] ?: 0.0) + item.kuantitas
+    val stokPupuk: StateFlow<List<DasborStokPupuk>> = pupukTerpakaiDao.getStokPupuk()
+        .map { list ->
+            list.sortedByDescending { it.stok }
+                .take(4)
+                .map { DasborStokPupuk(it.namaPupuk, it.stok, it.satuan) }
         }
-
-        terpakai.forEach { item ->
-            val key = Pair(item.namaPupuk.normalizeInput().lowercase(), item.satuan.normalizeInput().lowercase())
-            stokMap[key] = (stokMap[key] ?: 0.0) - item.kuantitas
-        }
-
-        val namaMap = mutableMapOf<Pair<String, String>, Pair<String, String>>()
-        masuk.forEach { item ->
-            val keyNorm = Pair(item.namaPupuk.normalizeInput().lowercase(), item.satuan.normalizeInput().lowercase())
-            if (!namaMap.containsKey(keyNorm)) {
-                namaMap[keyNorm] = Pair(item.namaPupuk.normalizeInput(), item.satuan.normalizeInput())
-            }
-        }
-
-        stokMap.map { (keyNorm, stok) ->
-            val (nama, satuan) = namaMap[keyNorm] ?: Pair(keyNorm.first.normalizeInput(), keyNorm.second.normalizeInput())
-            DasborStokPupuk(nama, stok, satuan)
-        }.sortedByDescending { it.stok }.take(4)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     val recentTransactions: StateFlow<List<DasborTransaksi>> = combine(
         penjualanDao.getAllActive(),

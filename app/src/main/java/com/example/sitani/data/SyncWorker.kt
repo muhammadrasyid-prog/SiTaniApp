@@ -61,7 +61,7 @@ class SyncWorker(
         syncSettings.lastSyncTime = System.currentTimeMillis()
         syncSettings.lastSyncResult = resultText
         if (result is SyncResult.Berhasil) {
-            syncSettings.failedCount = result.galatPerTabel.size
+            syncSettings.failedItemErrors = result.gagalPerItem
             syncSettings.lastReceivedCount = result.jumlahDiterima
             syncSettings.lastPhotoCount = result.fotoNaik + result.fotoTurun
         }

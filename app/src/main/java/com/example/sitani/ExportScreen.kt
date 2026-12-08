@@ -535,10 +535,16 @@ private suspend fun generateAndShareCSV(
     return file
 }
 
-private fun csvEscape(value: String?): String {
+internal fun csvEscape(value: String?): String {
     if (value == null) return ""
-    val escaped = value.replace("\"", "\"\"")
-    return if (escaped.contains(";") || escaped.contains("\"") || escaped.contains("\n")) {
+    // Cegah formula injection saat CSV dibuka di Excel/Sheets
+    val safe = if (value.isNotEmpty() && value[0] in charArrayOf('=', '+', '-', '@', '\t', '\r')) {
+        "'$value"
+    } else {
+        value
+    }
+    val escaped = safe.replace("\"", "\"\"")
+    return if (escaped.contains(";") || escaped.contains("\"") || escaped.contains("\n") || escaped.contains("\r")) {
         "\"$escaped\""
     } else {
         escaped

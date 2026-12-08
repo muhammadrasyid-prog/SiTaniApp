@@ -87,7 +87,6 @@ class UserManagementRepository {
 
     private suspend inline fun <reified T : Any> invoke(request: T): RawResponse {
         val requestBody = json.encodeToString(request)
-        Log.d("KelolaUser", "REQUEST: $requestBody")
 
         val response: HttpResponse = try {
             SupabaseProvider.client.functions.invoke(
@@ -96,7 +95,7 @@ class UserManagementRepository {
                 setBody(TextContent(requestBody, ContentType.Application.Json))
             }
         } catch (e: Exception) {
-            Log.e("KelolaUser", "invoke transport error type=${e::class.java.name} message=${e.message} status=- body=", e)
+            Log.e("KelolaUser", "invoke transport error type=${e::class.java.name} message=${e.message}", e)
             throw e
         }
 
@@ -105,14 +104,14 @@ class UserManagementRepository {
         } catch (e: Exception) {
             Log.e(
                 "KelolaUser",
-                "read body error status=${response.status.value} type=${e::class.java.name} message=${e.message} body=",
+                "read body error status=${response.status.value} type=${e::class.java.name} message=${e.message}",
                 e
             )
             throw e
         }
 
         val status = response.status.value
-        Log.d("KelolaUser", "status=$status body=$rawBody")
+        Log.d("KelolaUser", "status=$status")
 
         if (!response.status.isSuccess()) {
             val err = extractError(rawBody)

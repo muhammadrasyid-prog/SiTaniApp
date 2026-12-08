@@ -56,9 +56,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.sitani.ui.layout.AdaptiveStatusBarEffect
-import com.example.sitani.ui.layout.LocalSitaniTopBarController
 import com.example.sitani.ui.layout.SitaniBottomNav
-import com.example.sitani.ui.layout.SitaniTopBarController
 import com.example.sitani.ui.layout.defaultNavItems
 import com.example.sitani.ui.layout.defaultTabRoutes
 import com.example.sitani.ui.theme.BorderDefault
@@ -73,7 +71,7 @@ private fun isFormRoute(route: String?, prefix: String): Boolean =
     route == "$prefix/form" || route?.startsWith("$prefix/form/") == true
 
 private fun isChildRoute(route: String?): Boolean =
-    route in setOf("menu/export", "menu/sinkronisasi", "menu/kelola-user", "menu/profil", "menu/sinkronisasi/antrean") ||
+    route in setOf("menu/export", "menu/sinkronisasi", "menu/kelola-user", "menu/profil") ||
         isFormRoute(route, "panen") ||
         isFormRoute(route, "lahan") ||
         isFormRoute(route, "kepentingan") ||
@@ -105,11 +103,9 @@ fun MainScreen(
         }
     }
 
-    val topBarController = remember { SitaniTopBarController() }
     val isDarkHeader = currentRoute == "dasbor"
     AdaptiveStatusBarEffect(isDarkHeader = isDarkHeader)
 
-    CompositionLocalProvider(LocalSitaniTopBarController provides topBarController) {
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         bottomBar = {
@@ -326,15 +322,7 @@ fun MainScreen(
 
             composable("menu/sinkronisasi") {
                 SyncSettingsScreen(
-                    onBack = { navController.popBackStack() },
-                    onNavigateToQueue = { navController.navigate("menu/sinkronisasi/antrean") }
-                )
-            }
-
-            composable("menu/sinkronisasi/antrean") {
-                SyncQueueScreen(
-                    onBack = { navController.popBackStack() },
-                    onNavigateToDetail = { route -> navController.navigate(route) }
+                    onBack = { navController.popBackStack() }
                 )
             }
 
@@ -350,13 +338,5 @@ fun MainScreen(
                 ProfileScreen(profile = profile, onProfileUpdated = onProfileUpdated, onBack = { navController.popBackStack() })
             }
         }
-    }
-    }
-}
-
-@Composable
-fun PlaceholderScreen(title: String) {
-    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Text(title, style = MaterialTheme.typography.titleLarge)
     }
 }

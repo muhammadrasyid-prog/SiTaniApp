@@ -6,9 +6,13 @@ import android.net.NetworkCapabilities
 import android.os.Environment
 import android.util.Log
 import com.example.sitani.SupabaseProvider
+import com.example.sitani.ui.components.encodePhotoPaths
+import com.example.sitani.ui.components.parsePhotoPaths
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.postgrest
 import io.github.jan.supabase.storage.storage
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import java.io.File
 import java.time.Instant
@@ -21,7 +25,8 @@ sealed class SyncResult {
         val jumlahDiterima: Int,
         val fotoNaik: Int,
         val fotoTurun: Int,
-        val galatPerTabel: Map<String, String> = emptyMap()
+        val galatPerTabel: Map<String, String> = emptyMap(),
+        val gagalPerItem: Map<String, String> = emptyMap()
     ) : SyncResult()
     object TidakAdaKoneksi : SyncResult()
     object BelumLogin : SyncResult()
@@ -107,10 +112,14 @@ private class TableSyncStats(
     var terkirim: Int = 0,
     var diterima: Int = 0,
     var fotoNaik: Int = 0,
-    var fotoTurun: Int = 0
+    var fotoTurun: Int = 0,
+    val gagalIds: MutableMap<String, String> = mutableMapOf()
 )
 
 class SyncRepository(private val context: Context) {
+    companion object {
+        internal val syncMutex = Mutex()
+    }
     private val penjualanDao = AppDatabase.getDatabase(context).penjualanPanenDao()
     private val perawatanDao = AppDatabase.getDatabase(context).perawatanLahanDao()
     private val kepentinganDao = AppDatabase.getDatabase(context).kepentinganUmumDao()
@@ -134,14 +143,14 @@ class SyncRepository(private val context: Context) {
         }.getOrDefault(System.currentTimeMillis())
     }
 
-    suspend fun syncAll(): SyncResult {
+    suspend fun syncAll(): SyncResult = syncMutex.withLock {
         if (!isNetworkAvailable()) {
-            return SyncResult.TidakAdaKoneksi
+            return@withLock SyncResult.TidakAdaKoneksi
         }
 
         val currentUser = SupabaseProvider.client.auth.currentUserOrNull()
         if (currentUser == null) {
-            return SyncResult.BelumLogin
+            return@withLock SyncResult.BelumLogin
         }
 
         val jobs: List<Pair<String, suspend () -> TableSyncStats>> = listOf(
@@ -158,6 +167,7 @@ class SyncRepository(private val context: Context) {
         var totalFotoNaik = 0
         var totalFotoTurun = 0
         val galatPerTabel = mutableMapOf<String, String>()
+        val gagalPerItem = mutableMapOf<String, String>()
 
         for ((namaTabel, aksi) in jobs) {
             runCatching {
@@ -166,13 +176,24 @@ class SyncRepository(private val context: Context) {
                 totalDiterima += stats.diterima
                 totalFotoNaik += stats.fotoNaik
                 totalFotoTurun += stats.fotoTurun
+                if (stats.gagalIds.isNotEmpty()) {
+                    gagalPerItem.putAll(stats.gagalIds)
+                    galatPerTabel[namaTabel] = "${stats.gagalIds.size} data gagal dikirim"
+                }
             }.onFailure { e ->
                 Log.e("Sync", "Gagal sinkronisasi $namaTabel", e)
                 galatPerTabel[namaTabel] = e.localizedMessage ?: e.javaClass.simpleName
             }
         }
 
-        return SyncResult.Berhasil(totalTerkirim, totalDiterima, totalFotoNaik, totalFotoTurun, galatPerTabel)
+        SyncResult.Berhasil(
+            totalTerkirim,
+            totalDiterima,
+            totalFotoNaik,
+            totalFotoTurun,
+            galatPerTabel,
+            gagalPerItem
+        )
     }
 
     private suspend inline fun <reified D : Any, E> syncSatuTabel(
@@ -182,6 +203,7 @@ class SyncRepository(private val context: Context) {
         upsertRow: suspend (E) -> Unit,
         markSyncedIfUnchanged: suspend (String, Long) -> Int,
         updateBuktiFotoUrlOnly: suspend (String, String) -> Unit,
+        updateBuktiFotoLokalOnly: suspend (String, String?) -> Unit,
         idOf: (E) -> String,
         localPathOf: (E) -> String?,
         entityUrlOf: (E) -> String?,
@@ -197,41 +219,47 @@ class SyncRepository(private val context: Context) {
         // 1. PUSH baris per baris
         for (entity in unsyncedList) {
             val entityId = idOf(entity)
-            val currentUrl = entityUrlOf(entity)
-            val localPath = localPathOf(entity)
+            val currentUrls = parsePhotoPaths(entityUrlOf(entity))
+            val existingLocalPaths = parsePhotoPaths(localPathOf(entity)).filter { File(it).exists() }
 
-            if (!localPath.isNullOrBlank()) {
-                val localFile = File(localPath)
-                if (localFile.exists()) {
-                    val needsUpload = currentUrl == null || !currentUrl.contains(entityId)
-                    if (needsUpload) {
-                        val storagePath = "$tableName/${entityId}_${System.currentTimeMillis()}.jpg"
-                        val uploadSuccess = runCatching {
-                            val bytes = localFile.readBytes()
+            if (existingLocalPaths.isNotEmpty()) {
+                val needsUpload = currentUrls.size != existingLocalPaths.size ||
+                    currentUrls.any { !it.contains(entityId) }
+                if (needsUpload) {
+                    val uploadedPaths = mutableListOf<String>()
+                    var uploadError: String? = null
+                    for ((index, path) in existingLocalPaths.withIndex()) {
+                        val storagePath = "$tableName/${entityId}_${index}_${System.currentTimeMillis()}.jpg"
+                        val err = runCatching {
+                            val bytes = File(path).readBytes()
                             storageBucket.upload(storagePath, bytes) {
                                 upsert = true
                             }
-                            true
+                            null
                         }.getOrElse { e ->
-                            Log.e("Sync", "Gagal unggah foto untuk $entityId", e)
-                            false
+                            Log.e("Sync", "Gagal unggah foto ke-$index untuk $entityId", e)
+                            e.localizedMessage ?: e.javaClass.simpleName
                         }
-
-                        if (uploadSuccess) {
-                            stats.fotoNaik++
-                            // Simpan URL ke Room lewat query khusus (tanpa ubah isSynced/updatedAt)
-                            updateBuktiFotoUrlOnly(entityId, storagePath)
-                            Log.d("Sync", "id: $entityId, foto diunggah ke $storagePath")
+                        if (err == null) {
+                            uploadedPaths.add(storagePath)
                         } else {
-                            Log.e("Sync", "Gagal unggah foto untuk $entityId, lewati upsert baris ini")
-                            Log.d("Sync", "id: $entityId, foto tidak diunggah, hasil upsert: gagal, hasil markSynced: false")
-                            continue
+                            uploadError = err
+                            break
                         }
+                    }
+
+                    if (uploadError == null) {
+                        stats.fotoNaik += uploadedPaths.size
+                        // Simpan URL ke Room lewat query khusus (tanpa ubah isSynced/updatedAt)
+                        updateBuktiFotoUrlOnly(entityId, encodePhotoPaths(uploadedPaths) ?: "")
+                        Log.d("Sync", "id: $entityId, ${uploadedPaths.size} foto diunggah")
                     } else {
-                        Log.d("Sync", "id: $entityId, foto tidak diunggah (sudah ada)")
+                        stats.gagalIds[entityId] = "Gagal unggah foto: $uploadError"
+                        Log.e("Sync", "Gagal unggah foto untuk $entityId, lewati upsert baris ini")
+                        continue
                     }
                 } else {
-                    Log.d("Sync", "id: $entityId, foto tidak diunggah (file lokal tidak ada)")
+                    Log.d("Sync", "id: $entityId, foto tidak diunggah (sudah ada)")
                 }
             } else {
                 Log.d("Sync", "id: $entityId, foto tidak diunggah (tidak ada lokal)")
@@ -241,15 +269,15 @@ class SyncRepository(private val context: Context) {
             val latestEntity = getById(entityId) ?: entity
             val dto = toRemoteDto(latestEntity)
 
-            val upsertSuccess = runCatching {
+            val upsertError = runCatching {
                 SupabaseProvider.client.postgrest[tableName].upsert(dto)
-                true
+                null
             }.getOrElse { e ->
                 Log.e("Sync", "Gagal upsert $entityId ke Supabase", e)
-                false
+                e.localizedMessage ?: e.javaClass.simpleName
             }
 
-            if (upsertSuccess) {
+            if (upsertError == null) {
                 val rowsUpdated = markSyncedIfUnchanged(idOf(latestEntity), updatedAtOf(latestEntity))
                 if (rowsUpdated > 0) {
                     stats.terkirim++
@@ -258,10 +286,11 @@ class SyncRepository(private val context: Context) {
                     Log.d("Sync", "id: $entityId, hasil upsert: sukses, hasil markSynced: dilewati (updated_at berubah saat sync)")
                 }
             } else {
+                stats.gagalIds[entityId] = "Gagal kirim data: $upsertError"
                 Log.d("Sync", "id: $entityId, hasil upsert: gagal, hasil markSynced: false")
             }
         }
-        Log.d("Sync", "$tableName: total baris sukses terkirim: ${stats.terkirim}, foto naik: ${stats.fotoNaik}")
+        Log.d("Sync", "$tableName: total baris sukses terkirim: ${stats.terkirim}, gagal: ${stats.gagalIds.size}, foto naik: ${stats.fotoNaik}")
 
         // 2. PULL
         val remoteList = decodeRemoteList()
@@ -276,43 +305,55 @@ class SyncRepository(private val context: Context) {
         for (remote in remoteList) {
             val local = getById(remote.id)
             if (local != null && !isSyncedOf(local)) continue
-            var resolvedLocalPath = local?.let { localPathOf(it) }
-            val remoteUrl = remote.buktiFotoUrl
+            val existingLocalEncoded = local?.let { localPathOf(it) }
+            val existingLocalPaths = parsePhotoPaths(existingLocalEncoded)
+            var resolvedLocalEncoded = existingLocalEncoded
+            val remoteUrls = parsePhotoPaths(remote.buktiFotoUrl)
 
-            if (!remoteUrl.isNullOrBlank()) {
-                val needDownload = resolvedLocalPath == null || !File(resolvedLocalPath).exists() ||
-                    (local?.let { entityUrlOf(it) } != remoteUrl)
+            if (remoteUrls.isNotEmpty()) {
+                val localUrls = local?.let { parsePhotoPaths(entityUrlOf(it)) }.orEmpty()
+                val needDownload = localUrls != remoteUrls ||
+                    existingLocalPaths.size != remoteUrls.size ||
+                    existingLocalPaths.any { !File(it).exists() }
                 if (needDownload) {
-                    val downloadSuccess = runCatching {
-                        val bytes = storageBucket.downloadAuthenticated(remoteUrl)
-                        val targetFile = File(picturesDir, "download_${remote.id}_${System.currentTimeMillis()}.jpg")
-                        targetFile.writeBytes(bytes)
-
-                        if (!resolvedLocalPath.isNullOrBlank() && resolvedLocalPath != targetFile.absolutePath) {
-                            File(resolvedLocalPath).delete()
+                    val downloadedPaths = mutableListOf<String>()
+                    for ((index, url) in remoteUrls.withIndex()) {
+                        val targetFile = File(picturesDir, "download_${remote.id}_${index}_${System.currentTimeMillis()}.jpg")
+                        val ok = runCatching {
+                            val bytes = storageBucket.downloadAuthenticated(url)
+                            targetFile.writeBytes(bytes)
+                            true
+                        }.getOrElse { e ->
+                            Log.e("Sync", "Gagal unduh foto $url", e)
+                            targetFile.delete()
+                            false
                         }
-                        resolvedLocalPath = targetFile.absolutePath
-                        true
-                    }.getOrElse { e ->
-                        Log.e("Sync", "Gagal unduh foto $remoteUrl", e)
-                        false
+                        if (ok) {
+                            downloadedPaths.add(targetFile.absolutePath)
+                            stats.fotoTurun++
+                        }
                     }
-
-                    if (downloadSuccess) {
-                        stats.fotoTurun++
+                    if (downloadedPaths.isNotEmpty()) {
+                        val keep = downloadedPaths.toSet()
+                        existingLocalPaths.forEach { oldPath ->
+                            if (oldPath !in keep) File(oldPath).delete()
+                        }
+                        resolvedLocalEncoded = encodePhotoPaths(downloadedPaths)
                     }
                 }
             } else if (local != null && remote.updatedAt > updatedAtOf(local)) {
-                resolvedLocalPath = null
+                existingLocalPaths.forEach { File(it).delete() }
+                resolvedLocalEncoded = null
             }
 
             if (local == null) {
-                upsertRow(remote.buildEntity(resolvedLocalPath))
-            } else {
-                if (isSyncedOf(local)) {
-                    if (remote.updatedAt > updatedAtOf(local)) {
-                        upsertRow(remote.buildEntity(resolvedLocalPath))
-                    }
+                upsertRow(remote.buildEntity(resolvedLocalEncoded))
+            } else if (isSyncedOf(local)) {
+                if (remote.updatedAt > updatedAtOf(local)) {
+                    upsertRow(remote.buildEntity(resolvedLocalEncoded))
+                } else if (resolvedLocalEncoded != existingLocalEncoded) {
+                    // Simpan path foto baru agar tidak diunduh ulang tiap sinkronisasi
+                    updateBuktiFotoLokalOnly(remote.id, resolvedLocalEncoded)
                 }
             }
         }
@@ -328,6 +369,7 @@ class SyncRepository(private val context: Context) {
         upsertRow = { penjualanDao.upsert(it) },
         markSyncedIfUnchanged = { id, sentUpdatedAt -> penjualanDao.markSyncedIfUnchanged(id, sentUpdatedAt) },
         updateBuktiFotoUrlOnly = { id, url -> penjualanDao.updateBuktiFotoUrlOnly(id, url) },
+        updateBuktiFotoLokalOnly = { id, path -> penjualanDao.updateBuktiFotoLokalOnly(id, path) },
         idOf = { it.id },
         localPathOf = { it.buktiFotoLokal },
         entityUrlOf = { it.buktiFotoUrl },
@@ -349,6 +391,7 @@ class SyncRepository(private val context: Context) {
         upsertRow = { perawatanDao.upsert(it) },
         markSyncedIfUnchanged = { id, sentUpdatedAt -> perawatanDao.markSyncedIfUnchanged(id, sentUpdatedAt) },
         updateBuktiFotoUrlOnly = { id, url -> perawatanDao.updateBuktiFotoUrlOnly(id, url) },
+        updateBuktiFotoLokalOnly = { id, path -> perawatanDao.updateBuktiFotoLokalOnly(id, path) },
         idOf = { it.id },
         localPathOf = { it.buktiFotoLokal },
         entityUrlOf = { it.buktiFotoUrl },
@@ -370,6 +413,7 @@ class SyncRepository(private val context: Context) {
         upsertRow = { kepentinganDao.upsert(it) },
         markSyncedIfUnchanged = { id, sentUpdatedAt -> kepentinganDao.markSyncedIfUnchanged(id, sentUpdatedAt) },
         updateBuktiFotoUrlOnly = { id, url -> kepentinganDao.updateBuktiFotoUrlOnly(id, url) },
+        updateBuktiFotoLokalOnly = { id, path -> kepentinganDao.updateBuktiFotoLokalOnly(id, path) },
         idOf = { it.id },
         localPathOf = { it.buktiFotoLokal },
         entityUrlOf = { it.buktiFotoUrl },
@@ -391,6 +435,7 @@ class SyncRepository(private val context: Context) {
         upsertRow = { pupukMasukDao.upsert(it) },
         markSyncedIfUnchanged = { id, sentUpdatedAt -> pupukMasukDao.markSyncedIfUnchanged(id, sentUpdatedAt) },
         updateBuktiFotoUrlOnly = { id, url -> pupukMasukDao.updateBuktiFotoUrlOnly(id, url) },
+        updateBuktiFotoLokalOnly = { id, path -> pupukMasukDao.updateBuktiFotoLokalOnly(id, path) },
         idOf = { it.id },
         localPathOf = { it.buktiFotoLokal },
         entityUrlOf = { it.buktiFotoUrl },
@@ -412,6 +457,7 @@ class SyncRepository(private val context: Context) {
         upsertRow = { pupukTerpakaiDao.upsert(it) },
         markSyncedIfUnchanged = { id, sentUpdatedAt -> pupukTerpakaiDao.markSyncedIfUnchanged(id, sentUpdatedAt) },
         updateBuktiFotoUrlOnly = { id, url -> pupukTerpakaiDao.updateBuktiFotoUrlOnly(id, url) },
+        updateBuktiFotoLokalOnly = { id, path -> pupukTerpakaiDao.updateBuktiFotoLokalOnly(id, path) },
         idOf = { it.id },
         localPathOf = { it.buktiFotoLokal },
         entityUrlOf = { it.buktiFotoUrl },

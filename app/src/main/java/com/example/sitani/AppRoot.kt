@@ -235,50 +235,33 @@ fun AppRoot() {
     }
 
     val isReduceMotion = rememberIsReduceMotionEnabled()
+    val showMain = when (val s = status) {
+        is SessionStatus.Initializing -> everAuthenticated
+        is SessionStatus.Authenticated -> {
+            val userId = s.session.user?.id
+            userId != null && profileReadyForUser == userId
+        }
+        else -> everAuthenticated
+    }
+    val showLoading = !showMain && (status is SessionStatus.Initializing || status is SessionStatus.Authenticated)
+
     CompositionLocalProvider(LocalSitaniReduceMotion provides isReduceMotion) {
-        when (val s = status) {
-            is SessionStatus.Initializing -> {
-                if (everAuthenticated) {
-                    MainScreen(
-                        profile = profile,
-                        onLogout = { requestLogout() },
-                        onProfileUpdated = { profileManager.setProfile(it) }
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) { CircularProgressIndicator() }
-                }
+        when {
+            showMain -> {
+                MainScreen(
+                    profile = profile,
+                    onLogout = { requestLogout() },
+                    onProfileUpdated = { profileManager.setProfile(it) }
+                )
             }
-
-            is SessionStatus.Authenticated -> {
-                val userId = s.session.user?.id
-                val ready = userId != null && profileReadyForUser == userId
-                if (ready) {
-                    MainScreen(
-                        profile = profile,
-                        onLogout = { requestLogout() },
-                        onProfileUpdated = { profileManager.setProfile(it) }
-                    )
-                } else {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) { CircularProgressIndicator() }
-                }
+            showLoading -> {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator() }
             }
-
             else -> {
-                if (everAuthenticated) {
-                    MainScreen(
-                        profile = profile,
-                        onLogout = { requestLogout() },
-                        onProfileUpdated = { profileManager.setProfile(it) }
-                    )
-                } else {
-                    LoginScreen(repo, message = loginMessage, onMessageConsumed = { loginMessage = null })
-                }
+                LoginScreen(repo, message = loginMessage, onMessageConsumed = { loginMessage = null })
             }
         }
     }

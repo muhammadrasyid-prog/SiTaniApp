@@ -48,6 +48,7 @@ import com.example.sitani.ui.components.PhotoPickerField
 import com.example.sitani.ui.components.SitaniHeaderBar
 import com.example.sitani.ui.components.SitaniSummaryCard
 import com.example.sitani.ui.components.matchesPeriod
+import com.example.sitani.ui.components.sortAndGroupByMonth
 import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.util.Calendar
@@ -169,23 +170,14 @@ fun KepentinganUmumScreen(
                     (item.deskripsi?.contains(debouncedSearchQuery, ignoreCase = true) == true)
 
             inPeriod && matchesSearch
-        }.sortedWith(
-            compareBy<KepentinganUmumEntity> { it.isSynced }
-                .thenByDescending { it.tanggal }
-                .thenByDescending { it.createdAt }
-        )
+        }
     }
 
     val totalJumlah = filteredList.sumOf { it.jumlah }
     val jumlahKegiatan = filteredList.size
 
     val groupedByMonth = remember(filteredList) {
-        filteredList.groupBy { item ->
-            val parts = item.tanggal.split("-")
-            if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }.toList()
-            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
-            .toMap()
+        filteredList.sortAndGroupByMonth({ it.isSynced }, { it.tanggal }, { it.createdAt })
     }
 
     Scaffold(
@@ -558,6 +550,11 @@ fun KepentinganUmumFormScreen(
     }
 
     BackHandler { requestExit() }
+
+    DisposableEffect(Unit) {
+        SessionGuard.formEntered()
+        onDispose { SessionGuard.formExited() }
+    }
 
     LaunchedEffect(existingItem) {
         if (existingItem != null && !formInitialized) {

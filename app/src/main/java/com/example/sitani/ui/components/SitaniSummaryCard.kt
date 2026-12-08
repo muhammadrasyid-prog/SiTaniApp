@@ -73,6 +73,7 @@ fun SitaniSummaryCard(
             Spacer(Modifier.width(16.dp))
 
             Column(
+                modifier = Modifier.widthIn(max = 152.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
                 Text(
@@ -84,10 +85,12 @@ fun SitaniSummaryCard(
                 )
                 Text(
                     text = rightValue,
-                    fontSize = 20.sp,
+                    fontSize = if (rightValue.length > 10) 15.sp else 20.sp,
                     fontWeight = FontWeight.Bold,
                     color = Color(0xFF14231A),
-                    lineHeight = 26.sp
+                    lineHeight = if (rightValue.length > 10) 20.sp else 26.sp,
+                    maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Text(
                     text = rightSubtitle,

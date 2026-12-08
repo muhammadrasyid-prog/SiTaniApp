@@ -40,6 +40,7 @@ import com.example.sitani.ui.components.periodLabel
 import com.example.sitani.ui.components.SitaniHeaderBar
 import com.example.sitani.ui.components.SitaniSummaryCard
 import com.example.sitani.ui.components.matchesPeriod
+import com.example.sitani.ui.components.sortAndGroupByMonth
 import com.example.sitani.ui.theme.SurfaceWhite
 import java.text.NumberFormat
 import java.util.Calendar
@@ -83,6 +84,20 @@ private fun formatDateToDisplayShort(dateStr: String): String {
 
 private fun formatKuantitas(value: Double): String {
     return if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
+}
+
+internal fun formatRingkasanSatuan(items: List<Pair<Double, String>>): String {
+    if (items.isEmpty()) return "0"
+    val perSatuan = linkedMapOf<String, Pair<String, Double>>()
+    for ((qty, rawSatuan) in items) {
+        val label = rawSatuan.trim()
+        val key = label.lowercase()
+        val prev = perSatuan[key]
+        perSatuan[key] = (prev?.first ?: label) to ((prev?.second ?: 0.0) + qty)
+    }
+    return perSatuan.values.joinToString(" + ") { (label, total) ->
+        if (label.isBlank()) formatKuantitas(total) else "${formatKuantitas(total)} $label"
+    }
 }
 
 @Composable
@@ -140,11 +155,7 @@ fun PupukScreen(
                     item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
                     (item.supplier?.contains(debouncedSearchQuery, ignoreCase = true) == true)
             inPeriod && matchesSearch
-        }.sortedWith(
-            compareBy<PupukMasukEntity> { it.isSynced }
-                .thenByDescending { it.tanggal }
-                .thenByDescending { it.createdAt }
-        )
+        }
     }
 
     val filteredListTerpakai = remember(listTerpakai, debouncedSearchQuery, periodMode, selectedCalendar, customStart, customEnd) {
@@ -154,36 +165,26 @@ fun PupukScreen(
                     item.namaPupuk.contains(debouncedSearchQuery, ignoreCase = true) ||
                     (item.tujuanPakai?.contains(debouncedSearchQuery, ignoreCase = true) == true)
             inPeriod && matchesSearch
-        }.sortedWith(
-            compareBy<PupukTerpakaiEntity> { it.isSynced }
-                .thenByDescending { it.tanggalPakai }
-                .thenByDescending { it.createdAt }
-        )
+        }
     }
 
     val totalPembelian = filteredListMasuk.fold(0L) { acc, item -> acc + (item.totalHarga ?: 0L) }
-    val totalVolumeMasuk = filteredListMasuk.sumOf { it.kuantitas }
+    val ringkasanSatuanMasuk = remember(filteredListMasuk) {
+        formatRingkasanSatuan(filteredListMasuk.map { it.kuantitas to it.satuan })
+    }
     val jumlahJenisPupukMasuk = filteredListMasuk.map { it.namaPupuk }.distinct().size
 
-    val totalVolumeTerpakai = filteredListTerpakai.sumOf { it.kuantitas }
+    val ringkasanSatuanTerpakai = remember(filteredListTerpakai) {
+        formatRingkasanSatuan(filteredListTerpakai.map { it.kuantitas to it.satuan })
+    }
     val jumlahJenisPupukTerpakai = filteredListTerpakai.map { it.namaPupuk }.distinct().size
 
     val groupedByMonthMasuk = remember(filteredListMasuk) {
-        filteredListMasuk.groupBy { item ->
-            val parts = item.tanggal.split("-")
-            if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }.toList()
-            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
-            .toMap()
+        filteredListMasuk.sortAndGroupByMonth({ it.isSynced }, { it.tanggal }, { it.createdAt })
     }
 
     val groupedByMonthTerpakai = remember(filteredListTerpakai) {
-        filteredListTerpakai.groupBy { item ->
-            val parts = item.tanggalPakai.split("-")
-            if (parts.size >= 2) "${parts[0]}-${parts[1]}" else "OTHERS"
-        }.toList()
-            .sortedByDescending { (key, _) -> if (key == "OTHERS") "" else key }
-            .toMap()
+        filteredListTerpakai.sortAndGroupByMonth({ it.isSynced }, { it.tanggalPakai }, { it.createdAt })
     }
 
     Scaffold(
@@ -393,9 +394,9 @@ fun PupukScreen(
             item {
                 SitaniSummaryCard(
                     leftLabel = if (selectedTab == 0) "Total pembelian" else "Total pemakaian",
-                    leftAmount = if (selectedTab == 0) "Rp${formatter.format(totalPembelian)}" else "${formatKuantitas(totalVolumeTerpakai)} kg",
+                    leftAmount = if (selectedTab == 0) "Rp${formatter.format(totalPembelian)}" else ringkasanSatuanTerpakai,
                     rightLabel = "Jumlah",
-                    rightValue = if (selectedTab == 0) "${formatKuantitas(totalVolumeMasuk)} kg" else "$jumlahJenisPupukTerpakai",
+                    rightValue = if (selectedTab == 0) ringkasanSatuanMasuk else "$jumlahJenisPupukTerpakai",
                     rightSubtitle = if (selectedTab == 0) "$jumlahJenisPupukMasuk jenis pupuk" else "jenis pupuk"
                 )
             }

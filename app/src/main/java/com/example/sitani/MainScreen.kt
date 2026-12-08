@@ -67,6 +67,7 @@ private fun isFormRoute(route: String?, prefix: String): Boolean =
 private fun isChildRoute(route: String?): Boolean =
     route in setOf("menu/export", "menu/sinkronisasi", "menu/kelola-user", "menu/profil") ||
         isFormRoute(route, "panen") ||
+        route?.startsWith("panen/detail/") == true ||
         isFormRoute(route, "lahan") ||
         isFormRoute(route, "kepentingan") ||
         isFormRoute(route, "pupuk/masuk") ||
@@ -157,12 +158,26 @@ fun MainScreen(
                     profile = profile,
                     viewModel = penjualanViewModel,
                     onNavigateToAdd = { navController.navigate("panen/form") },
-                    onNavigateToEdit = { id -> navController.navigate("panen/form/$id") },
+                    onNavigateToEdit = { id -> navController.navigate("panen/detail/$id") },
                     onNavigateToProfile = { navController.navigate("menu/profil") { launchSingleTop = true } },
                     onNavigateToSettings = { navController.navigate("menu/sinkronisasi") { launchSingleTop = true } },
                     onNavigateToExport = { navController.navigate("menu/export") { launchSingleTop = true } },
                     onNavigateToUserManagement = { navController.navigate("menu/kelola-user") { launchSingleTop = true } },
                     onLogout = onLogout
+                )
+            }
+
+            composable(
+                route = "panen/detail/{id}",
+                arguments = listOf(navArgument("id") { type = NavType.StringType })
+            ) { backStackEntry ->
+                val id = backStackEntry.arguments?.getString("id").orEmpty()
+                val penjualanViewModel: PenjualanViewModel = viewModel()
+                PenjualanDetailScreen(
+                    itemId = id,
+                    viewModel = penjualanViewModel,
+                    onBack = { navController.popBackStack() },
+                    onNavigateToEdit = { editId -> navController.navigate("panen/form/$editId") }
                 )
             }
 

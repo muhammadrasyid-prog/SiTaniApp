@@ -1,6 +1,7 @@
 package com.example.sitani.data
 
 import android.app.Application
+import com.example.sitani.util.normalizeInput
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.*
@@ -171,25 +172,25 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
         val stokMap = mutableMapOf<Pair<String, String>, Double>()
 
         masuk.forEach { item ->
-            val key = Pair(item.namaPupuk.trim().lowercase(), item.satuan.trim().lowercase())
+            val key = Pair(item.namaPupuk.normalizeInput().lowercase(), item.satuan.normalizeInput().lowercase())
             stokMap[key] = (stokMap[key] ?: 0.0) + item.kuantitas
         }
 
         terpakai.forEach { item ->
-            val key = Pair(item.namaPupuk.trim().lowercase(), item.satuan.trim().lowercase())
+            val key = Pair(item.namaPupuk.normalizeInput().lowercase(), item.satuan.normalizeInput().lowercase())
             stokMap[key] = (stokMap[key] ?: 0.0) - item.kuantitas
         }
 
         val namaMap = mutableMapOf<Pair<String, String>, Pair<String, String>>()
         masuk.forEach { item ->
-            val keyNorm = Pair(item.namaPupuk.trim().lowercase(), item.satuan.trim().lowercase())
+            val keyNorm = Pair(item.namaPupuk.normalizeInput().lowercase(), item.satuan.normalizeInput().lowercase())
             if (!namaMap.containsKey(keyNorm)) {
-                namaMap[keyNorm] = Pair(item.namaPupuk, item.satuan)
+                namaMap[keyNorm] = Pair(item.namaPupuk.normalizeInput(), item.satuan.normalizeInput())
             }
         }
 
         stokMap.map { (keyNorm, stok) ->
-            val (nama, satuan) = namaMap[keyNorm] ?: Pair(keyNorm.first, keyNorm.second)
+            val (nama, satuan) = namaMap[keyNorm] ?: Pair(keyNorm.first.normalizeInput(), keyNorm.second.normalizeInput())
             DasborStokPupuk(nama, stok, satuan)
         }.sortedByDescending { it.stok }.take(4)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())

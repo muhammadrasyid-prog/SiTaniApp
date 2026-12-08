@@ -1,24 +1,29 @@
 package com.example.sitani.ui.components
 
+import android.app.DatePickerDialog
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sitani.ui.theme.SurfaceWhite
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.Calendar
+import java.util.Locale
 
 private val monthNamesShort = listOf(
     "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
@@ -27,6 +32,15 @@ private val monthNamesShort = listOf(
 
 enum class PeriodSheetTab { MONTH, CUSTOM }
 
+private fun formatDateDisplayShort(dateStr: String): String {
+    return try {
+        val parsed = LocalDate.parse(dateStr)
+        parsed.format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
+    } catch (_: Exception) {
+        dateStr
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PeriodFilterBottomSheet(
@@ -34,6 +48,7 @@ fun PeriodFilterBottomSheet(
     selectedCalendar: Calendar,
     onPeriodApplied: (PeriodMode, Calendar, String?, String?) -> Unit
 ) {
+    val context = LocalContext.current
     val currentCal = remember { Calendar.getInstance() }
     val currentYear = currentCal.get(Calendar.YEAR)
     val currentMonth = currentCal.get(Calendar.MONTH)
@@ -141,7 +156,7 @@ fun PeriodFilterBottomSheet(
                 ) {
                     IconButton(onClick = { tempYear-- }) {
                         Icon(
-                            imageVector = Icons.Default.KeyboardArrowLeft,
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
                             contentDescription = "Tahun sebelumnya",
                             tint = Color(0xFF14231A)
                         )
@@ -157,7 +172,7 @@ fun PeriodFilterBottomSheet(
 
                     IconButton(onClick = { tempYear++ }) {
                         Icon(
-                            imageVector = Icons.Default.KeyboardArrowRight,
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                             contentDescription = "Tahun berikutnya",
                             tint = Color(0xFF14231A)
                         )
@@ -210,22 +225,150 @@ fun PeriodFilterBottomSheet(
                     }
                 }
             } else {
-                // Custom Date Range Mode
+                // Custom Date Range Mode (Presets + Range Boxes)
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    DateField(
-                        label = "Tanggal mulai",
-                        dateString = customStartDate,
-                        onDateSelected = { customStartDate = it }
-                    )
+                    // Preset Chips
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        listOf(
+                            "7 hari" to {
+                                customStartDate = LocalDate.now().minusDays(6).toString()
+                                customEndDate = LocalDate.now().toString()
+                            },
+                            "30 hari" to {
+                                customStartDate = LocalDate.now().minusDays(29).toString()
+                                customEndDate = LocalDate.now().toString()
+                            },
+                            "3 bulan" to {
+                                customStartDate = LocalDate.now().minusMonths(3).toString()
+                                customEndDate = LocalDate.now().toString()
+                            },
+                            "Tahun ini" to {
+                                customStartDate = LocalDate.now().withDayOfYear(1).toString()
+                                customEndDate = LocalDate.now().toString()
+                            }
+                        ).forEach { (label, onClick) ->
+                            Surface(
+                                onClick = onClick,
+                                shape = RoundedCornerShape(10.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(34.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Text(
+                                        text = label,
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = Color(0xFF14231A)
+                                    )
+                                }
+                            }
+                        }
+                    }
 
-                    DateField(
-                        label = "Tanggal selesai",
-                        dateString = customEndDate,
-                        onDateSelected = { customEndDate = it }
-                    )
+                    // Dari & Sampai Range Boxes
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        // Dari Box
+                        Surface(
+                            onClick = {
+                                val cal = Calendar.getInstance()
+                                runCatching {
+                                    val parsed = LocalDate.parse(customStartDate)
+                                    cal.set(parsed.year, parsed.monthValue - 1, parsed.dayOfMonth)
+                                }
+                                DatePickerDialog(
+                                    context,
+                                    { _, year, month, dayOfMonth ->
+                                        val m = String.format(Locale.US, "%02d", month + 1)
+                                        val d = String.format(Locale.US, "%02d", dayOfMonth)
+                                        customStartDate = "$year-$m-$d"
+                                    },
+                                    cal.get(Calendar.YEAR),
+                                    cal.get(Calendar.MONTH),
+                                    cal.get(Calendar.DAY_OF_MONTH)
+                                ).show()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.5.dp, Color(0xFF2D7A4F)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(60.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "Dari",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF5B6659)
+                                )
+                                Text(
+                                    text = formatDateDisplayShort(customStartDate),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF14231A)
+                                )
+                            }
+                        }
+
+                        // Sampai Box
+                        Surface(
+                            onClick = {
+                                val cal = Calendar.getInstance()
+                                runCatching {
+                                    val parsed = LocalDate.parse(customEndDate)
+                                    cal.set(parsed.year, parsed.monthValue - 1, parsed.dayOfMonth)
+                                }
+                                DatePickerDialog(
+                                    context,
+                                    { _, year, month, dayOfMonth ->
+                                        val m = String.format("%02d", month + 1)
+                                        val d = String.format("%02d", dayOfMonth)
+                                        customEndDate = "$year-$m-$d"
+                                    },
+                                    cal.get(Calendar.YEAR),
+                                    cal.get(Calendar.MONTH),
+                                    cal.get(Calendar.DAY_OF_MONTH)
+                                ).show()
+                            },
+                            shape = RoundedCornerShape(14.dp),
+                            color = Color.White,
+                            border = BorderStroke(1.5.dp, Color(0xFF2D7A4F)),
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(60.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                verticalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
+                                Text(
+                                    text = "Sampai",
+                                    fontSize = 12.sp,
+                                    color = Color(0xFF5B6659)
+                                )
+                                Text(
+                                    text = formatDateDisplayShort(customEndDate),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = Color(0xFF14231A)
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -241,6 +384,8 @@ fun PeriodFilterBottomSheet(
                         tempYear = currentYear
                         tempMonth = currentMonth
                         sheetTab = PeriodSheetTab.MONTH
+                        customStartDate = LocalDate.now().withDayOfMonth(1).toString()
+                        customEndDate = LocalDate.now().toString()
                     },
                     border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = Color(0xFF14231A)),

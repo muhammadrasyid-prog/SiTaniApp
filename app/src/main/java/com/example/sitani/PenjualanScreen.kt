@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import com.example.sitani.data.PenjualanPanenEntity
 import com.example.sitani.data.PenjualanViewModel
 import com.example.sitani.data.Profile
+import com.example.sitani.ui.components.AutocompleteFormField
 import com.example.sitani.ui.components.ConfirmDialog
 import com.example.sitani.ui.components.DateField
 import com.example.sitani.ui.components.EmptyState
@@ -566,13 +567,7 @@ fun PenjualanFormScreen(
     var initialForm by rememberSaveable(stateSaver = PenjualanFormSnapshotSaver) { mutableStateOf(emptySnapshot) }
     var formInitialized by rememberSaveable { mutableStateOf(false) }
 
-    // Dynamic suggestion chips from DB
-    val dbSuggestions by viewModel.suggestedTanaman.collectAsState()
-    val suggestionChips = remember(dbSuggestions) {
-        if (dbSuggestions.isNotEmpty()) dbSuggestions else listOf("Padi", "Kedelai", "Jagung")
-    }
-    val commonKomoditas = remember { listOf("Padi", "Jagung", "Kedelai", "Cabai", "Bawang Merah", "Tomat", "Kacang Tanah") }
-    var expandedKomoditas by remember { mutableStateOf(false) }
+    val historyPenjualan = remember(list) { list.map { Pair(it.jenisTanaman, it.createdAt) } }
 
     val currentForm = PenjualanFormSnapshot(
         tanggalJual = tanggalJual,
@@ -703,71 +698,18 @@ fun PenjualanFormScreen(
                 errorText = errTanggal
             )
 
-            // 2. Komoditas * (Input + Dropdown + Suggestion Chips)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExposedDropdownMenuBox(
-                    expanded = expandedKomoditas,
-                    onExpandedChange = { expandedKomoditas = !expandedKomoditas },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    FormField(
-                        label = "Komoditas",
-                        value = jenisTanaman,
-                        onValueChange = { jenisTanaman = it; errKomoditas = null },
-                        placeholder = "cth. Padi",
-                        isRequired = true,
-                        errorText = errKomoditas,
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
-                    )
-                    val filteredSuggestions = commonKomoditas.filter { it.contains(jenisTanaman, ignoreCase = true) }
-                    if (filteredSuggestions.isNotEmpty()) {
-                        ExposedDropdownMenu(
-                            expanded = expandedKomoditas,
-                            onDismissRequest = { expandedKomoditas = false }
-                        ) {
-                            filteredSuggestions.forEach { suggestion ->
-                                DropdownMenuItem(
-                                    text = { Text(suggestion) },
-                                    onClick = {
-                                        jenisTanaman = suggestion
-                                        errKomoditas = null
-                                        expandedKomoditas = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Suggestion chips (terbaru/tersering)
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    suggestionChips.forEach { chipText ->
-                        Surface(
-                            onClick = { jenisTanaman = chipText; errKomoditas = null },
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
-                            modifier = Modifier.height(32.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = chipText,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF14231A),
-                                    lineHeight = 18.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            // 2. Komoditas * (Searchable Autocomplete Dropdown)
+            AutocompleteFormField(
+                label = "Komoditas",
+                value = jenisTanaman,
+                onValueChange = { jenisTanaman = it; errKomoditas = null },
+                historyEntries = historyPenjualan,
+                defaultFallbackOptions = listOf("Padi", "Kedelai", "Jagung", "Cabai", "Bawang Merah"),
+                placeholder = "cth. Padi",
+                isRequired = true,
+                errorText = errKomoditas,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             // 3. Volume * + Harga per kg * Row
             Row(

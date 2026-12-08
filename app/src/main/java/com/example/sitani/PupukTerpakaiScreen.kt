@@ -33,6 +33,7 @@ import java.text.NumberFormat
 import java.util.Locale
 import com.example.sitani.data.PupukTerpakaiViewModel
 import com.example.sitani.data.StokPupuk
+import com.example.sitani.ui.components.AutocompleteFormField
 import com.example.sitani.ui.components.ConfirmDialog
 import com.example.sitani.ui.components.DateField
 import com.example.sitani.ui.components.EmptyState
@@ -292,7 +293,13 @@ fun PupukTerpakaiFormScreen(
     val satuanOptions by remember(namaPupuk) { viewModel.satuanOptions(namaPupuk) }
         .collectAsState(initial = emptyList())
 
-    var expandedNamaPupuk by remember { mutableStateOf(false) }
+    val historyPupuk = remember(list, stokList, namaPupukOptions) {
+        val entries = mutableListOf<Pair<String, Long>>()
+        list.forEach { entries.add(Pair(it.namaPupuk, it.createdAt)) }
+        stokList.forEach { entries.add(Pair(it.namaPupuk, System.currentTimeMillis())) }
+        namaPupukOptions.forEach { entries.add(Pair(it, System.currentTimeMillis())) }
+        entries
+    }
 
     val currentForm = PupukTerpakaiFormSnapshot(
         tanggal = tanggal,
@@ -472,43 +479,27 @@ fun PupukTerpakaiFormScreen(
                 errorText = errTanggal
             )
 
-            // 2. Nama Pupuk * & Stok Chip
+            // 2. Nama Pupuk * (Searchable Autocomplete Dropdown) & Stok Chip
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ExposedDropdownMenuBox(
-                    expanded = expandedNamaPupuk,
-                    onExpandedChange = { expandedNamaPupuk = !expandedNamaPupuk },
+                AutocompleteFormField(
+                    label = "Nama pupuk",
+                    value = namaPupuk,
+                    onValueChange = {
+                        namaPupuk = it
+                        satuan = ""
+                        errNamaPupuk = null
+                    },
+                    onOptionSelected = {
+                        satuan = ""
+                        errNamaPupuk = null
+                    },
+                    historyEntries = historyPupuk,
+                    defaultFallbackOptions = listOf("Urea", "NPK Phonska", "ZA", "SP-36", "KCL"),
+                    placeholder = "Ketik atau pilih nama pupuk...",
+                    isRequired = true,
+                    errorText = errNamaPupuk,
                     modifier = Modifier.fillMaxWidth()
-                ) {
-                    FormField(
-                        label = "Nama pupuk",
-                        value = namaPupuk,
-                        onValueChange = {},
-                        placeholder = "Pilih nama pupuk",
-                        readOnly = true,
-                        isRequired = true,
-                        errorText = errNamaPupuk,
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedNamaPupuk) },
-                        modifier = Modifier.fillMaxWidth().menuAnchor()
-                    )
-                    if (namaPupukOptions.isNotEmpty()) {
-                        ExposedDropdownMenu(
-                            expanded = expandedNamaPupuk,
-                            onDismissRequest = { expandedNamaPupuk = false }
-                        ) {
-                            namaPupukOptions.forEach { suggestion ->
-                                DropdownMenuItem(
-                                    text = { Text(suggestion) },
-                                    onClick = {
-                                        namaPupuk = suggestion
-                                        satuan = ""
-                                        errNamaPupuk = null
-                                        expandedNamaPupuk = false
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
+                )
 
                 if (namaPupuk.isNotBlank()) {
                     Surface(

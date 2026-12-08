@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sitani.data.PerawatanViewModel
 import com.example.sitani.data.Profile
+import com.example.sitani.ui.components.AutocompleteFormField
 import com.example.sitani.ui.components.ConfirmDialog
 import com.example.sitani.ui.components.DateField
 import com.example.sitani.ui.components.EmptyState
@@ -533,10 +534,7 @@ fun PerawatanFormScreen(
     var initialForm by rememberSaveable(stateSaver = PerawatanFormSnapshotSaver) { mutableStateOf(emptySnapshot) }
     var formInitialized by rememberSaveable { mutableStateOf(false) }
 
-    val dbSuggestions by viewModel.suggestedKategori.collectAsState()
-    val suggestionChips = remember(dbSuggestions) {
-        if (dbSuggestions.isNotEmpty()) dbSuggestions else listOf("Beli alat", "Tenaga kerja", "Perbaikan")
-    }
+    val historyPerawatan = remember(list) { list.map { Pair(it.kategoriBiaya, it.createdAt) } }
 
     val currentForm = PerawatanFormSnapshot(
         tanggal = tanggal,
@@ -659,45 +657,18 @@ fun PerawatanFormScreen(
                 errorText = errTanggal
             )
 
-            // 2. Kategori biaya * (Input + Suggestion Chips)
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FormField(
-                    label = "Kategori biaya",
-                    value = kategoriBiaya,
-                    onValueChange = { kategoriBiaya = it; errKategori = null },
-                    placeholder = "cth. Pengairan Pompa Air",
-                    isRequired = true,
-                    errorText = errKategori
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    suggestionChips.forEach { chipText ->
-                        Surface(
-                            onClick = { kategoriBiaya = chipText; errKategori = null },
-                            shape = RoundedCornerShape(16.dp),
-                            color = Color.White,
-                            border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
-                            modifier = Modifier.height(32.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.padding(horizontal = 14.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = chipText,
-                                    fontSize = 13.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = Color(0xFF14231A),
-                                    lineHeight = 18.sp
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+            // 2. Kategori biaya * (Searchable Autocomplete Dropdown)
+            AutocompleteFormField(
+                label = "Kategori biaya",
+                value = kategoriBiaya,
+                onValueChange = { kategoriBiaya = it; errKategori = null },
+                historyEntries = historyPerawatan,
+                defaultFallbackOptions = listOf("Beli alat", "Tenaga kerja", "Perbaikan", "Pupuk & Obat", "Pengairan"),
+                placeholder = "cth. Pengairan Pompa Air",
+                isRequired = true,
+                errorText = errKategori,
+                modifier = Modifier.fillMaxWidth()
+            )
 
             // 3. Biaya *
             MoneyField(

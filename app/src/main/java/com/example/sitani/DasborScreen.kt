@@ -20,7 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import com.example.sitani.ui.motion.AnimatedNumberCounter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -123,6 +125,7 @@ fun DasborScreen(
                         title = profileName,
                         subtitle = getGreetingMessage(),
                         profile = profile,
+                        modifier = Modifier,
                         titleColor = Color(0xFFF5F3EA),
                         subtitleColor = Color(0xFFA9BFB0),
                         avatarBgColor = Color(0xFFF5F3EA),
@@ -247,14 +250,6 @@ fun DasborScreen(
                     }
 
                     // Saldo Bersih Display
-                    val formattedSaldo = remember(periodStats.saldo) {
-                        if (kotlin.math.abs(periodStats.saldo) >= 100_000_000L) {
-                            formatCompactMoney(periodStats.saldo)
-                        } else {
-                            formatter.format(periodStats.saldo)
-                        }
-                    }
-
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
                             text = "SALDO BERSIH · ${periodLabel.uppercase()}",
@@ -277,13 +272,22 @@ fun DasborScreen(
                                 lineHeight = 40.sp,
                                 modifier = Modifier.padding(bottom = 4.dp)
                             )
-                            ResponsiveMoneyText(
-                                text = formattedSaldo,
-                                maxFontSize = 56.sp,
-                                minFontSize = 32.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = Color(0xFFF5F3EA),
-                                letterSpacing = (-1).sp
+                            AnimatedNumberCounter(
+                                targetValue = periodStats.saldo.toDouble(),
+                                formatter = { valVal ->
+                                    val longVal = valVal.toLong()
+                                    if (kotlin.math.abs(longVal) >= 100_000_000L) {
+                                        formatCompactMoney(longVal)
+                                    } else {
+                                        formatter.format(longVal)
+                                    }
+                                },
+                                style = TextStyle(
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    color = Color(0xFFF5F3EA),
+                                    letterSpacing = (-0.5).sp
+                                )
                             )
                         }
 

@@ -1,9 +1,16 @@
 package com.example.sitani
 
-import android.app.Activity
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.ui.unit.IntOffset
+import com.example.sitani.ui.motion.LocalSitaniReduceMotion
+import com.example.sitani.ui.motion.SitaniMotion
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
@@ -48,6 +55,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.sitani.ui.layout.AdaptiveStatusBarEffect
 import com.example.sitani.ui.layout.LocalSitaniTopBarController
 import com.example.sitani.ui.layout.SitaniBottomNav
 import com.example.sitani.ui.layout.SitaniTopBarController
@@ -103,13 +111,8 @@ fun MainScreen(
     }
 
     val topBarController = remember { SitaniTopBarController() }
-    val view = LocalView.current
-    if (!view.isInEditMode) {
-        SideEffect {
-            val window = (view.context as Activity).window
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = false
-        }
-    }
+    val isDarkHeader = currentRoute == "dasbor"
+    AdaptiveStatusBarEffect(isDarkHeader = isDarkHeader)
 
     CompositionLocalProvider(LocalSitaniTopBarController provides topBarController) {
     Scaffold(
@@ -125,14 +128,44 @@ fun MainScreen(
             }
         }
     ) { padding ->
+        val isReduceMotion = LocalSitaniReduceMotion.current
+        val tabFadeSpec = tween<Float>(
+            durationMillis = if (isReduceMotion) 0 else 180,
+            easing = SitaniMotion.EasingEmphasized
+        )
+        val childAnimSpec = tween<Float>(
+            durationMillis = if (isReduceMotion) 0 else 220,
+            easing = SitaniMotion.EasingEmphasized
+        )
+        val childAnimIntSpec = tween<IntOffset>(
+            durationMillis = if (isReduceMotion) 0 else 220,
+            easing = SitaniMotion.EasingEmphasized
+        )
+
         NavHost(
             navController = navController,
             startDestination = "dasbor",
             modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
-            enterTransition = { EnterTransition.None },
-            exitTransition = { ExitTransition.None },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { ExitTransition.None }
+            enterTransition = {
+                val isTabSwitch = targetState.destination.route in topLevelRoutes && initialState.destination.route in topLevelRoutes
+                if (isReduceMotion || isTabSwitch) fadeIn(tabFadeSpec)
+                else slideInHorizontally(childAnimIntSpec) { it / 5 } + fadeIn(childAnimSpec)
+            },
+            exitTransition = {
+                val isTabSwitch = targetState.destination.route in topLevelRoutes && initialState.destination.route in topLevelRoutes
+                if (isReduceMotion || isTabSwitch) fadeOut(tabFadeSpec)
+                else slideOutHorizontally(childAnimIntSpec) { -it / 5 } + fadeOut(childAnimSpec)
+            },
+            popEnterTransition = {
+                val isTabSwitch = targetState.destination.route in topLevelRoutes && initialState.destination.route in topLevelRoutes
+                if (isReduceMotion || isTabSwitch) fadeIn(tabFadeSpec)
+                else slideInHorizontally(childAnimIntSpec) { -it / 5 } + fadeIn(childAnimSpec)
+            },
+            popExitTransition = {
+                val isTabSwitch = targetState.destination.route in topLevelRoutes && initialState.destination.route in topLevelRoutes
+                if (isReduceMotion || isTabSwitch) fadeOut(tabFadeSpec)
+                else slideOutHorizontally(childAnimIntSpec) { it / 5 } + fadeOut(childAnimSpec)
+            }
         ) {
             composable("dasbor") {
                 DasborScreen(

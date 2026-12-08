@@ -19,6 +19,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.ui.motion.SitaniHapticType
+import com.example.sitani.ui.motion.sitaniPressable
 import com.example.sitani.ui.theme.SurfaceWhite
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -215,6 +217,12 @@ fun PeriodFilterBottomSheet(
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(44.dp)
+                                        .sitaniPressable(
+                                            enabled = !isFuture,
+                                            pressedScale = 0.96f,
+                                            hapticType = SitaniHapticType.Light,
+                                            onClick = { if (!isFuture) tempMonth = monthIdx }
+                                        )
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Text(

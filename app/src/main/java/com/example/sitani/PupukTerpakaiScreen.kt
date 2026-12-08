@@ -37,6 +37,7 @@ import com.example.sitani.ui.components.ConfirmDialog
 import com.example.sitani.ui.components.DateField
 import com.example.sitani.ui.components.EmptyState
 import com.example.sitani.ui.components.FormField
+import com.example.sitani.ui.components.VolumeField
 import com.example.sitani.ui.components.PeriodFilter
 import com.example.sitani.ui.components.PeriodMode
 import com.example.sitani.ui.components.matchesPeriod
@@ -95,24 +96,6 @@ private fun samaPupukSatuan(
     normalisasi(namaPupukA) == normalisasi(namaPupukB) &&
         normalisasi(satuanA) == normalisasi(satuanB)
 
-private fun sanitizeKuantitasTerpakai(input: String): String {
-    val cleaned = input.filter { it.isDigit() || it == ',' || it == '.' }
-    if (cleaned.isBlank()) return ""
-
-    if (cleaned.contains(',')) {
-        val parts = cleaned.split(',')
-        val intPart = parts[0].filter { it.isDigit() }.toLongOrNull() ?: 0L
-        val formattedInt = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(intPart)
-        val decPart = parts.getOrNull(1)?.filter { it.isDigit() }?.take(2) ?: ""
-        return "$formattedInt,$decPart"
-    }
-
-    val rawDigits = cleaned.filter { it.isDigit() }
-    if (rawDigits.isBlank()) return ""
-    val number = rawDigits.toLongOrNull() ?: 0L
-    return NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(number)
-}
-
 private fun parseIndonesianNumber(input: String): Double {
     if (input.isBlank()) return 0.0
     val cleaned = input.trim().replace(".", "").replace(",", ".")
@@ -120,11 +103,10 @@ private fun parseIndonesianNumber(input: String): Double {
 }
 
 private fun formatKuantitasTerpakai(value: Double): String {
-    val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"))
     return if (value == value.toLong().toDouble()) {
-        formatter.format(value.toLong())
+        value.toLong().toString()
     } else {
-        String.format(Locale.forLanguageTag("id-ID"), "%.2f", value).trimEnd('0').trimEnd(',')
+        String.format(Locale.forLanguageTag("id-ID"), "%.2f", value).replace('.', ',').trimEnd('0').trimEnd(',')
     }
 }
 
@@ -552,12 +534,11 @@ fun PupukTerpakaiFormScreen(
 
             // 3. Jumlah Dipakai *
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                FormField(
+                VolumeField(
                     label = "Jumlah dipakai",
                     value = kuantitasStr,
-                    onValueChange = { kuantitasStr = sanitizeKuantitasTerpakai(it); errKuantitas = null },
+                    onValueChange = { kuantitasStr = it; errKuantitas = null },
                     placeholder = "cth. 25",
-                    keyboardType = KeyboardType.Decimal,
                     isRequired = true,
                     errorText = errKuantitas
                 )

@@ -1,8 +1,12 @@
 package com.example.sitani.ui.layout
 
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,10 +21,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -28,11 +35,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sitani.R
-import com.example.sitani.ui.theme.BorderDefault
-import com.example.sitani.ui.theme.BrandPrimary
-import com.example.sitani.ui.theme.SuccessBg
-import com.example.sitani.ui.theme.SurfaceWhite
-import com.example.sitani.ui.theme.TextSecondary
+import com.example.sitani.ui.motion.LocalSitaniReduceMotion
+import com.example.sitani.ui.motion.SitaniMotion
 
 data class NavItem(
     val route: String,
@@ -65,6 +69,7 @@ val defaultTabRoutes = mapOf(
         "pupuk/terpakai/form/{id}"
     )
 )
+
 @Composable
 fun SitaniBottomNav(
     currentRoute: String?,
@@ -73,6 +78,12 @@ fun SitaniBottomNav(
     navItems: List<NavItem> = defaultNavItems,
     tabRoutes: Map<String, Set<String>> = defaultTabRoutes
 ) {
+    val isReduceMotion = LocalSitaniReduceMotion.current
+    val colorSpec = tween<Color>(
+        durationMillis = if (isReduceMotion) 0 else 180,
+        easing = SitaniMotion.EasingEmphasized
+    )
+
     Surface(
         modifier = modifier.fillMaxWidth(),
         color = Color.White,
@@ -95,12 +106,36 @@ fun SitaniBottomNav(
                     val isSelected = currentRoute == item.route ||
                         (currentRoute != null && currentRoute in tabRoutes[item.route].orEmpty())
 
+                    val animatedBgColor by animateColorAsState(
+                        targetValue = if (isSelected) Color(0xFFE4F1E8) else Color.Transparent,
+                        animationSpec = colorSpec,
+                        label = "bottomNavBgColor"
+                    )
+
+                    val animatedContentColor by animateColorAsState(
+                        targetValue = if (isSelected) Color(0xFF2D7A4F) else Color(0xFF5B6659),
+                        animationSpec = colorSpec,
+                        label = "bottomNavContentColor"
+                    )
+
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (isSelected && !isReduceMotion) 1.05f else 1.0f,
+                        animationSpec = SitaniMotion.springButton,
+                        label = "bottomNavIconScale"
+                    )
+
+                    val interactionSource = remember { MutableInteractionSource() }
+
                     Box(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(if (isSelected) Color(0xFFE4F1E8) else Color.Transparent)
-                            .clickable { onNavigateToTab(item.route) }
+                            .background(animatedBgColor)
+                            .clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onNavigateToTab(item.route) }
+                            )
                             .padding(vertical = 8.dp, horizontal = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
@@ -111,14 +146,19 @@ fun SitaniBottomNav(
                             Icon(
                                 painter = painterResource(item.icon),
                                 contentDescription = item.label,
-                                tint = if (isSelected) Color(0xFF2D7A4F) else Color(0xFF5B6659),
-                                modifier = Modifier.size(20.dp)
+                                tint = animatedContentColor,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
                             )
                             Text(
                                 text = item.label,
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color(0xFF2D7A4F) else Color(0xFF5B6659),
+                                color = animatedContentColor,
                                 maxLines = 1,
                                 textAlign = TextAlign.Center,
                                 overflow = TextOverflow.Ellipsis

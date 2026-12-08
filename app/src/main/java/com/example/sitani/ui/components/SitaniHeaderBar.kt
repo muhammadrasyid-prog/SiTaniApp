@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.ui.unit.sp
 import com.example.sitani.data.Profile
 
@@ -19,7 +20,7 @@ import com.example.sitani.data.Profile
 fun SitaniHeaderBar(
     title: String,
     profile: Profile?,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.statusBarsPadding(),
     titleColor: Color = Color(0xFF14231A),
     subtitle: String? = null,
     subtitleColor: Color = Color(0xFFA9BFB0),
@@ -41,9 +42,7 @@ fun SitaniHeaderBar(
     var showProfileMenu by remember { mutableStateOf(false) }
 
     Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .statusBarsPadding(),
+        modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {

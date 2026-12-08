@@ -143,10 +143,19 @@ fun KepentinganUmumScreen(
         }
     }
 
-    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
-    var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
-    var customStart by remember { mutableStateOf<String?>(null) }
-    var customEnd by remember { mutableStateOf<String?>(null) }
+    val now = remember { Calendar.getInstance() }
+    var periodMode by rememberSaveable { mutableStateOf(PeriodMode.MONTH) }
+    var selectedYear by rememberSaveable { mutableIntStateOf(now.get(Calendar.YEAR)) }
+    var selectedMonth by rememberSaveable { mutableIntStateOf(now.get(Calendar.MONTH)) }
+    var customStart by rememberSaveable { mutableStateOf<String?>(null) }
+    var customEnd by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val selectedCalendar = remember(selectedYear, selectedMonth) {
+        Calendar.getInstance().apply {
+            set(Calendar.YEAR, selectedYear)
+            set(Calendar.MONTH, selectedMonth)
+        }
+    }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
@@ -296,7 +305,8 @@ fun KepentinganUmumScreen(
                             selectedCalendar = selectedCalendar,
                             onPeriodApplied = { newMode, newCal, start, end ->
                                 periodMode = newMode
-                                selectedCalendar = newCal
+                                selectedYear = newCal.get(Calendar.YEAR)
+                                selectedMonth = newCal.get(Calendar.MONTH)
                                 customStart = start
                                 customEnd = end
                             }
@@ -311,7 +321,9 @@ fun KepentinganUmumScreen(
                         label = periodLabel(periodMode, selectedCalendar, customStart, customEnd),
                         onReset = {
                             periodMode = PeriodMode.MONTH
-                            selectedCalendar = Calendar.getInstance()
+                            val nowCal = Calendar.getInstance()
+                            selectedYear = nowCal.get(Calendar.YEAR)
+                            selectedMonth = nowCal.get(Calendar.MONTH)
                             customStart = null
                             customEnd = null
                         }

@@ -1,7 +1,9 @@
 package com.example.sitani.ui.layout
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,11 +36,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.view.WindowCompat
 import com.example.sitani.R
 import com.example.sitani.data.Profile
 import com.example.sitani.ui.theme.BorderDefault
@@ -45,6 +50,22 @@ import com.example.sitani.ui.theme.BrandDark
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.DangerStrong
 import com.example.sitani.ui.theme.TextSecondary
+
+@Composable
+fun AdaptiveStatusBarEffect(isDarkHeader: Boolean) {
+    val view = LocalView.current
+    val isDarkTheme = isSystemInDarkTheme()
+    val useLightStatusBars = if (isDarkHeader) false else !isDarkTheme
+
+    if (!view.isInEditMode) {
+        SideEffect {
+            val window = (view.context as? Activity)?.window ?: return@SideEffect
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.isAppearanceLightStatusBars = useLightStatusBars
+            controller.isAppearanceLightNavigationBars = !isDarkTheme
+        }
+    }
+}
 
 data class SitaniTopBarConfig(
     val key: String,

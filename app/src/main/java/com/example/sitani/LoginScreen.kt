@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.ui.layout.AdaptiveStatusBarEffect
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.DangerStrong
 import com.example.sitani.ui.theme.SurfaceWhite
@@ -67,6 +68,8 @@ fun LoginScreen(
     message: String? = null,
     onMessageConsumed: () -> Unit = {}
 ) {
+    AdaptiveStatusBarEffect(isDarkHeader = true)
+
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }

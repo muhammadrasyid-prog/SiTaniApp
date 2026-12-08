@@ -13,6 +13,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.ui.motion.SitaniHapticType
+import com.example.sitani.ui.motion.sitaniPressable
 import com.example.sitani.ui.theme.SurfaceWhite
 
 @Composable
@@ -29,7 +31,9 @@ fun SitaniSummaryCard(
         shape = RoundedCornerShape(16.dp),
         color = SurfaceWhite,
         border = BorderStroke(1.dp, Color(0xFFE3E9E5)),
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .fillMaxWidth()
+            .sitaniPressable(pressedScale = 0.99f, hapticType = SitaniHapticType.None)
     ) {
         Row(
             modifier = Modifier

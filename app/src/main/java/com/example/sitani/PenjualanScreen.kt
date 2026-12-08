@@ -42,6 +42,7 @@ import com.example.sitani.ui.components.DateField
 import com.example.sitani.ui.components.EmptyState
 import com.example.sitani.ui.components.FormField
 import com.example.sitani.ui.components.MoneyField
+import com.example.sitani.ui.components.VolumeField
 import com.example.sitani.ui.components.ActivePeriodChip
 import com.example.sitani.ui.components.PeriodFilterBottomSheet
 import com.example.sitani.ui.components.PeriodMode
@@ -94,24 +95,6 @@ private val PenjualanFormSnapshotSaver = Saver<PenjualanFormSnapshot, Any>(
     }
 )
 
-private fun sanitizeVolume(input: String): String {
-    val cleaned = input.filter { it.isDigit() || it == ',' || it == '.' }
-    if (cleaned.isBlank()) return ""
-
-    if (cleaned.contains(',')) {
-        val parts = cleaned.split(',')
-        val intPart = parts[0].filter { it.isDigit() }.toLongOrNull() ?: 0L
-        val formattedInt = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(intPart)
-        val decPart = parts.getOrNull(1)?.filter { it.isDigit() }?.take(2) ?: ""
-        return "$formattedInt,$decPart"
-    }
-
-    val rawDigits = cleaned.filter { it.isDigit() }
-    if (rawDigits.isBlank()) return ""
-    val number = rawDigits.toLongOrNull() ?: 0L
-    return NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")).format(number)
-}
-
 private fun parseIndonesianNumber(input: String): Double {
     if (input.isBlank()) return 0.0
     val cleaned = input.trim().replace(".", "").replace(",", ".")
@@ -119,11 +102,10 @@ private fun parseIndonesianNumber(input: String): Double {
 }
 
 private fun formatVolume(value: Double): String {
-    val formatter = NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID"))
     return if (value == value.toLong().toDouble()) {
-        formatter.format(value.toLong())
+        value.toLong().toString()
     } else {
-        String.format(Locale.forLanguageTag("id-ID"), "%.2f", value).trimEnd('0').trimEnd(',')
+        String.format(Locale.forLanguageTag("id-ID"), "%.2f", value).replace('.', ',').trimEnd('0').trimEnd(',')
     }
 }
 
@@ -188,10 +170,19 @@ fun PenjualanScreen(
         }
     }
 
-    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
-    var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
-    var customStart by remember { mutableStateOf<String?>(null) }
-    var customEnd by remember { mutableStateOf<String?>(null) }
+    val now = remember { Calendar.getInstance() }
+    var periodMode by rememberSaveable { mutableStateOf(PeriodMode.MONTH) }
+    var selectedYear by rememberSaveable { mutableIntStateOf(now.get(Calendar.YEAR)) }
+    var selectedMonth by rememberSaveable { mutableIntStateOf(now.get(Calendar.MONTH)) }
+    var customStart by rememberSaveable { mutableStateOf<String?>(null) }
+    var customEnd by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val selectedCalendar = remember(selectedYear, selectedMonth) {
+        Calendar.getInstance().apply {
+            set(Calendar.YEAR, selectedYear)
+            set(Calendar.MONTH, selectedMonth)
+        }
+    }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
@@ -343,7 +334,8 @@ fun PenjualanScreen(
                             selectedCalendar = selectedCalendar,
                             onPeriodApplied = { newMode, newCal, start, end ->
                                 periodMode = newMode
-                                selectedCalendar = newCal
+                                selectedYear = newCal.get(Calendar.YEAR)
+                                selectedMonth = newCal.get(Calendar.MONTH)
                                 customStart = start
                                 customEnd = end
                             }
@@ -358,7 +350,9 @@ fun PenjualanScreen(
                         label = periodLabel(periodMode, selectedCalendar, customStart, customEnd),
                         onReset = {
                             periodMode = PeriodMode.MONTH
-                            selectedCalendar = Calendar.getInstance()
+                            val nowCal = Calendar.getInstance()
+                            selectedYear = nowCal.get(Calendar.YEAR)
+                            selectedMonth = nowCal.get(Calendar.MONTH)
                             customStart = null
                             customEnd = null
                         }
@@ -781,12 +775,11 @@ fun PenjualanFormScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Box(modifier = Modifier.weight(1f)) {
-                    FormField(
+                    VolumeField(
                         label = "Volume (kg)",
                         value = volumeKgStr,
-                        onValueChange = { volumeKgStr = sanitizeVolume(it); errVolume = null },
-                        placeholder = "cth. 12.5",
-                        keyboardType = KeyboardType.Decimal,
+                        onValueChange = { volumeKgStr = it; errVolume = null },
+                        placeholder = "cth. 12,5",
                         isRequired = true,
                         errorText = errVolume
                     )

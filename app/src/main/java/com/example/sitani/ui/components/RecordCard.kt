@@ -26,6 +26,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sitani.ui.motion.SitaniHapticType
+import com.example.sitani.ui.motion.sitaniPressable
 import com.example.sitani.ui.theme.BorderDefault
 import com.example.sitani.ui.theme.BrandPrimary
 import com.example.sitani.ui.theme.BrandStrong
@@ -53,7 +55,8 @@ fun RecordCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
-            .defaultMinSize(minHeight = 72.dp),
+            .defaultMinSize(minHeight = 72.dp)
+            .sitaniPressable(pressedScale = 0.985f, hapticType = SitaniHapticType.Light, onClick = onClick),
         shape = RoundedCornerShape(12.dp),
         border = BorderStroke(1.dp, BorderDefault),
         colors = CardDefaults.cardColors(containerColor = SurfaceWhite)

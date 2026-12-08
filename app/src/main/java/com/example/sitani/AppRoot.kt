@@ -8,6 +8,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -24,6 +25,8 @@ import com.example.sitani.data.ProfileLoadResult
 import com.example.sitani.data.ProfileSessionManager
 import com.example.sitani.data.SyncRepository
 import com.example.sitani.data.SyncResult
+import com.example.sitani.ui.motion.LocalSitaniReduceMotion
+import com.example.sitani.ui.motion.rememberIsReduceMotionEnabled
 import com.example.sitani.ui.theme.DangerStrong
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.status.RefreshFailureCause
@@ -231,48 +234,51 @@ fun AppRoot() {
         )
     }
 
-    when (val s = status) {
-        is SessionStatus.Initializing -> {
-            if (everAuthenticated) {
-                MainScreen(
-                    profile = profile,
-                    onLogout = { requestLogout() },
-                    onProfileUpdated = { profileManager.setProfile(it) }
-                )
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
+    val isReduceMotion = rememberIsReduceMotionEnabled()
+    CompositionLocalProvider(LocalSitaniReduceMotion provides isReduceMotion) {
+        when (val s = status) {
+            is SessionStatus.Initializing -> {
+                if (everAuthenticated) {
+                    MainScreen(
+                        profile = profile,
+                        onLogout = { requestLogout() },
+                        onProfileUpdated = { profileManager.setProfile(it) }
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) { CircularProgressIndicator() }
+                }
             }
-        }
 
-        is SessionStatus.Authenticated -> {
-            val userId = s.session.user?.id
-            val ready = userId != null && profileReadyForUser == userId
-            if (ready) {
-                MainScreen(
-                    profile = profile,
-                    onLogout = { requestLogout() },
-                    onProfileUpdated = { profileManager.setProfile(it) }
-                )
-            } else {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) { CircularProgressIndicator() }
+            is SessionStatus.Authenticated -> {
+                val userId = s.session.user?.id
+                val ready = userId != null && profileReadyForUser == userId
+                if (ready) {
+                    MainScreen(
+                        profile = profile,
+                        onLogout = { requestLogout() },
+                        onProfileUpdated = { profileManager.setProfile(it) }
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) { CircularProgressIndicator() }
+                }
             }
-        }
 
-        else -> {
-            if (everAuthenticated) {
-                MainScreen(
-                    profile = profile,
-                    onLogout = { requestLogout() },
-                    onProfileUpdated = { profileManager.setProfile(it) }
-                )
-            } else {
-                LoginScreen(repo, message = loginMessage, onMessageConsumed = { loginMessage = null })
+            else -> {
+                if (everAuthenticated) {
+                    MainScreen(
+                        profile = profile,
+                        onLogout = { requestLogout() },
+                        onProfileUpdated = { profileManager.setProfile(it) }
+                    )
+                } else {
+                    LoginScreen(repo, message = loginMessage, onMessageConsumed = { loginMessage = null })
+                }
             }
         }
     }

@@ -15,6 +15,7 @@ import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import kotlinx.coroutines.delay
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +29,8 @@ import com.example.sitani.data.Profile
 import com.example.sitani.data.PupukMasukViewModel
 import com.example.sitani.data.PupukTerpakaiViewModel
 import com.example.sitani.ui.components.ActivePeriodChip
+import com.example.sitani.ui.motion.SitaniHapticType
+import com.example.sitani.ui.motion.sitaniPressable
 import com.example.sitani.ui.components.EmptyState
 import com.example.sitani.ui.components.PeriodFilterBottomSheet
 import com.example.sitani.ui.components.PeriodMode
@@ -112,10 +115,19 @@ fun PupukScreen(
         }
     }
 
-    var periodMode by remember { mutableStateOf(PeriodMode.MONTH) }
-    var selectedCalendar by remember { mutableStateOf(Calendar.getInstance()) }
-    var customStart by remember { mutableStateOf<String?>(null) }
-    var customEnd by remember { mutableStateOf<String?>(null) }
+    val now = remember { Calendar.getInstance() }
+    var periodMode by rememberSaveable { mutableStateOf(PeriodMode.MONTH) }
+    var selectedYear by rememberSaveable { mutableIntStateOf(now.get(Calendar.YEAR)) }
+    var selectedMonth by rememberSaveable { mutableIntStateOf(now.get(Calendar.MONTH)) }
+    var customStart by rememberSaveable { mutableStateOf<String?>(null) }
+    var customEnd by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val selectedCalendar = remember(selectedYear, selectedMonth) {
+        Calendar.getInstance().apply {
+            set(Calendar.YEAR, selectedYear)
+            set(Calendar.MONTH, selectedMonth)
+        }
+    }
 
     val formatter = remember { NumberFormat.getNumberInstance(Locale.forLanguageTag("id-ID")) }
 
@@ -227,6 +239,7 @@ fun PupukScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(34.dp)
+                                .sitaniPressable(pressedScale = 0.97f, hapticType = SitaniHapticType.Light, onClick = { onTabSelected(0) })
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -245,6 +258,7 @@ fun PupukScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .height(34.dp)
+                                .sitaniPressable(pressedScale = 0.97f, hapticType = SitaniHapticType.Light, onClick = { onTabSelected(1) })
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Text(
@@ -335,7 +349,8 @@ fun PupukScreen(
                             selectedCalendar = selectedCalendar,
                             onPeriodApplied = { newMode, newCal, start, end ->
                                 periodMode = newMode
-                                selectedCalendar = newCal
+                                selectedYear = newCal.get(Calendar.YEAR)
+                                selectedMonth = newCal.get(Calendar.MONTH)
                                 customStart = start
                                 customEnd = end
                             }
@@ -350,7 +365,9 @@ fun PupukScreen(
                         label = periodLabel(periodMode, selectedCalendar, customStart, customEnd),
                         onReset = {
                             periodMode = PeriodMode.MONTH
-                            selectedCalendar = Calendar.getInstance()
+                            val nowCal = Calendar.getInstance()
+                            selectedYear = nowCal.get(Calendar.YEAR)
+                            selectedMonth = nowCal.get(Calendar.MONTH)
                             customStart = null
                             customEnd = null
                         }

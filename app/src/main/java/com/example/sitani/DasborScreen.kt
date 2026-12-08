@@ -36,6 +36,7 @@ import com.example.sitani.ui.components.formatCompactMoney
 import com.example.sitani.ui.theme.*
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 
@@ -88,6 +89,7 @@ fun DasborScreen(
     val dateFormat = remember { SimpleDateFormat("d MMM, HH.mm", Locale.forLanguageTag("id-ID")) }
 
     val isYearly by dasborViewModel.isYearly.collectAsState()
+    val selectedCal by dasborViewModel.selectedCalendar.collectAsState()
     val periodLabel by dasborViewModel.periodLabel.collectAsState()
     val periodStats by dasborViewModel.periodStats.collectAsState()
     val recentTransactions by dasborViewModel.recentTransactions.collectAsState()
@@ -191,6 +193,19 @@ fun DasborScreen(
                         }
 
                         // Stepper: ‹ 2026 ›
+                        val currentCal = remember { Calendar.getInstance() }
+                        val canGoForward = remember(isYearly, selectedCal) {
+                            if (isYearly) {
+                                selectedCal.get(Calendar.YEAR) < currentCal.get(Calendar.YEAR)
+                            } else {
+                                val selY = selectedCal.get(Calendar.YEAR)
+                                val selM = selectedCal.get(Calendar.MONTH)
+                                val curY = currentCal.get(Calendar.YEAR)
+                                val curM = currentCal.get(Calendar.MONTH)
+                                selY < curY || (selY == curY && selM < curM)
+                            }
+                        }
+
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -214,15 +229,19 @@ fun DasborScreen(
                                 lineHeight = 22.sp
                             )
 
-                            Surface(
-                                onClick = { dasborViewModel.adjustPeriod(true) },
-                                shape = CircleShape,
-                                color = Color.Transparent,
-                                modifier = Modifier.size(28.dp)
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F3EA))
+                            if (canGoForward) {
+                                Surface(
+                                    onClick = { dasborViewModel.adjustPeriod(true) },
+                                    shape = CircleShape,
+                                    color = Color.Transparent,
+                                    modifier = Modifier.size(28.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text("›", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color(0xFFF5F3EA))
+                                    }
                                 }
+                            } else {
+                                Spacer(Modifier.size(28.dp))
                             }
                         }
                     }

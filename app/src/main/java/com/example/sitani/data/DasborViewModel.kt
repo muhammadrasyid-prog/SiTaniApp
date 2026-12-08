@@ -257,11 +257,26 @@ class DasborViewModel(application: Application) : AndroidViewModel(application) 
 
     fun adjustPeriod(forward: Boolean) {
         val cal = _selectedCalendar.value.clone() as Calendar
-        if (_isYearly.value) {
-            cal.add(Calendar.YEAR, if (forward) 1 else -1)
+        val currentCal = Calendar.getInstance()
+
+        if (forward) {
+            val checkCal = cal.clone() as Calendar
+            if (_isYearly.value) {
+                checkCal.add(Calendar.YEAR, 1)
+                if (checkCal.get(Calendar.YEAR) > currentCal.get(Calendar.YEAR)) return
+            } else {
+                checkCal.add(Calendar.MONTH, 1)
+                if (checkCal.get(Calendar.YEAR) > currentCal.get(Calendar.YEAR) ||
+                    (checkCal.get(Calendar.YEAR) == currentCal.get(Calendar.YEAR) && checkCal.get(Calendar.MONTH) > currentCal.get(Calendar.MONTH))) return
+            }
+            _selectedCalendar.value = checkCal
         } else {
-            cal.add(Calendar.MONTH, if (forward) 1 else -1)
+            if (_isYearly.value) {
+                cal.add(Calendar.YEAR, -1)
+            } else {
+                cal.add(Calendar.MONTH, -1)
+            }
+            _selectedCalendar.value = cal
         }
-        _selectedCalendar.value = cal
     }
 }

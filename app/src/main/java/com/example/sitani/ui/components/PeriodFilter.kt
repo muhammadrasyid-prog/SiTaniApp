@@ -60,9 +60,17 @@ fun periodLabel(
     PeriodMode.CUSTOM -> {
         if (!startDate.isNullOrBlank() && !endDate.isNullOrBlank()) {
             runCatching {
-                val s = LocalDate.parse(startDate).format(java.time.format.DateTimeFormatter.ofPattern("d MMM", Locale("id", "ID")))
-                val e = LocalDate.parse(endDate).format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale("id", "ID")))
-                "$s - $e"
+                val sDate = LocalDate.parse(startDate)
+                val eDate = LocalDate.parse(endDate)
+
+                val sFmt = if (sDate.year != eDate.year) {
+                    sDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
+                } else {
+                    sDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM", Locale.forLanguageTag("id-ID")))
+                }
+                val eFmt = eDate.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
+
+                "$sFmt - $eFmt"
             }.getOrDefault("$startDate - $endDate")
         } else {
             "Rentang kustom"

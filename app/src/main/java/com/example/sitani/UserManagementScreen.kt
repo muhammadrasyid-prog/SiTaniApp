@@ -2,6 +2,7 @@ package com.example.sitani
 
 import android.util.Patterns
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -234,7 +235,7 @@ fun UserManagementScreen(
     }
 
     if (showAdd) {
-        AddUserDialog(
+        AddUserScreen(
             onDismiss = { showAdd = false },
             onSubmit = { nama, email, password, role ->
                 repo.createUser(nama, email, password, role)
@@ -346,9 +347,8 @@ private fun UserCardRow(user: ManagedUser, isSelf: Boolean, onClick: () -> Unit)
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun AddUserDialog(
+private fun AddUserScreen(
     onDismiss: () -> Unit,
     onSubmit: suspend (String, String, String, String) -> Unit,
     onSuccess: () -> Unit,
@@ -360,77 +360,354 @@ private fun AddUserDialog(
     var password by remember { mutableStateOf("") }
     var showPw by remember { mutableStateOf(false) }
     var role by remember { mutableStateOf("admin") }
-    var roleExpanded by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
+
     var errNama by remember { mutableStateOf<String?>(null) }
     var errEmail by remember { mutableStateOf<String?>(null) }
     var errPw by remember { mutableStateOf<String?>(null) }
     var errGeneral by remember { mutableStateOf<String?>(null) }
 
-    AlertDialog(
-        onDismissRequest = { if (!loading) onDismiss() },
-        title = { Text("Tambah User") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(nama, { nama = it; errNama = null }, label = { Text("Nama") }, singleLine = true, isError = errNama != null, modifier = Modifier.fillMaxWidth())
-                errNama?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-                OutlinedTextField(email, { email = it; errEmail = null }, label = { Text("Email") }, singleLine = true, isError = errEmail != null, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), modifier = Modifier.fillMaxWidth())
-                errEmail?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+    val handleBack = {
+        if (!loading) onDismiss()
+    }
+
+    BackHandler { handleBack() }
+
+    val isFormFilled = nama.isNotBlank() && email.isNotBlank() && password.isNotBlank()
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.White)
+    ) {
+        // Appbar Header
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Surface(
+                onClick = handleBack,
+                shape = CircleShape,
+                color = Color.Transparent,
+                modifier = Modifier.size(44.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                        contentDescription = "Kembali",
+                        tint = Color(0xFF14231A),
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = "Tambah User",
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF14231A),
+                lineHeight = 28.sp,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Form Body
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .imePadding()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            // Field 1: Nama
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Nama",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF14231A)
+                )
                 OutlinedTextField(
-                    password, { password = it; errPw = null }, label = { Text("Kata sandi") }, singleLine = true, isError = errPw != null,
+                    value = nama,
+                    onValueChange = { nama = it; errNama = null },
+                    placeholder = { Text("Nama lengkap", fontSize = 15.sp, color = Color(0xFF8C948C)) },
+                    singleLine = true,
+                    isError = errNama != null,
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BrandPrimary,
+                        unfocusedBorderColor = BorderDefault,
+                        focusedContainerColor = SurfaceWhite,
+                        unfocusedContainerColor = SurfaceWhite
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                )
+                errNama?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            }
+
+            // Field 2: Email
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Email",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF14231A)
+                )
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = { email = it; errEmail = null },
+                    placeholder = { Text("nama@organisasi.id", fontSize = 15.sp, color = Color(0xFF8C948C)) },
+                    singleLine = true,
+                    isError = errEmail != null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BrandPrimary,
+                        unfocusedBorderColor = BorderDefault,
+                        focusedContainerColor = SurfaceWhite,
+                        unfocusedContainerColor = SurfaceWhite
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                )
+                errEmail?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            }
+
+            // Field 3: Kata Sandi
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Kata sandi",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF14231A)
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it; errPw = null },
+                    placeholder = { Text("Kata sandi", fontSize = 15.sp, color = Color(0xFF8C948C)) },
+                    singleLine = true,
+                    isError = errPw != null,
                     visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     trailingIcon = {
                         IconButton(onClick = { showPw = !showPw }) {
-                            Icon(painterResource(if (showPw) R.drawable.ic_visibility else R.drawable.ic_visibility_off), contentDescription = null)
+                            Icon(
+                                painter = painterResource(if (showPw) R.drawable.ic_visibility else R.drawable.ic_visibility_off),
+                                contentDescription = if (showPw) "Sembunyikan kata sandi" else "Tampilkan kata sandi",
+                                tint = Color(0xFF5B6659),
+                                modifier = Modifier.size(20.dp)
+                            )
                         }
                     },
-                    modifier = Modifier.fillMaxWidth()
+                    shape = RoundedCornerShape(12.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = BrandPrimary,
+                        unfocusedBorderColor = BorderDefault,
+                        focusedContainerColor = SurfaceWhite,
+                        unfocusedContainerColor = SurfaceWhite
+                    ),
+                    modifier = Modifier.fillMaxWidth().height(52.dp)
+                )
+                Text(
+                    text = "Minimal 8 karakter.",
+                    fontSize = 12.sp,
+                    color = Color(0xFF5B6659)
                 )
                 errPw?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+            }
 
-                ExposedDropdownMenuBox(expanded = roleExpanded, onExpandedChange = { roleExpanded = !roleExpanded }) {
-                    OutlinedTextField(
-                        value = if (role == "superadmin") "Superadmin" else "Admin",
-                        onValueChange = {}, readOnly = true, label = { Text("Role") },
-                        trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(roleExpanded) },
-                        modifier = Modifier.menuAnchor().fillMaxWidth()
-                    )
-                    ExposedDropdownMenu(expanded = roleExpanded, onDismissRequest = { roleExpanded = false }) {
-                        DropdownMenuItem(text = { Text("Admin") }, onClick = { role = "admin"; roleExpanded = false })
-                        DropdownMenuItem(text = { Text("Superadmin") }, onClick = { role = "superadmin"; roleExpanded = false })
+            // Field 4: Role
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = "Role",
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = Color(0xFF14231A)
+                )
+
+                // Option 1: Admin
+                Surface(
+                    onClick = { role = "admin" },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (role == "admin") Color(0xFFE4F3E8) else Color.White,
+                    border = BorderStroke(
+                        width = if (role == "admin") 1.5.dp else 1.dp,
+                        color = if (role == "admin") Color(0xFF2D7A4F) else Color(0xFFE3E9E5)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White,
+                            border = BorderStroke(1.5.dp, if (role == "admin") Color(0xFF2D7A4F) else Color(0xFFE3E9E5)),
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            if (role == "admin") {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color(0xFF2D7A4F),
+                                        modifier = Modifier.size(10.dp)
+                                    ) {}
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Admin",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF14231A)
+                            )
+                            Text(
+                                text = "Mencatat dan melihat data pertanian",
+                                fontSize = 12.sp,
+                                color = Color(0xFF5B6659)
+                            )
+                        }
                     }
                 }
-                errGeneral?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
-            }
-        },
-        confirmButton = {
-            Button(
-                enabled = !loading,
-                onClick = {
-                    errNama = null; errEmail = null; errPw = null; errGeneral = null
-                    var bad = false
-                    if (nama.trim().isBlank()) { errNama = "Nama wajib diisi."; bad = true }
-                    if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) { errEmail = "Format email tidak valid."; bad = true }
-                    if (password.length < 8) { errPw = "Kata sandi minimal 8 karakter."; bad = true }
-                    if (bad) return@Button
-                    scope.launch {
-                        loading = true
-                        try {
-                            onSubmit(nama.trim(), email.trim(), password, role)
-                            onSuccess()
-                        } catch (e: Exception) {
-                            errGeneral = mapError(e)
-                        } finally { loading = false }
+
+                // Option 2: Superadmin
+                Surface(
+                    onClick = { role = "superadmin" },
+                    shape = RoundedCornerShape(14.dp),
+                    color = if (role == "superadmin") Color(0xFFE4F3E8) else Color.White,
+                    border = BorderStroke(
+                        width = if (role == "superadmin") 1.5.dp else 1.dp,
+                        color = if (role == "superadmin") Color(0xFF2D7A4F) else Color(0xFFE3E9E5)
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = Color.White,
+                            border = BorderStroke(1.5.dp, if (role == "superadmin") Color(0xFF2D7A4F) else Color(0xFFE3E9E5)),
+                            modifier = Modifier.size(20.dp)
+                        ) {
+                            if (role == "superadmin") {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Surface(
+                                        shape = CircleShape,
+                                        color = Color(0xFF2D7A4F),
+                                        modifier = Modifier.size(10.dp)
+                                    ) {}
+                                }
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                        ) {
+                            Text(
+                                text = "Superadmin",
+                                fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF14231A)
+                            )
+                            Text(
+                                text = "Akses penuh, termasuk kelola user",
+                                fontSize = 12.sp,
+                                color = Color(0xFF5B6659)
+                            )
+                        }
                     }
-                },
-                colors = ButtonDefaults.buttonColors(containerColor = BrandPrimary)
-            ) {
-                if (loading) CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp) else Text("Simpan")
+                }
             }
-        },
-        dismissButton = { TextButton(onClick = { if (!loading) onDismiss() }) { Text("Batal") } }
-    )
+
+            errGeneral?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
+        }
+
+        // Bottom Actions Bar
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            color = Color.White,
+            border = BorderStroke(1.dp, Color(0xFFE3E9E5))
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 20.dp, top = 14.dp, bottom = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = handleBack,
+                    enabled = !loading,
+                    border = BorderStroke(1.5.dp, Color(0xFFE3E9E5)),
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SurfaceWhite, contentColor = Color(0xFF14231A)),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .width(110.dp)
+                        .height(52.dp)
+                ) {
+                    Text("Batal", fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                }
+
+                Button(
+                    onClick = {
+                        errNama = null; errEmail = null; errPw = null; errGeneral = null
+                        var bad = false
+                        if (nama.trim().isBlank()) { errNama = "Nama wajib diisi."; bad = true }
+                        if (!Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()) { errEmail = "Format email tidak valid."; bad = true }
+                        if (password.length < 8) { errPw = "Kata sandi minimal 8 karakter."; bad = true }
+                        if (bad) return@Button
+
+                        scope.launch {
+                            loading = true
+                            try {
+                                onSubmit(nama.trim(), email.trim(), password, role)
+                                onSuccess()
+                            } catch (e: Exception) {
+                                errGeneral = mapError(e)
+                            } finally {
+                                loading = false
+                            }
+                        }
+                    },
+                    enabled = !loading,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (isFormFilled) Color(0xFF2D7A4F) else Color(0xFFD5DCD3),
+                        contentColor = if (isFormFilled) Color(0xFFF5F3EA) else Color(0xFF5B6659)
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(52.dp)
+                ) {
+                    if (loading) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(
+                            text = "Simpan",
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (isFormFilled) Color(0xFFF5F3EA) else Color(0xFF5B6659)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
